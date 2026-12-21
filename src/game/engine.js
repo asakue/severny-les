@@ -15,6 +15,8 @@ import { createDRS } from "./drs.js";
 import { createHaptics } from "./haptics.js";
 import { createPhotoMode } from "./photoMode.js";
 import { createKareliaWorld } from "./kareliaWorld.js";
+import { buildKopeykaInterior } from "./kopeykaCabin.js";
+import { createCabinStyleController, makeWheelBadgeTexture } from "./cabinStyles.js";
 
 const initialDOM = Array.from(document.body.children)
   .filter((el) => el.localName !== "script" && el.id !== "pioneer-player" && el.id !== "photoPanel")
@@ -70,7 +72,7 @@ function mergeStaticCabinMeshes(THREE, root, excludeRoots) {
     if (!o.isMesh || excluded.has(o) || o.isSkinnedMesh || o.isInstancedMesh || o.isBatchedMesh) return;
     if (o.userData?.reflect || o.userData?.blurBlade !== undefined || o.userData?.noMerge) return;
     const m = o.material;
-    if (!m || Array.isArray(m) || m.transparent || m.emissiveMap || m.map || m.normalMap || m.roughnessMap || m.alphaTest) return;
+    if (!m || Array.isArray(m) || m.transparent || m.emissiveMap || m.map || m.normalMap || m.roughnessMap || m.alphaTest || m.userData?.noMerge) return;
     const g = o.geometry;
     if (!g || !g.attributes?.position || !g.attributes?.normal || g.attributes?.color || g.morphAttributes?.position?.length) return;
     if (g.drawRange?.start || Number.isFinite(g.drawRange?.count)) return;
@@ -124,6 +126,13 @@ export function mountDrive(launch = null, options = {}) {
   const trackRT = (rt) => { routeTargets.push(rt); return rt; };
   let activeWeather = getWeather(getSavedWeatherId());
   let activeVehicle = getVehicle(getSavedVehicleId());
+  let cabinStyleCtrl = null;
+  const odoKey = "minus34.odometer.v1";
+  let lifetimeMeters = 2298000, odoDirty = false, odoLastSaved = 2298000, gearRequest = 0;
+  try {
+    const storedOdo = Number(localStorage.getItem(odoKey));
+    if (Number.isFinite(storedOdo) && storedOdo >= 2298000) lifetimeMeters = odoLastSaved = storedOdo;
+  } catch {}
   let photoMode = null;
   const dailyMeta = isDailyHash(launch?.fragment ?? location.hash);
 
@@ -2824,6 +2833,8 @@ float lampShadow(int i,vec3 p,vec3 n) {
         envMapIntensity: 0.7
       });
       const grip = leather(1513241, 0.39, 0.62), pad = leather(2368293, 0.55, 1.05);
+      grip.userData.cabinRole = "wheelRim";
+      pad.userData.cabinRole = "wheelPad";
       const spoke = leather(1907999, 0.49, 0.95), vinyl = leather(1513242, 0.54, 0.67);
       const rubber = mat(526345, 0.82), thread = mat(4999494, 0.68), blackChrome = mat(3618876, 0.26, 0.56);
       const bright = mat(12172995, 0.23, 0.74, { envMapIntensity: 1.04 });
@@ -3057,10 +3068,42 @@ float lampShadow(int i,vec3 p,vec3 n) {
         clearcoatRoughness: 0.14,
         envMapIntensity: 0.74
       });
-      grid(96, 8, (u2, v) => {
+      const roundelMesh = grid(96, 8, (u2, v) => {
         const radius = 1 - v, x = radius * cos2(u2 * TAU), y = radius * sin2(u2 * TAU);
         return [0.0212 * x, 0.0212 * y, 69e-4 + 135e-5 * (1 - radius * radius), 0.5 + x * 0.5, 0.5 + y * 0.5];
       }, enamel, "BMW enamel roundel", true);
+      roundelMesh.userData.badgeFor = "e30";
+      roundelMesh.userData.noMerge = true;
+      for (const kind of ["quattro", "gti"]) {
+        const altMat = new THREE.MeshPhysicalMaterial({
+          map: makeWheelBadgeTexture(THREE, kind),
+          roughness: 0.27,
+          metalness: 0.14,
+          clearcoat: 1,
+          clearcoatRoughness: 0.14,
+          envMapIntensity: 0.78
+        });
+        const altMesh = new THREE.Mesh(roundelMesh.geometry, altMat);
+        altMesh.name = kind === "quattro" ? "Ur-Quattro horn emblem" : "Rallye 16V horn emblem";
+        altMesh.userData.badgeFor = kind;
+        altMesh.userData.noMerge = true;
+        altMesh.visible = false;
+        root.add(altMesh);
+      }
+      const stripeArc = 0.135;
+      const stripeGeo = new THREE.TorusGeometry(R, r + 1.2e-3, 14, 10, stripeArc);
+      const stripeMat = new THREE.MeshStandardMaterial({
+        color: 0xe03224,
+        emissive: 0xe03224,
+        emissiveIntensity: 0.24,
+        roughness: 0.65,
+        metalness: 0.04
+      });
+      const rallyStripe = add(stripeGeo, stripeMat, "12-o'clock rally marker");
+      rallyStripe.rotation.z = Math.PI / 2 - stripeArc / 2;
+      rallyStripe.userData.isRallyStripe = true;
+      rallyStripe.userData.noMerge = true;
+      rallyStripe.visible = false;
       return root;
     }
     function buildCluster(THREE, cluster) {
@@ -3320,7 +3363,9 @@ float lampShadow(int i,vec3 p,vec3 n) {
       function unlit(ctx, opts = {}) {
         return new THREE.MeshBasicMaterial({ map: map(ctx), toneMapped: false, ...opts });
       }
-      addMesh(new THREE.PlaneGeometry(324, 134), unlit(main, { color: new THREE.Color(2.62, 1.11, 1.03) }), -5, "Illuminated instrument faces");
+      const clusterFaceMat = unlit(main, { color: new THREE.Color(2.62, 1.11, 1.03) });
+      clusterFaceMat.userData.isClusterBacklight = true;
+      addMesh(new THREE.PlaneGeometry(324, 134), clusterFaceMat, -5, "Illuminated instrument faces");
       const plate = new THREE.Shape();
       plate.moveTo(-162, -67);
       plate.lineTo(-162, 67);
@@ -9461,6 +9506,17 @@ vec4 wipeMarks(vec2 p){
       if (phoneLayout) box(dash, black, 0.349, 0.675, -0.982, 1.536, 0.284, 0.347, 0.024);
       else box(dash, black, 0.627, 0.675, -0.982, 0.98, 0.284, 0.347, 0.024);
       box(dash, trim, 0.35, 0.777, -0.748, 1.56, 0.011, 0.024, 25e-4);
+      const dashAccentMat = new T.MeshStandardMaterial({
+        color: 0xc4281c,
+        emissive: 0xc4281c,
+        emissiveIntensity: 0.34,
+        roughness: 0.36,
+        metalness: 0.28
+      });
+      const dashAccentMesh = box(dash, dashAccentMat, 0.35, 0.777, -0.734, 1.54, 0.0045, 0.004, 1e-3);
+      dashAccentMesh.name = "Trim accent strip";
+      dashAccentMesh.userData.noMerge = true;
+      dashAccentMesh.visible = false;
       const knee = phoneLayout ? [
         [0.562, -0.815],
         [0.591, -0.782],
@@ -9937,7 +9993,21 @@ vec4 wipeMarks(vec2 p){
         rim.rotation.z = rimFromGrip(angle);
         moveHands(progress, angle, hub, shift.position, state, parkTarget, parkLever.rotation.x);
       }
-      const excludeMerge = [rim, ...moveHands.parts, parkLever, parkButton, shift, ...wipers, ...doorPivots.map((d) => d.pivot), mirror, dials, stack, glassBase];
+      cushion.userData.noMerge = true;
+      doorSkin.userData.noMerge = true;
+      cabinStyleCtrl = createCabinStyleController(T, {
+        vinyl,
+        cushion,
+        doorSkin,
+        soft,
+        trim,
+        silver,
+        dashAccentMesh,
+        wheelRoot: rim,
+        clusterRoom: dials
+      });
+      cabinStyleCtrl.apply(activeVehicle);
+      const excludeMerge = [driverSeat, rim, ...moveHands.parts, parkLever, parkButton, shift, ...wipers, ...doorPivots.map((d) => d.pivot), mirror, dials, stack, glassBase];
       mergeStaticCabinMeshes(T, c, excludeMerge);
       const setDepthBatches = buildCabinDepthBatches(c, lampsInside);
       function updateCar2(state, rear) {
@@ -11958,7 +12028,57 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
     const initialScreen = handheld ? null : desktopRenderSize();
     const w = initialScreen?.width ?? phonePixels(desktopPercent), h = initialScreen?.height ?? w * 9 / 16;
     renderer.setSize(w, h, false);
-    const updateShadows = setupWorldShadows(T, renderer, world, lightUniforms), updateCar = buildInterior();
+    const updateShadows = setupWorldShadows(T, renderer, world, lightUniforms);
+    const updateCar = activeVehicle.cabinType === "vaz2101"
+      ? buildKopeykaInterior({
+          T,
+          RoundedBoxGeometry,
+          cabin,
+          room,
+          world,
+          renderer,
+          lightUniforms,
+          updForest,
+          updRoad,
+          cacheFog,
+          trackRT,
+          rtType,
+          detail,
+          lanternColors,
+          roseLampColor,
+          driverAxisX,
+          cockpitMassCentre,
+          glassCentre,
+          paneTilt,
+          paneZ,
+          driverCamera,
+          bladeRest,
+          sweepAngle,
+          bladePhase,
+          rimFromGrip,
+          mix,
+          V,
+          PI,
+          piece,
+          group,
+          line3,
+          cabinFinish,
+          fitHeader,
+          mirrorOutline,
+          mirrorMould,
+          mirrorFace,
+          mirrorFoot,
+          addMirrorWeather,
+          fitWipers,
+          hangFir,
+          buildArms,
+          skipDarkCabinLights,
+          mergeStaticCabinMeshes,
+          buildCabinDepthBatches,
+          getMileage: () => lifetimeMeters,
+          onAssetReady: () => { dirty = true; }
+        })
+      : buildInterior();
     const landscape = trackRT(new T.WebGLRenderTarget(w, h, { type: rtType, depthTexture: new T.DepthTexture(w, h) }));
     const cockpit = trackRT(new T.WebGLRenderTarget(w, h, { type: rtType, samples: offline ? 4 : 0, resolveDepthBuffer: !handheld }));
     // Stage 2.1: Half-resolution volumetric fog target + depth-aware bilateral additive upsample
@@ -12128,7 +12248,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       setDriveFocal(0, true);
     }
     function setDriveFocal(kmh, force = false) {
-      const focal = window.pioneer.focus ? 79 : inspectMirror < 0 ? 45 : inspectMirror > 0 ? 62 : Math.max(10, Math.min(48, focalAtSpeed(previewKmh ?? kmh) + (photoMode?.open ? photoMode.fovOffset : 0)));
+      const focal = (window.pioneer.focus && activeVehicle.cabinType !== "vaz2101") ? 79 : inspectMirror < 0 ? 45 : inspectMirror > 0 ? 62 : Math.max(10, Math.min(48, focalAtSpeed(previewKmh ?? kmh) + (photoMode?.open ? photoMode.fovOffset : 0)));
       if (!force && activeFocal === focal) return;
       activeFocal = focal;
       applyDriveProjection(focal);
@@ -12213,7 +12333,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
         const dz = 0.878 + cam.position.z;
         const yaw = Math.atan2(-dx, dz) - (inspectMirror < 0 ? 0.145 : 0.108);
         cam.rotation.set(Math.atan2(1.04 - cam.position.y, Math.hypot(dx, dz)), yaw, 0, "YXZ");
-      } else if (window.pioneer.focus) {
+      } else if (window.pioneer.focus && activeVehicle.cabinType !== "vaz2101") {
         cam.position.set(0.191, 0.925, -0.108);
         cam.rotation.set(-0.356, -0.174, 0, "YXZ");
       } else impactPose(st);
@@ -15962,6 +16082,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         for (const rt of routeTargets) rt?.dispose?.();
         routeTargets.length = 0;
         saveOdo();
+        updateCar?.dispose?.();
         kareliaWorld?.dispose?.();
         disposeObjectTree(world);
         disposeObjectTree(room);
@@ -15971,9 +16092,9 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           if (el.localName !== "script" && el.id !== "pioneer-player" && el.id !== "contextLostBanner") el.remove();
         }
         document.body.prepend(...initialDOM.map((el) => el.cloneNode(true)));
-      }, startRoute = function(wantEndless, overrideHash = null) {
+      }, startRoute = function(wantEndless, overrideHash = null, forceRemount = false, reopenPause = false) {
         if (movie.blocked) return;
-        if (!overrideHash && mode === "ready" && endless === wantEndless && !dailyMeta) {
+        if (!forceRemount && !overrideHash && mode === "ready" && endless === wantEndless && !dailyMeta) {
           introGo();
           readyGas = false;
           return;
@@ -15985,7 +16106,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         } catch {
           location.hash = fragment2;
         }
-        const next = { fragment: fragment2, record: arm, hud: showHUD };
+        const next = { fragment: fragment2, record: arm, hud: showHUD, reopenPause };
         disposeDrive();
         try {
           mountDrive(next);
@@ -16902,12 +17023,6 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       let hudHint = null, musicHint = null, revArc = null, revStep = -1;
       let hudRefs = null, hudPrev = {};
       const crashSeqTimers = [];
-      const odoKey = "minus34.odometer.v1";
-      let lifetimeMeters = 2298000, odoDirty = false, odoLastSaved = 2298000, gearRequest = 0;
-      try {
-        const storedOdo = Number(localStorage.getItem(odoKey));
-        if (Number.isFinite(storedOdo) && storedOdo >= 2298000) lifetimeMeters = odoLastSaved = storedOdo;
-      } catch {}
       const saveOdo = () => {
         if (!odoDirty) return;
         try { localStorage.setItem(odoKey, String(lifetimeMeters)); odoDirty = false; odoLastSaved = lifetimeMeters; } catch {}
@@ -16978,8 +17093,16 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         dirty = true;
       }
       function applyVehiclePreset(id, save = true) {
+        const prevCabinType = activeVehicle.cabinType || "euro";
         if (save) saveVehicleId(id);
         activeVehicle = getVehicle(id);
+        const nextCabinType = activeVehicle.cabinType || "euro";
+        if (save && nextCabinType !== prevCabinType) {
+          const reopenPause = mode === "pause";
+          const curHash = location.hash || (endless ? "#rally=" + rallyCode : "#sprint");
+          startRoute(endless, curHash, true, reopenPause);
+          return;
+        }
         driveMass = activeVehicle.mass;
         frontDist = activeVehicle.frontDist;
         rearDist = activeVehicle.rearDist;
@@ -16988,12 +17111,15 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         topSpeedKmh = activeVehicle.topSpeedKmh;
         upshiftRpm = activeVehicle.upshiftRpm;
         if (typeof car !== "undefined" && car && car.gear >= gearRatios.length) { car.gear = gearRatios.length - 1; car.nextGear = car.gear; }
-        const nt = activeVehicle.needleTint;
-        room.traverse((o) => {
-          if (o.isMesh && o.material?.userData?.isClusterNeedle) {
-            o.material.color.setRGB(nt[0], nt[1], nt[2]);
-          }
-        });
+        if (cabinStyleCtrl) cabinStyleCtrl.apply(activeVehicle);
+        else {
+          const nt = activeVehicle.needleTint;
+          room.traverse((o) => {
+            if (o.isMesh && o.material?.userData?.isClusterNeedle) {
+              o.material.color.setRGB(nt[0], nt[1], nt[2]);
+            }
+          });
+        }
         ghostVisual.setData(loadGhost(ghostKey()));
         dirty = true;
       }
@@ -17161,6 +17287,12 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         if (launch.record) movie.toggle();
         introGo();
         readyGas = false;
+        if (launch.reopenPause) {
+          if (hudHint) hudHint.hidden = true;
+          if (musicHint) musicHint.hidden = true;
+          pause();
+          syncExtraUI();
+        }
       }
       if (mode === "ready") titleFrame(performance.now());
       else draw(1);

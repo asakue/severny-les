@@ -2122,7 +2122,7 @@ dialog.wide{width:min(960px,96vw)}
       if (m !== "run") release();
       const panelOn = m === "pause" || m === "done";
       const isBusy = !!busy();
-      const openHidden = isBusy || (touch ? m !== "ready" : !["ready", "pause", "done"].includes(m)) || dialog.open;
+      const openHidden = isBusy || (touch ? true : !["pause", "done"].includes(m)) || dialog.open;
       const langNow = northLocale.langCode();
       const uiKey = (panelOn ? 1 : 0) + "|" + (openHidden ? 1 : 0) + "|" + (isBusy ? 1 : 0) + "|" + langNow;
       if (uiKey !== lastUiKey) {
@@ -2147,7 +2147,7 @@ dialog.wide{width:min(960px,96vw)}
         busy = blocked;
         pauseGame = pause;
         document.body.append(host);
-        $("#open").hidden = busy() || mode() !== "ready";
+        $("#open").hidden = busy() || !["pause", "done"].includes(mode());
         release();
         bindButtons();
       },

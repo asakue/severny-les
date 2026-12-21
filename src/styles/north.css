@@ -16,7 +16,7 @@ body.north {--paper:#f9f8f2;--line:#e4ebf325;--ember:#ff6656;--text:#e9eaed;--qu
 .north #chooseMode button:is(:hover,:focus-visible) span:after{opacity:1;transform:scaleX(1)}
 .north #chooseMode button:is(:hover,:focus-visible) svg{transform:translateY(-3px) scale(1.055);filter:drop-shadow(0 0 12px #fff3)}
 .north.home #actions{inset:auto var(--gutter) clamp(10px,4.7vh,65px);justify-content:space-between;pointer-events:none}
-.north.home #actions :is(#motor,kbd){display:none}
+.north.home #actions :is(#motor,#movie,kbd){display:none}
 .north.home #actions button:is(#movie,#options){pointer-events:auto;background:none;border:0;text-shadow:0 1px 5px #000b;padding:0;height:44px;backdrop-filter:none;gap:12px;opacity:.88;transition:opacity .26s}
 .north.home #actions #options{order:-1}
 .north.home #actions button:is(#movie,#options):is(:hover,:focus-visible){opacity:1}

@@ -113,7 +113,7 @@ export function buildKopeykaWheel(T, RoundedBoxGeometry, hub) {
   tx.anisotropy = 4;
   mesh(
     new T.PlaneGeometry(0.032, 0.01),
-    new T.MeshStandardMaterial({ map: tx, roughness: 0.27, emissiveMap: tx, emissive: 0xaaaaaa }),
+    new T.MeshStandardMaterial({ map: tx, roughness: 0.27, metalness: 0.08 }),
     0.071,
     0.003,
     0.028
@@ -207,14 +207,14 @@ export function buildKopeykaCluster(T, parent, getMileage) {
   lens.position.z = 0.011;
   parent.add(lens);
 
-  const dial = new T.Mesh(new T.PlaneGeometry(0.319, 0.112), new T.MeshBasicMaterial({ map: tex }));
+  const dial = new T.Mesh(new T.PlaneGeometry(0.319, 0.112), new T.MeshBasicMaterial({ map: tex, color: 0xd9b382 }));
   dial.position.z = 0.006;
   parent.add(dial);
 
   const needle = new T.Group();
   parent.add(needle);
   needle.position.set(0, -0.011, 0.008);
-  const needleMat = new T.MeshBasicMaterial({ color: 0xe28346 });
+  const needleMat = new T.MeshBasicMaterial({ color: 0xff8638 });
   needleMat.userData.isClusterNeedle = true;
   const tip = new T.Mesh(new T.BoxGeometry(0.00155, 0.063, 0.0005), needleMat);
   tip.position.y = 0.0315;
@@ -312,6 +312,7 @@ export function buildKopeykaInterior(ctx) {
     skipDarkCabinLights,
     mergeStaticCabinMeshes,
     buildCabinDepthBatches,
+    endless = false,
     getMileage,
     onAssetReady
   } = ctx;
@@ -336,7 +337,7 @@ export function buildKopeykaInterior(ctx) {
   // Procedural fallback walnut texture so first frame looks authentic while wood_table_001.jpg streams in.
   const fallbackWalnut = makeFallbackWalnutTexture(T);
   const walnut = finish(
-    mat(0xffedda, 0.32, 0.045, { map: fallbackWalnut, emissiveMap: fallbackWalnut, emissive: 0xb07c54 }),
+    mat(0xc9a684, 0.34, 0.045, { map: fallbackWalnut }),
     [0.046, 0.028, 0.064, 0.03]
   );
   new T.TextureLoader().load(
@@ -352,7 +353,6 @@ export function buildKopeykaInterior(ctx) {
       loaded.colorSpace = T.SRGBColorSpace;
       loaded.repeat.set(1, 0.23);
       walnut.map = loaded;
-      walnut.emissiveMap = loaded;
       walnut.needsUpdate = true;
       fallbackWalnut.dispose();
       onAssetReady?.();
@@ -726,6 +726,7 @@ export function buildKopeykaInterior(ctx) {
     return a;
   };
   const lampsInside = [makeSun(1024), makeSun(1024)];
+  if (!endless) lampsInside.push(makeSun(768));
   const weakMaps = lampsInside.map(() => ({ valid: false, source: new T.Vector4(), key: new T.Vector4(), position: V() }));
   function refreshWeak(i, L, lp, key, state, phase) {
     const saved = weakMaps[i];
@@ -769,50 +770,10 @@ export function buildKopeykaInterior(ctx) {
     return true;
   }
 
-  // Subtle ambient bounce, warm dash spill & icy window glints from PR #2 (@GitPolyakoff)
-  const bounce = new T.HemisphereLight(0xb9cce6, 0x56372b, 0.27);
-  room.add(bounce);
-  const spill = new T.PointLight(0xffbf73, 0.022, 0.62, 2);
-  spill.position.set(0.352, 0.774, -0.56);
+  // Match dark atmospheric cabin lighting of E30/Quattro/GTI: sweeping streetlights + subtle vintage cluster spill
+  const spill = new T.PointLight(0xffad52, 0.024, 0.45, 2);
+  spill.position.set(driverAxisX, 0.895, -0.635);
   c.add(spill);
-  const iceLight = new T.PointLight(0xc8dfff, 0.19, 1.52, 2);
-  iceLight.position.set(-0.35, 1.18, -0.21);
-  c.add(iceLight);
-
-  const reflectionStrength = { value: 0.3 };
-  const treatment = new Set();
-  c.traverse((o) => {
-    const m = o.material;
-    if (!m?.isMeshStandardMaterial || treatment.has(m)) return;
-    treatment.add(m);
-    const old = m.onBeforeCompile;
-    const key = m.customProgramCacheKey();
-    m.customProgramCacheKey = () => key + "-ice-glints";
-    m.onBeforeCompile = function (shader, r) {
-      if (old) old.call(this, shader, r);
-      shader.uniforms.windowFlux = reflectionStrength;
-      shader.fragmentShader =
-        "uniform float windowFlux;\n" +
-        shader.fragmentShader.replace(
-          "#include <opaque_fragment>",
-          `
-          vec3 eyeRay=normalize(vViewPosition);
-          vec3 rayCab=inverseTransformDirection(reflect(-eyeRay,normal),viewMatrix);
-          float facingCab=clamp(dot(normal,eyeRay),0.,1.);
-          float grazing=pow(1.-facingCab,4.);
-          float blurCab=.015+.22*roughnessFactor;
-          float elevation=rayCab.y+.04;
-          float slitCab=1.-smoothstep(.1,.12+blurCab,abs(elevation-.08));
-          float paneCab=1.-smoothstep(.29,.32+blurCab,abs(elevation-.06));
-          float pillarCab=smoothstep(.02,.07+blurCab,abs(abs(rayCab.x)-.63));
-          vec3 skyCab=mix(vec3(.095,.12,.17),vec3(.39,.28,.16),.5+.5*rayCab.x);
-          float glintCab=exp(-abs(elevation-.19)/blurCab);
-          float stripeCab=(.04+.62*slitCab+.28*paneCab+1.3*glintCab)*pillarCab;
-          outgoingLight+=skyCab*stripeCab*(.2+windowFlux)*(.035+.92*metalnessFactor+.38*grazing)*pow(1.-roughnessFactor*.85,2.);
-          #include <opaque_fragment>`
-        );
-    };
-  });
 
   skipDarkCabinLights(T, c);
   const warm = new T.Color(16756581);
@@ -897,12 +858,6 @@ export function buildKopeykaInterior(ctx) {
         }
       }
     }
-    const passing = 1 - Math.exp(-0.32 * lampsInside.reduce((v, l) => v + l.intensity, 0));
-    const skyLift = Math.min(0.42, (lightUniforms.weatherMoon?.value || 0) * 0.22 + (lightUniforms.weatherDusk?.value || 0) * 0.34);
-    reflectionStrength.value = 0.21 + passing * 0.91 + skyLift;
-    iceLight.intensity = 0.088 + 0.21 * passing + skyLift * 0.28;
-    bounce.intensity = 0.14 + 0.21 * passing + skyLift * 0.35;
-
     if (rear) {
       back.quaternion.multiplyQuaternions(shellQ, backAim);
       back.position.copy(mirrorArm).applyQuaternion(shellQ);

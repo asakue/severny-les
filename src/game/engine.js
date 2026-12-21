@@ -12128,6 +12128,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
     const w = initialScreen?.width ?? phonePixels(desktopPercent), h = initialScreen?.height ?? w * 9 / 16;
     renderer.setSize(w, h, false);
     const updateShadows = setupWorldShadows(T, renderer, world, lightUniforms);
+    let markCabinDirty = null;
     const updateCar = activeVehicle.cabinType === "vaz2101"
       ? buildKopeykaInterior({
           T,
@@ -12174,8 +12175,9 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
           skipDarkCabinLights,
           mergeStaticCabinMeshes,
           buildCabinDepthBatches,
+          endless,
           getMileage: () => lifetimeMeters,
-          onAssetReady: () => { dirty = true; }
+          onAssetReady: () => { markCabinDirty?.(); }
         })
       : buildInterior();
     const landscape = trackRT(new T.WebGLRenderTarget(w, h, { type: rtType, depthTexture: new T.DepthTexture(w, h) }));
@@ -14215,7 +14217,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
         const waiting = writing && !tape.ticks.length;
         const state = mode() === "pause" ? home() : mode();
         const allowed = state === "ready" || state === "run";
-        record.hidden = !allowed;
+        record.hidden = mode() === "ready" || !allowed;
         inMenu.hidden = !allowed;
         get("movieRetry").hidden = writing || !tape?.ticks.length;
         const label = tr(!writing ? "\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0437\u0430\u0435\u0437\u0434" : waiting ? "\u041E\u0442\u043C\u0435\u043D\u0438\u0442\u044C \u0437\u0430\u043F\u0438\u0441\u044C" : "\u0417\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u044C \u0437\u0430\u043F\u0438\u0441\u044C");
@@ -16652,6 +16654,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       let atGrid = false, waitForTriggers = false;
       const sprintMode = !endless;
       let bypass = false, gamepadLast = [], drag = null, toastTimer, dirty = true, lastNote = -1, readyGas = false;
+      markCabinDirty = () => { dirty = true; };
       if (handheld) {
         const viewport = get("stage");
         const resized = () => {

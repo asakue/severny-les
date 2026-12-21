@@ -65,7 +65,11 @@ scBadUrl|Вставь ссылку вида https://soundcloud.com/…|Paste a h
 scNote|Браузер не пускает звук из чужого плеера напрямую — подтверди общий доступ к звуку вкладки один раз, чтобы работали EQ и сабвуфер.|Browsers block direct audio access to embedded players — allow tab audio once to route SoundCloud through the cabin EQ & subwoofer.|Browser blockieren direkten Audiozugriff auf Widgets — erlaube Tab-Audio einmalig für EQ & Subwoofer.|Le navigateur bloque l’accès direct au lecteur — autorise l’audio de l’onglet une fois pour l’EQ et le caisson.|El navegador bloquea el audio directo del widget: permite el audio de la pestaña una vez para el EQ y subwoofer.|O navegador bloquea o áudio direto do widget — permita o áudio da aba uma vez para usar EQ e subwoofer.|يمنع المتصفح قراءة صوت المشغّل مباشرة — اسمح بصوت التبويب مرة واحدة لتشغيل EQ ومضخم الجهير.|ブラウザの制限により直接処理できません。タブ音声を一度共有すると車内EQ・サブが有効になります。|浏览器限制直接读取外部播放器音频 — 授权一次标签页音频即可启用车内 EQ 与低音炮。
 scCap|Саб/EQ (вкладка)|Sub/EQ (tab)|Sub/EQ (Tab)|Sub/EQ (onglet)|Sub/EQ (pestaña)|Sub/EQ (aba)|Sub/EQ (تبويب)|Sub/EQ (タブ)|Sub/EQ (标签页)
 scCapStop|Стоп захвата EQ|Stop EQ capture|EQ-Aufnahme stoppen|Arrêter capture EQ|Detener captura EQ|Parar captura EQ|إيقاف التقاط EQ|EQ共有を停止|停止 EQ 捕获
+scCapBtn|Подключить EQ и саб|Enable EQ & subwoofer|EQ & Subwoofer aktivieren|Activer EQ et caisson|Activar EQ y subwoofer|Ativar EQ e subwoofer|تفعيل EQ ومضخم الجهير|EQ・サブを有効化|启用 EQ 与低音炮
 scCapOn|Сабвуфер и EQ салона активны — звук SoundCloud идёт через акустику Pioneer.|Cabin EQ & subwoofer active — SoundCloud audio is routed through Pioneer acoustics.|Innenraum-EQ & Subwoofer aktiv — SoundCloud läuft über Pioneer.|EQ et caisson actifs — SoundCloud passe par Pioneer.|EQ y subwoofer activos — SoundCloud pasa por Pioneer.|EQ e subwoofer ativos — SoundCloud passa pelo Pioneer.|مضخم الجهير وEQ نشطان — يمر صوت SoundCloud عبر Pioneer.|車内EQ・サブ有効 — SoundCloud音声をPioneerで処理中です。|车内 EQ 与低音炮已启用 — SoundCloud 正通过 Pioneer 处理。
+scDspWait|Сейчас работает только громкость SoundCloud. Чтобы заработали EQ, акустика и сабвуфер, нажми кнопку и подтверди аудио этой вкладки.|Only SoundCloud volume is active right now. Click below and allow audio for this tab to enable EQ, acoustics & subwoofer.|Aktuell wirkt nur die SoundCloud-Lautstärke. Unten klicken und Tab-Audio erlauben für EQ & Subwoofer.|Seul le volume SoundCloud est actif. Clique ci-dessous et autorise l’audio de l’onglet pour l’EQ et le caisson.|Ahora solo funciona el volumen de SoundCloud. Pulsa abajo y permite el audio de esta pestaña para EQ y subwoofer.|Só o volume do SoundCloud está ativo agora. Clique abaixo e permita o áudio desta aba para EQ e subwoofer.|يعمل مستوى الصوت فقط الآن. اضغط أدناه واسمح بصوت التبويب لتفعيل EQ ومضخم الجهير.|現在は音量のみ有効です。下のボタンからタブ音声を許可するとEQ・サブが効きます。|当前仅 SoundCloud 音量生效，点击下方并允许此标签页音频即可启用 EQ 与低音炮。
+scDspDenied|Доступ к аудио вкладки отклонён или заблокирован встроенным окном ({0}). Открой игру в обычном Chrome/Edge — или добавь локальный файл (MP3/WAV/FLAC).|Tab audio access was denied or blocked by an embedded browser ({0}). Open the game in Chrome/Edge — or add a local file (MP3/WAV/FLAC).|Tab-Audio wurde abgelehnt oder blockiert ({0}). Öffne das Spiel in Chrome/Edge — oder füge eine lokale Datei hinzu.|Accès audio refusé ou bloqué ({0}). Ouvre le jeu dans Chrome/Edge — ou ajoute un fichier local.|Acceso de audio denegado o bloqueado ({0}). Abre el juego en Chrome/Edge — o añade un archivo local.|Acesso de áudio negado ou bloqueado ({0}). Abra o jogo no Chrome/Edge — ou adicione um arquivo local.|تم رفض أو حظر صوت التبويب ({0}). افتح اللعبة في Chrome/Edge أو أضف ملفاً محلياً.|タブ音声が拒否またはブロックされました（{0}）。Chrome/Edgeで開くかローカル曲を追加してください。|标签页音频被拒绝或拦截（{0}），请在 Chrome/Edge 中打开或添加本地音频文件。
+scDspActive|EQ, акустика и сабвуфер активно обрабатывают SoundCloud.|EQ, cabin acoustics & subwoofer are actively processing SoundCloud.|EQ, Akustik & Subwoofer verarbeiten SoundCloud aktiv.|EQ, acoustique et caisson traitent SoundCloud en direct.|EQ, acústica y subwoofer están procesando SoundCloud.|EQ, acústica e subwoofer estão processando o SoundCloud.|EQ ومضخم الجهير يعالجان SoundCloud الآن.|EQ・車内音響・サブウーファーでSoundCloudを処理中。|EQ、车内声场与低音炮正在实时处理 SoundCloud。
 scCapNoAudio|Не передан звук. В окне браузера включи «Поделиться аудио вкладки».|No audio shared. Enable “Share tab audio” in the browser dialog.|Kein Audio geteilt. Aktiviere „Tab-Audio teilen“ im Dialog.|Aucun son partagé. Active « Partager l’audio de l’onglet ».|Sin audio compartido. Activa «Compartir audio de la pestaña».|Sem áudio compartilhado. Ative “Compartilhar áudio da aba”.|لم تتم مشاركة الصوت. فعّل «مشاركة صوت التبويب».|音声がありません。「タブの音声を共有」を有効にしてください。|未共享音频，请在浏览器弹窗中勾选“共享标签页音频”。
 scCapUnsupported|Захват аудио вкладки не поддерживается в этом браузере. Используй Chrome/Edge или локальные файлы.|Tab audio capture isn’t supported in this browser. Use Chrome/Edge or local files.|Tab-Audio-Aufnahme wird hier nicht unterstützt. Nutze Chrome/Edge oder lokale Dateien.|Capture audio d’onglet non prise en charge ici. Utilise Chrome/Edge ou des fichiers locaux.|Captura de audio de pestaña no compatible aquí. Usa Chrome/Edge o archivos locales.|Captura de áudio da aba não suportada aqui. Use Chrome/Edge ou arquivos locais.|التقاط صوت التبويب غير مدعوم هنا. استخدم Chrome/Edge أو ملفات محلية.|このブラウザはタブ音声共有に非対応です。Chrome/Edgeかローカル曲を使用してください。|当前浏览器不支持标签页音频捕获，请使用 Chrome/Edge 或本地文件。
 scTapPlay|Если звук не стартовал автоматически — нажми Play прямо в плеере SoundCloud ниже.|If playback didn’t start automatically, click Play directly in the SoundCloud player below.|Falls die Wiedergabe nicht startet, klicke unten im SoundCloud-Player auf Play.|Si la lecture ne démarre pas, clique sur Play dans le lecteur SoundCloud ci-dessous.|Si no empieza solo, pulsa Play en el reproductor de SoundCloud abajo.|Se não iniciar sozinho, clique em Play no player SoundCloud abaixo.|إذا لم يبدأ التشغيل تلقائياً، اضغط Play داخل مشغّل SoundCloud أدناه.|自動再生されない場合は下のSoundCloudプレーヤーのPlayを押してください。|若未自动播放，请直接点击下方 SoundCloud 播放器中的播放按钮。
@@ -100,7 +104,7 @@ header small{font-size:10px;letter-spacing:.13em;color:#a6a6a7}#close{margin-lef
 input{accent-color:#fc6948}#seek{flex:1;min-width:0;height:5px}
 #controls{margin:0 0 14px;gap:6px}svg{width:20px;fill:currentColor}#controls button{padding:0;width:38px;height:38px;border-radius:50%}#toggle{width:48px!important;height:48px!important;background:#f96141;border-color:#fd896d;color:#190c08}#toggle:hover{background:#ff8268}
 label{margin-left:auto;color:#ccc;font-size:13px}#gain{width:100px}#gainText{min-width:36px;font-variant-numeric:tabular-nums}
-#add{width:100%;height:40px;font-weight:600}#scRow{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}#scUrl{flex:1 1 180px;min-width:0;height:36px;padding:0 10px;border-radius:8px;border:1px solid #ffffff1c;background:#0d1014;color:#f5f2ee;font:13px "Segoe UI",sans-serif;cursor:text}#scUrl:focus{outline:1px solid #fc6948;border-color:#fc6948}#scAdd{flex:none;height:36px;padding:0 12px;border-color:#ff7a3b55;color:#ffab85;font-size:13px;font-weight:600}#scCap{flex:1 0 100%;height:34px;gap:7px;font-size:12.5px;font-weight:600;border-color:#ffffff24;color:#e5e8ec}#scCap[aria-pressed=true]{background:#f961412b;border-color:#fc6948;color:#ffb49a}#scCap:before{content:"";width:7px;height:7px;border-radius:50%;background:#6b7280}#scCap[aria-pressed=true]:before{background:#ff6b4a;box-shadow:0 0 8px #ff6b4a}#scWrap{margin:10px 0 6px;border-radius:8px;overflow:hidden;border:1px solid #ffffff14;background:#0a0d10}#scFrame{display:block;width:100%;height:122px;border:0}#notice,#mute{color:#ffad85;font-size:13px;margin:6px 0}#list{list-style:none;padding:0;margin:10px 0;max-height:22vh;overflow:auto;scrollbar-width:thin}
+#add{width:100%;height:38px;font-weight:600}#scRow{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}#scUrl{flex:1 1 180px;min-width:0;height:34px;padding:0 10px;border-radius:8px;border:1px solid #ffffff1c;background:#0d1014;color:#f5f2ee;font:13px "Segoe UI",sans-serif;cursor:text}#scUrl:focus{outline:1px solid #fc6948;border-color:#fc6948}#scAdd{flex:none;height:34px;padding:0 12px;border-color:#ff7a3b55;color:#ffab85;font-size:13px;font-weight:600}#scCap{flex:1 0 100%;height:34px;gap:7px;font-size:12.5px;font-weight:600;border-color:#ff7a3b66;color:#ffd0bc;background:#f9614114}#scCap[aria-pressed=true]{background:#22c55e22;border-color:#22c55e99;color:#bbf7d0}#scCap:before{content:"";width:7px;height:7px;border-radius:50%;background:#f59e0b}#scCap[aria-pressed=true]:before{background:#22c55e;box-shadow:0 0 8px #22c55e}#scDspBanner{margin:10px 0 6px;padding:10px 12px;border-radius:10px;border:1px solid #f59e0b66;background:#f59e0b14;display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:1.4;color:#fde6c4}#scDspBanner.on{border-color:#22c55e66;background:#22c55e14;color:#dcfce7;flex-direction:row;align-items:center;justify-content:space-between}#scDspBtn{align-self:flex-start;min-height:30px;padding:0 12px;font-size:12.5px;font-weight:650;background:#f96141;color:#1a0d09;border:0}#scDspBanner.on #scDspBtn{background:#ffffff14;color:#e5e7eb;border:1px solid #ffffff29;align-self:center;flex:none}#room[data-dsp=off] :is(#bands,#parameters),#trunk[data-dsp=off] .param{opacity:.48;transition:opacity .2s}#scWrap{margin:8px 0 6px;border-radius:8px;overflow:hidden;border:1px solid #ffffff14;background:#0a0d10}#scFrame{display:block;width:100%;height:108px;border:0}#notice,#mute{color:#ffad85;font-size:12.5px;line-height:1.35;margin:6px 0}#list{list-style:none;padding:0;margin:8px 0;max-height:20vh;overflow:auto;scrollbar-width:thin}
 li{display:flex;border-bottom:1px solid #ffffff0f}li button{border:0;background:none;text-align:left}li button:first-child{flex:1;justify-content:flex-start;overflow-wrap:anywhere;min-width:0;padding:9px 8px}li button:first-child:before{content:attr(data-index);font:12px Consolas;margin-right:12px;color:#999}li button:last-child{font-size:20px;color:#aaa}.active button:first-child{color:#ff8665}.active button:first-child:before{color:#ff8665}
 footer,#keys{font-size:12px;line-height:1.55;color:#aaa}#keys{margin-top:14px;gap:6px;flex-wrap:wrap;color:#ccc}#keys kbd:not(:first-child){margin-left:7px}#keys kbd+kbd{margin-left:0!important}
 @media(max-height:650px){section{padding:10px 16px}#list{max-height:15vh}#glass{padding:10px 16px;margin:6px 0}}
@@ -108,9 +112,10 @@ header{gap:7px}header strong{margin-right:16px}#close{margin-left:2px}
 #sound{margin-left:auto;gap:7px;font-size:13px;font-weight:600;min-height:32px}
 #sound svg{width:17px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
 #sound[aria-expanded=true],#sound:enabled:hover{color:#ff997d;background:#ff79461c;border-color:#ff8c633d}
-dialog.wide{width:min(948px,96vw)}
-.wide .layout{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:18px}
-.wide #glass{margin-top:0}.wide #list{max-height:min(28vh,245px)}
+dialog.wide{width:min(960px,96vw)}
+.wide section{padding:14px 18px 16px}
+.wide .layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:12px}
+.wide #glass{margin-top:0;padding:12px 14px}.wide #list{max-height:min(22vh,180px)}
 .library{min-width:0}#meter{display:flex;align-items:center;gap:3px;height:12px;margin:9px 0 15px}
 #meter i{height:7px;flex:1;background:#272e32;border-radius:1px}
 #meter .lit{background:#ff8259;box-shadow:0 0 6px #ff5b241f}#meter .hold{background:#ffe5cb}
@@ -144,7 +149,7 @@ dialog.wide{width:min(948px,96vw)}
 @media(max-width:900px){.wide .layout{gap:14px}#room{padding-left:14px}.wide section{padding:12px}#room .param{grid-template-columns:96px 1fr 83px;gap:7px}#gain{width:80px}}
 @media(max-width:760px){.wide .layout{display:flex;flex-direction:column}#room{border:0;padding:0}.wide .library>:is(#list,footer,#keys,#add){display:none}header small{display:none}#gain{width:60px}}
 
-#trunk{padding:13px 15px 3px;margin:17px 0;background:#0e1012c9;border:1px solid #ffffff13;border-radius:10px}
+#trunk{padding:10px 13px 2px;margin:10px 0;background:#0e1012c9;border:1px solid #ffffff13;border-radius:10px}
 #trunk h3{margin:0 0 11px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:.01em}
 #trunk svg{fill:none;width:18px;height:18px;stroke:#ff8259;stroke-width:1.65}
 #vibration{width:53px;height:7px;display:block;margin-left:auto;background:#292d31;mask:repeating-linear-gradient(90deg,black 0 5px,transparent 5px 7px)}
@@ -178,6 +183,7 @@ dialog.wide{width:min(948px,96vw)}
 <div id="keys"><kbd>K</kbd> \u041F\u0430\u0443\u0437\u0430 <kbd>[</kbd><kbd>]</kbd> \u0422\u0440\u0435\u043A\u0438 <kbd>I</kbd> \u0423\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0439 \u0434\u043B\u044F \u043A\u0440\u0443\u043F\u043D\u043E\u0433\u043E \u043F\u043B\u0430\u043D\u0430</div>
 </div><aside id="room" hidden>
 <div class="row"><h2>\u0417\u0432\u0443\u043A \u0432 \u0441\u0430\u043B\u043E\u043D\u0435</h2><button id="compare" aria-pressed="false" title="\u0421\u0440\u0430\u0432\u043D\u0438\u0442\u044C \u0441 \u0438\u0441\u0445\u043E\u0434\u043D\u043E\u0439 \u0437\u0430\u043F\u0438\u0441\u044C\u044E">\u0411\u0435\u0437 \u043E\u0431\u0440\u0430\u0431\u043E\u0442\u043A\u0438</button></div>
+<div id="scDspBanner" hidden><span id="scDspText"></span><button id="scDspBtn" type="button"></button></div>
 <div id="profile"><button id="defaultCab">\u041C\u0435\u0441\u0442\u043E \u0432\u043E\u0434\u0438\u0442\u0435\u043B\u044F</button><button id="customCab">\u041C\u043E\u0439 \u043F\u0440\u0435\u0441\u0435\u0442</button></div>
 <div class="row cap"><span>\u042D\u043A\u0432\u0430\u043B\u0430\u0439\u0437\u0435\u0440</span><span>\u0434\u0411</span></div>
 <div id="bands"></div>
@@ -364,7 +370,7 @@ dialog.wide{width:min(948px,96vw)}
     const items = () => list[idx];
     const isSC = (item = items()) => item?.kind === "soundcloud";
     let scWidget = null, scApiPromise = null, scReady = false, scPlaying = false, scPosMs = 0, scDurMs = 0, scLoadedUrl = "", scPendingPlay = false, scPlayTimer = 0;
-    let tabStream = null, tabSource = null, tabCapturing = false, tabDeclined = false, tabPrompting = false;
+    let tabStream = null, tabSource = null, tabCapturing = false, tabDeclined = false, tabPrompting = false, tabCapError = "";
     const playing = () => tabCapturing || (isSC() ? scPlaying : (!audio.paused && !audio.ended));
     const pad = (x) => String(x).padStart(2, "0"), duration = (t2) => Number.isFinite(t2) ? Math.floor(t2 / 60) + ":" + pad(Math.floor(t2 % 60)) : "0:00";
     const warn2 = (t2) => {
@@ -584,10 +590,39 @@ dialog.wide{width:min(948px,96vw)}
     }
     function syncCapBtn() {
       const btn = $("#scCap");
-      if (!btn) return;
-      btn.hidden = !(isSC() || tabCapturing);
-      btn.setAttribute("aria-pressed", String(tabCapturing));
-      btn.textContent = t(tabCapturing ? "scCapStop" : "scCap");
+      const showSc = isSC() || tabCapturing;
+      if (btn) {
+        btn.hidden = !showSc;
+        btn.setAttribute("aria-pressed", String(tabCapturing));
+        btn.textContent = t(tabCapturing ? "scCapStop" : "scCapBtn");
+      }
+      const banner = $("#scDspBanner");
+      const bannerText = $("#scDspText");
+      const bannerBtn = $("#scDspBtn");
+      const room = $("#room");
+      const trunk = $("#trunk");
+      if (room) room.dataset.dsp = showSc ? (tabCapturing ? "on" : "off") : "local";
+      if (trunk) trunk.dataset.dsp = showSc ? (tabCapturing ? "on" : "off") : "local";
+      if (banner && bannerText && bannerBtn) {
+        banner.hidden = !showSc;
+        banner.classList.toggle("on", tabCapturing);
+        if (tabCapturing) {
+          bannerText.textContent = t("scDspActive");
+          bannerBtn.textContent = t("scCapStop");
+        } else if (!navigator.mediaDevices?.getDisplayMedia) {
+          bannerText.textContent = t("scCapUnsupported");
+          bannerBtn.hidden = true;
+        } else if (tabCapError) {
+          bannerText.textContent = t("scDspDenied", tabCapError);
+          bannerBtn.hidden = false;
+          bannerBtn.textContent = t("scCapBtn");
+        } else {
+          bannerText.textContent = t("scDspWait");
+          bannerBtn.hidden = false;
+          bannerBtn.textContent = t("scCapBtn");
+        }
+        if (tabCapturing) bannerBtn.hidden = false;
+      }
     }
     function stopTabCapture(silent = false) {
       if (tabSource) {
@@ -619,17 +654,17 @@ dialog.wide{width:min(948px,96vw)}
       if (tabCapturing || tabPrompting) return;
       if (auto && tabDeclined) return;
       if (!navigator.mediaDevices?.getDisplayMedia) {
+        tabCapError = "no getDisplayMedia";
+        syncCapBtn();
         if (!auto) warn2(t("scCapUnsupported"));
         return;
       }
       tabPrompting = true;
+      tabCapError = "";
       let stream = null;
       try {
         stream = await navigator.mediaDevices.getDisplayMedia({
           preferCurrentTab: true,
-          selfBrowserSurface: "include",
-          surfaceSwitching: "exclude",
-          systemAudio: "exclude",
           video: true,
           audio: {
             echoCancellation: false,
@@ -639,25 +674,31 @@ dialog.wide{width:min(948px,96vw)}
           }
         });
       } catch (err) {
-        if (err?.name === "NotAllowedError" || err?.name === "AbortError") {
+        const name = err?.name || "Error";
+        if (name === "TypeError" || name === "NotSupportedError" || name === "OverconstrainedError") {
+          try {
+            stream = await navigator.mediaDevices.getDisplayMedia({
+              video: true,
+              audio: {
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: false
+              }
+            });
+          } catch (err2) {
+            tabPrompting = false;
+            tabCapError = err2?.name || name;
+            tabDeclined = true;
+            syncCapBtn();
+            warn2(t("scDspDenied", tabCapError));
+            return;
+          }
+        } else {
           tabPrompting = false;
+          tabCapError = name;
           tabDeclined = true;
-          warn2(t("scNote"));
-          return;
-        }
-        try {
-          stream = await navigator.mediaDevices.getDisplayMedia({
-            video: true,
-            audio: {
-              echoCancellation: false,
-              noiseSuppression: false,
-              autoGainControl: false
-            }
-          });
-        } catch {
-          tabPrompting = false;
-          if (auto) tabDeclined = true;
-          warn2(t("scNote"));
+          syncCapBtn();
+          warn2(t("scDspDenied", tabCapError));
           return;
         }
       }
@@ -665,7 +706,9 @@ dialog.wide{width:min(948px,96vw)}
       const audioTracks = stream.getAudioTracks();
       if (!audioTracks.length) {
         for (const tr of stream.getTracks()) try { tr.stop(); } catch {}
-        if (auto) tabDeclined = true;
+        tabCapError = "no audio track";
+        tabDeclined = true;
+        syncCapBtn();
         warn2(t("scCapNoAudio"));
         return;
       }
@@ -678,6 +721,7 @@ dialog.wide{width:min(948px,96vw)}
         tabSource.connect(engineInput);
         tabCapturing = true;
         tabDeclined = false;
+        tabCapError = "";
         audioTracks[0].onended = () => stopTabCapture();
         // Keep SC widget at full output so Pioneer's cabin DSP + master volume drive it cleanly
         if (scWidget && scReady) {
@@ -692,7 +736,9 @@ dialog.wide{width:min(948px,96vw)}
       } catch (err) {
         console.error("Tab capture DSP", err);
         for (const tr of stream.getTracks()) try { tr.stop(); } catch {}
+        tabCapError = err?.name || "AudioContext";
         stopTabCapture(true);
+        syncCapBtn();
         warn2(t("fallback"));
       }
     }
@@ -1326,7 +1372,7 @@ dialog.wide{width:min(948px,96vw)}
       $("#scAdd").disabled = false;
     }
     $("#scAdd").onclick = () => addSoundCloud($("#scUrl").value);
-    $("#scCap").onclick = () => {
+    $("#scCap").onclick = $("#scDspBtn").onclick = () => {
       tabDeclined = false;
       toggleTabCapture(false);
     };

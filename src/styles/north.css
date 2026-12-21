@@ -960,9 +960,11 @@ html.handheld body.north.home.driverPage #intro h1[dir]{
  overflow:auto;pointer-events:auto;overscroll-behavior:contain;touch-action:pan-y;--accent:var(--paper)
 }
 .handheld .north #finish{inset:0;align-items:safe flex-end}
-.handheld .north #crash{justify-content:safe flex-end}
-.handheld .north :is(#finish,#crash) h2{font:330 clamp(30px,min(7.5vw,10dvh),60px)/1.2 var(--ui);letter-spacing:-.025em;margin:8px 0 14px}
-.handheld .north :is(#finish,#crash) .tag:before{width:22px;height:1px;background:currentColor}
+.handheld .north #crash{align-items:center;justify-content:center;text-align:center;background:#000}
+.handheld .north #finish h2{font:330 clamp(30px,min(7.5vw,10dvh),60px)/1.2 var(--ui);letter-spacing:-.025em;margin:8px 0 14px}
+.handheld .north #crash h2{font:300 clamp(32px,min(8.5vw,10dvh),66px)/1.1 var(--ui);letter-spacing:.06em;margin:0}
+.handheld .north #finish .tag:before{width:22px;height:1px;background:currentColor}
+.handheld .north #crash .tag:before{display:none}
 .handheld .north :is(#finish,#crash) .row{gap:8px}
 .handheld .north :is(#finish,#crash) button{height:auto;min-height:44px;white-space:normal}
 .handheld .north :is(#finish,#crash) .primary{color:#14181e;background:var(--paper)}

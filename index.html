@@ -208,8 +208,12 @@
 <section id="finish" hidden><div><div class="tag" id="finishTitle">Финиш &nbsp; / &nbsp; 2,5 км</div><h2 id="total"></h2>
 <p id="result"></p><div class="row"><button id="again" class="primary" aria-keyshortcuts="R Enter"><kbd>R</kbd> Ещё заезд</button><button id="finishMenu">Меню</button></div></div></section>
 <section id="crash" hidden aria-labelledby="crashTitle" aria-describedby="crashDistance">
- <div role="status" aria-atomic="true"><div class="tag" id="crashDistance"></div><h2 id="crashTitle">Удар в дерево</h2></div>
- <div class="row"><button id="crashStart" class="primary" aria-keyshortcuts="R Enter"><kbd>R</kbd> На старт</button><button id="crashMenu">Меню</button></div>
+ <div class="crashCard" role="status" aria-atomic="true">
+  <h2 id="crashTitle">Удар в дерево</h2>
+  <div class="crashRule" aria-hidden="true"></div>
+  <div class="tag" id="crashDistance"></div>
+ </div>
+ <div class="row crashActions"><button id="crashStart" class="primary" aria-keyshortcuts="R Enter"><kbd>R</kbd> На старт</button><button id="crashMenu">Меню</button></div>
 </section>
 <div id="ghostDelta" hidden aria-live="off"></div>
 <div id="dailyBoardPanel" hidden>

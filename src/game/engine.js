@@ -12957,7 +12957,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       };
       const button = byId("motor"), menu = byId("soundMode");
       let context = null, node = null, mix2 = null, init = null, last = null, latest = null, clean = true, quiet = 0;
-      let muted = saved("mute", "0") === "1", preview = "", since = 0, stamp = 0;
+      let muted = saved("mute", "0") === "1", preview = "", since = 0, stamp = 0, crashTailUntil = 0, crashTailTimer = 0;
       const settings = {}, sliders = [], tabs = {}, controls = byId("mixControls");
       let mixDirty = true, waveReady = false;
       const idle = byId("testIdle"), gas = byId("testGas"), rpmLabel = byId("mixRPM");
@@ -13274,10 +13274,11 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
         window.pioneer.mix(muted, settings.volume);
         if (!mix2) return;
         const { mode } = read();
-        const g = (mode === "run" || mode === "audio" && preview) && !muted && !document.hidden ? settings.volume * 0.01 : 0;
+        const tailOn = mode === "crash" && performance.now() < crashTailUntil;
+        const g = (mode === "run" || tailOn || mode === "audio" && preview) && !muted && !document.hidden ? settings.volume * 0.01 : 0;
         if (g === last) return;
         last = g;
-        mix2.gain.setTargetAtTime(g, context.currentTime, g ? 0.017 : 9e-3);
+        mix2.gain.setTargetAtTime(g, context.currentTime, g ? 0.017 : mode === "crash" ? 0.18 : 9e-3);
         clearTimeout(quiet);
         if (!g) {
           stopEntry();
@@ -13290,8 +13291,19 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
         });
       }
       function reset() {
+        crashTailUntil = 0;
+        clearTimeout(crashTailTimer);
         stopEntry();
         clean = true;
+      }
+      function fatalTail() {
+        crashTailUntil = performance.now() + 1450;
+        clearTimeout(crashTailTimer);
+        sync();
+        crashTailTimer = setTimeout(() => {
+          crashTailUntil = 0;
+          adjust();
+        }, 1500);
       }
       function sync() {
         if (!node) return;
@@ -13309,7 +13321,19 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
             rpmLabel.textContent = Math.round(rpm / 10) * 10 + " \u043E\u0431/\u043C\u0438\u043D";
           }
         } else if (mode === "run" && car) latest = driveSoundState(car, settings.surface * 0.01, clean);
-        else return;
+        else if (mode === "crash" && performance.now() < crashTailUntil && car) {
+          latest = driveSoundState(car, 0, clean);
+          latest.rpm = 39;
+          latest.gas = 0;
+          latest.speed = 0;
+          latest.slip = 0;
+          latest.snow = 0;
+          latest.rough = 0;
+          latest.l = 0;
+          latest.r = 0;
+          latest.road = 0;
+          latest.exhaust = 0;
+        } else return;
         if (!waveReady && lastLantern && car && car.distance > lanternWaveStart - 620 && car.distance < 63300) {
           const pcm = getWavePCM();
           if (pcm) {
@@ -13470,6 +13494,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
         stop,
         labels,
         enterRace,
+        fatalTail,
         dispose() {
           node?.disconnect();
           if (context && context.state !== "closed") context.close().catch(() => {
@@ -14518,6 +14543,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       }, crash = function() {
         paintCrash();
         setMode("crash");
+        audioDrive.fatalTail();
       }, paintFinish = function() {
         const record = finishedWithRecord;
         get("finishTitle").textContent = practice ? tr("\u0422\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0430 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043D\u0430") : tr(record ? "\u041B\u0443\u0447\u0448\u0435\u0435 \u0432\u0440\u0435\u043C\u044F" : "\u0424\u0438\u043D\u0438\u0448") + "  /  " + raceLabel();
@@ -15621,7 +15647,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           lastNote = -1;
           if (mode === "run" && showHUD) refresh();
         }
-        if (mode === "run" && car.crashed && !car.recoverableHit && car.crashAge >= 1.08) {
+        if (mode === "run" && car.crashing && !struck && !car.recoverableHit) {
           crash();
           return;
         }

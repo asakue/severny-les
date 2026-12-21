@@ -1,5 +1,5 @@
 // Service Worker for −34° PWA (offline support + immutable asset caching)
-const CACHE_NAME = "minus34-v10";
+const CACHE_NAME = "minus34-v11";
 const PRECACHE_URLS = [
   "./",
   "./index.html",

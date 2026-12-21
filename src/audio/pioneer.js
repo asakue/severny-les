@@ -132,7 +132,7 @@ label{margin-left:auto;color:#ccc;font-size:13px}#gain{width:100px}#gainText{min
 .svcPill.sp{border-color:#1db95455;color:#86efac;background:#1db95414}
 .svcPill.ym{border-color:#ffcc0055;color:#fde68a;background:#ffcc0014}
 .svcPill.fm{border-color:#38bdf855;color:#7dd3fc;background:#38bdf814}
-#scRow{display:flex;gap:6px;flex-wrap:wrap}#scUrl{flex:1 1 180px;min-width:0;height:35px;padding:0 10px;border-radius:8px;border:1px solid #ffffff22;background:#0b0e12;color:#f5f2ee;font:12.5px "Segoe UI",sans-serif;cursor:text}#scUrl:focus{outline:1px solid #fc6948;border-color:#fc6948}#scAdd{flex:none;height:35px;padding:0 13px;border-color:#ff7a3b66;background:#f9614122;color:#ffd0bc;font-size:12.5px;font-weight:650}#scAdd:hover{background:#f9614140}#scCap{flex:1 0 100%;height:33px;gap:7px;font-size:12px;font-weight:600;border-color:#ff7a3b66;color:#ffd0bc;background:#f9614114}#scCap[aria-pressed=true]{background:#22c55e22;border-color:#22c55e99;color:#bbf7d0}#scCap:before{content:"";width:7px;height:7px;border-radius:50%;background:#f59e0b}#scCap[aria-pressed=true]:before{background:#22c55e;box-shadow:0 0 8px #22c55e}#scDspBanner{margin:10px 0 6px;padding:10px 12px;border-radius:10px;border:1px solid #f59e0b66;background:#f59e0b14;display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:1.4;color:#fde6c4}#scDspBanner.on{border-color:#22c55e66;background:#22c55e14;color:#dcfce7;flex-direction:row;align-items:center;justify-content:space-between}#scDspBtn{align-self:flex-start;min-height:30px;padding:0 12px;font-size:12.5px;font-weight:650;background:#f96141;color:#1a0d09;border:0}#scDspBanner.on #scDspBtn{background:#ffffff14;color:#e5e7eb;border:1px solid #ffffff29;align-self:center;flex:none}#room[data-dsp=off] :is(#bands,#parameters),#trunk[data-dsp=off] .param{opacity:.48;transition:opacity .2s}#scWrap,#embedWrap{margin:8px 0 6px;border-radius:9px;overflow:hidden;border:1px solid #ffffff1a;background:#090b0f}#scFrame,#embedFrame{display:block;width:100%;height:112px;border:0;background:#090b0f}.liveDot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e;margin-right:5px;animation:pioPulse 1.4s ease-in-out infinite}@keyframes pioPulse{50%{opacity:.35}}.srcBadge{display:inline-block;font:700 9px/1 Consolas,monospace;padding:2px 4px;border-radius:3px;margin-right:6px;vertical-align:middle;text-transform:uppercase}.srcBadge.fm{background:#38bdf824;color:#7dd3fc}.srcBadge.sc{background:#ff6a2b28;color:#ffad85}.srcBadge.sp{background:#1db95428;color:#86efac}.srcBadge.ym{background:#ffcc0028;color:#fde68a}.srcBadge.local{background:#ffffff16;color:#cbd5e1}#notice,#mute{color:#ffad85;font-size:12px;line-height:1.35;margin:6px 0}#list{list-style:none;padding:0;margin:6px 0;max-height:16vh;overflow:auto;scrollbar-width:thin}
+#scRow{display:flex;gap:6px;flex-wrap:wrap}#scUrl{flex:1 1 180px;min-width:0;height:35px;padding:0 10px;border-radius:8px;border:1px solid #ffffff22;background:#0b0e12;color:#f5f2ee;font:12.5px "Segoe UI",sans-serif;cursor:text}#scUrl:focus{outline:1px solid #fc6948;border-color:#fc6948}#scAdd{flex:none;height:35px;padding:0 13px;border-color:#ff7a3b66;background:#f9614122;color:#ffd0bc;font-size:12.5px;font-weight:650}#scAdd:hover{background:#f9614140}#scCap{flex:1 0 100%;height:33px;gap:7px;font-size:12px;font-weight:600;border-color:#ff7a3b66;color:#ffd0bc;background:#f9614114}#scCap[aria-pressed=true]{background:#22c55e22;border-color:#22c55e99;color:#bbf7d0}#scCap:before{content:"";width:7px;height:7px;border-radius:50%;background:#f59e0b}#scCap[aria-pressed=true]:before{background:#22c55e;box-shadow:0 0 8px #22c55e}#scDspBanner{margin:10px 0 6px;padding:10px 12px;border-radius:10px;border:1px solid #f59e0b66;background:#f59e0b14;display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:1.4;color:#fde6c4}#scDspBanner.on{border-color:#22c55e66;background:#22c55e14;color:#dcfce7;flex-direction:row;align-items:center;justify-content:space-between}#scDspBtn{align-self:flex-start;min-height:30px;padding:0 12px;font-size:12.5px;font-weight:650;background:#f96141;color:#1a0d09;border:0}#scDspBanner.on #scDspBtn{background:#ffffff14;color:#e5e7eb;border:1px solid #ffffff29;align-self:center;flex:none}#room[data-dsp=off] :is(#bands,#parameters),#trunk[data-dsp=off] .param{opacity:.48;transition:opacity .2s}#scWrap,#embedWrap{margin:8px 0 6px;border-radius:9px;overflow:hidden;border:1px solid #ffffff1a;background:#090b0f}#scFrame,#embedFrame,#spHost iframe{display:block;width:100%;height:112px;border:0;background:#090b0f}#spHost{width:100%;background:#090b0f}.liveDot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e;margin-right:5px;animation:pioPulse 1.4s ease-in-out infinite}@keyframes pioPulse{50%{opacity:.35}}.srcBadge{display:inline-block;font:700 9px/1 Consolas,monospace;padding:2px 4px;border-radius:3px;margin-right:6px;vertical-align:middle;text-transform:uppercase}.srcBadge.fm{background:#38bdf824;color:#7dd3fc}.srcBadge.sc{background:#ff6a2b28;color:#ffad85}.srcBadge.sp{background:#1db95428;color:#86efac}.srcBadge.ym{background:#ffcc0028;color:#fde68a}.srcBadge.local{background:#ffffff16;color:#cbd5e1}#notice,#mute{color:#ffad85;font-size:12px;line-height:1.35;margin:6px 0}#list{list-style:none;padding:0;margin:6px 0;max-height:16vh;overflow:auto;scrollbar-width:thin}
 li{display:flex;border-bottom:1px solid #ffffff0f}li button{border:0;background:none;text-align:left}li button:first-child{flex:1;justify-content:flex-start;overflow-wrap:anywhere;min-width:0;padding:9px 8px}li button:first-child:before{content:attr(data-index);font:12px Consolas;margin-right:12px;color:#999}li button:last-child{font-size:20px;color:#aaa}.active button:first-child{color:#ff8665}.active button:first-child:before{color:#ff8665}
 footer,#keys{font-size:12px;line-height:1.55;color:#aaa}#keys{margin-top:14px;gap:6px;flex-wrap:wrap;color:#ccc}#keys kbd:not(:first-child){margin-left:7px}#keys kbd+kbd{margin-left:0!important}
 @media(max-height:650px){section{padding:10px 16px}#list{max-height:15vh}#glass{padding:10px 16px;margin:6px 0}}
@@ -154,9 +154,13 @@ dialog.wide{width:min(960px,96vw)}
 #room button{font-size:13px;min-height:32px;gap:6px;padding:0 11px}
 #room #compare{color:#efefef;font-weight:500;min-width:127px}
 #room #compare[aria-pressed=true]{color:#ff9a76;border-color:#fc774780}
-#profile{display:flex;gap:7px;align-items:center;margin:14px 0 18px}
+#profile{display:flex;gap:7px;align-items:center;margin:14px 0 8px}
 #profile button{flex:1}#profile button[aria-pressed=true]{background:#e2e4e6;color:#111419;border-color:#e2e4e6;font-weight:600}
 #profile button:disabled{opacity:.52}#profile button[aria-pressed=false]:enabled:hover{background:#ffffff1a}
+#themes{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:0 0 14px}
+#themes button{min-height:29px;padding:0 8px;font-size:11.5px;font-weight:600;border-radius:7px;border:1px solid #ffffff1c;background:#0f1216c9;color:#cbd1d7;transition:all .15s}
+#themes button:hover{border-color:#ff8c6366;background:#ff794618;color:#ffe2d5}
+#themes button[aria-pressed=true]{border-color:#ff7e52;background:linear-gradient(145deg,#331c13,#170f0d);color:#ffd2bf;box-shadow:inset 0 0 0 1px #ff7e523a,0 0 10px #f961411f}
 #room .cap{color:#bbbfc3;font-size:11px;font-weight:600;letter-spacing:.11em;text-transform:uppercase}
 #bands{display:flex;justify-content:space-around;gap:3px;background:#090c0f99;border-radius:10px;border:1px solid #ffffff10;padding:10px 6px;margin:8px 0 18px;position:relative}
 #bands:before{content:'';position:absolute;inset:50% 20px auto;border-top:1px dashed #ffffff29}
@@ -194,7 +198,7 @@ dialog.wide{width:min(960px,96vw)}
 <dialog aria-label="\u041C\u0430\u0433\u043D\u0438\u0442\u043E\u043B\u0430 Pioneer"><section>
 <header><strong>Pioneer</strong><small>MVH-150UB</small><button id="sound" aria-expanded="false" aria-controls="room"><svg viewBox="0 0 24 24"><path d="M5 3v8m0 5v5M2 14h6m4-11v3m0 5v10M9 8h6m4-5v10m0 5v3m-3-5h6"/></svg>\u0417\u0432\u0443\u043A</button><button title="\u0417\u0430\u043A\u0440\u044B\u0442\u044C \xB7 Esc" id="close" aria-label="\u0417\u0430\u043A\u0440\u044B\u0442\u044C">\xD7</button></header><div class="layout"><div class="library">
 <div id="glass"><div class="top"><span id="source"></span><span id="position"></span></div>
-<div id="song"></div><div id="meter" aria-hidden="true"></div><div id="scWrap" hidden><iframe id="scFrame" title="SoundCloud player" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" scrolling="no" frameborder="no"></iframe></div><div id="embedWrap" hidden><iframe id="embedFrame" title="Streaming player" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" scrolling="no" frameborder="no"></iframe></div><div class="top"><input id="seek" aria-label="\u041F\u0435\u0440\u0435\u043C\u043E\u0442\u043A\u0430" type="range" min="0" max="1000" value="0"><output id="clock"></output></div></div>
+<div id="song"></div><div id="meter" aria-hidden="true"></div><div id="scWrap" hidden><iframe id="scFrame" title="SoundCloud player" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" scrolling="no" frameborder="no"></iframe></div><div id="embedWrap" hidden><div id="spHost" hidden></div><iframe id="embedFrame" title="Streaming player" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" scrolling="no" frameborder="no"></iframe></div><div class="top"><input id="seek" aria-label="\u041F\u0435\u0440\u0435\u043C\u043E\u0442\u043A\u0430" type="range" min="0" max="1000" value="0"><output id="clock"></output></div></div>
 <div id="controls">
 <button id="back" title="\u041F\u0440\u0435\u0434\u044B\u0434\u0443\u0449\u0438\u0439 \xB7 [" aria-label="\u041F\u0440\u0435\u0434\u044B\u0434\u0443\u0449\u0438\u0439"><svg viewBox="0 0 24 24"><path d="M5 5h2v14H5zM20 5L8 12l12 7z"/></svg></button>
 <button id="toggle"></button>
@@ -227,6 +231,7 @@ dialog.wide{width:min(960px,96vw)}
 <div class="row"><h2>\u0417\u0432\u0443\u043A \u0432 \u0441\u0430\u043B\u043E\u043D\u0435</h2><button id="compare" aria-pressed="false" title="\u0421\u0440\u0430\u0432\u043D\u0438\u0442\u044C \u0441 \u0438\u0441\u0445\u043E\u0434\u043D\u043E\u0439 \u0437\u0430\u043F\u0438\u0441\u044C\u044E">\u0411\u0435\u0437 \u043E\u0431\u0440\u0430\u0431\u043E\u0442\u043A\u0438</button></div>
 <div id="scDspBanner" hidden><span id="scDspText"></span><button id="scDspBtn" type="button"></button></div>
 <div id="profile"><button id="defaultCab">\u041C\u0435\u0441\u0442\u043E \u0432\u043E\u0434\u0438\u0442\u0435\u043B\u044F</button><button id="customCab">\u041C\u043E\u0439 \u043F\u0440\u0435\u0441\u0435\u0442</button></div>
+<div id="themes" role="group" aria-label="Звуковые пресеты"></div>
 <div class="row cap"><span>\u042D\u043A\u0432\u0430\u043B\u0430\u0439\u0437\u0435\u0440</span><span>\u0434\u0411</span></div>
 <div id="bands"></div>
 <div class="cap">\u0410\u043A\u0443\u0441\u0442\u0438\u043A\u0430 \u0441\u0430\u043B\u043E\u043D\u0430</div>
@@ -427,7 +432,13 @@ dialog.wide{width:min(960px,96vw)}
     const warn2 = (t2) => {
       $("#notice").textContent = t2;
     };
-    const factory = { bass: 2, low: 0.5, mid: 0.5, voice: 1, air: -1, body: 45, space: 32, rear: 24, pan: 0, sub: 35, rattle: 24, threshold: 50 };
+    const factory = { bass: 2, low: 0.5, mid: 0.5, voice: 1, air: -1, body: 45, space: 32, rear: 24, pan: 0, warmth: 24, sub: 35, rattle: 24, threshold: 50 };
+    const SOUND_PRESETS = [
+      { id: "night-drift", label: "Ночной дрифт", values: { bass: 3.5, low: 1, mid: -0.5, voice: 1.5, air: 0, body: 56, space: 36, rear: 28, pan: 0, warmth: 38, sub: 48, rattle: 32, threshold: 46 } },
+      { id: "tape-88", label: "Кассета '88", values: { bass: 2.5, low: 2.5, mid: 1, voice: -1, air: -4.5, body: 62, space: 22, rear: 42, pan: 0, warmth: 84, sub: 32, rattle: 18, threshold: 56 } },
+      { id: "sub-club", label: "Саб-клуб", values: { bass: 6.5, low: 1.5, mid: -1.5, voice: 0.5, air: 2, body: 72, space: 40, rear: 36, pan: 0, warmth: 22, sub: 82, rattle: 68, threshold: 34 } },
+      { id: "frost-hifi", label: "Морозный Hi-Fi", values: { bass: 1, low: -0.5, mid: 0.5, voice: 2, air: 4, body: 28, space: 48, rear: 18, pan: 0, warmth: 10, sub: 26, rattle: 8, threshold: 66 } }
+    ];
     const bands = [["bass", 80, "lowshelf"], ["low", 250, "peaking"], ["mid", 1e3, "peaking"], ["voice", 3150, "peaking"], ["air", 1e4, "highshelf"]];
     function createCabin(ac, source) {
       const sampleRate = ac.sampleRate;
@@ -462,7 +473,20 @@ dialog.wide{width:min(960px,96vw)}
       const eq = bands.map(([, hz, type]) => filter(type, hz, 1.05));
       const box = filter("peaking", 116, 1.14);
       const equalized = wire(stereo, ...eq);
-      const cabin = wire(equalized, filter("highpass", 42, -1), box, filter("lowpass", 15300, -1));
+      // Parallel analog MOSFET / cassette tape warmth + dynamic high-freq roll-off
+      const tapeDrive = ac.createWaveShaper();
+      tapeDrive.oversample = "2x";
+      const tapeBias = Math.tanh(0.11);
+      tapeDrive.curve = Float32Array.from({ length: 4097 }, (_, i) => {
+        const x = i / 2048 - 1;
+        return Math.tanh(1.62 * x + 0.11) - tapeBias;
+      });
+      const warmDry = gain(1), warmWet = gain(0), warmBus = gain(1);
+      const tapeRoll = filter("lowpass", 15300, -1);
+      equalized.connect(warmDry);
+      warmDry.connect(warmBus);
+      wire(equalized, tapeDrive, warmWet, warmBus);
+      const cabin = wire(warmBus, filter("highpass", 42, -1), box, tapeRoll);
       const sides = ac.createChannelSplitter(2), pair = ac.createChannelMerger(2);
       cabin.connect(sides);
       const front = [], rear = [];
@@ -502,13 +526,22 @@ dialog.wide{width:min(960px,96vw)}
       const woofer = wire(
         equalized,
         mono,
-        filter("highpass", 24, -3),
+        filter("highpass", 28, 0.7),
         filter("lowpass", 84, -3),
         filter("lowpass", 84, -3),
         delay(1.86 / 0.343),
         gain(0)
       );
       woofer.connect(spatial);
+      // Psychoacoustic sub-harmonic bass exciter for crisp punch on small speakers & headphones
+      const exciterDrive = ac.createWaveShaper();
+      exciterDrive.oversample = "2x";
+      exciterDrive.curve = Float32Array.from({ length: 2049 }, (_, i) => {
+        const x = i / 1024 - 1;
+        return Math.tanh(2.6 * x + 0.14 * x * Math.abs(x)) * 0.85;
+      });
+      const exciterGain = gain(0);
+      wire(woofer, filter("highpass", 45, 0.7), exciterDrive, filter("bandpass", 115, 1.1), exciterGain, spatial);
       const contact = ac.createWaveShaper();
       contact.oversample = "2x";
       contact.curve = Float32Array.from({ length: 4097 }, (_, i) => {
@@ -546,13 +579,19 @@ dialog.wide{width:min(960px,96vw)}
         split.connect(g, i);
         g.connect(join, 0, i);
       });
+      const limiter = ac.createDynamicsCompressor();
+      limiter.threshold.value = -5;
+      limiter.knee.value = 12;
+      limiter.ratio.value = 6;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.14;
       const ceiling = ac.createWaveShaper();
       ceiling.curve = Float32Array.from({ length: 8193 }, (_, i) => {
         const x = i / 2048 - 2, a = Math.abs(x);
         return a < 0.78 ? x : Math.sign(x) * (0.78 + 0.2 * Math.tanh((a - 0.78) / 0.2));
       });
       const output = gain(0), channels = ac.createChannelSplitter(2), dest = ac.createChannelMerger(2);
-      wire(join, output, ceiling, channels);
+      wire(join, output, limiter, ceiling, channels);
       const probes = [ac.createAnalyser(), ac.createAnalyser()];
       for (let i = 0; i < 2; i++) {
         const a = probes[i];
@@ -600,8 +639,13 @@ dialog.wide{width:min(960px,96vw)}
         },
         tune(p, bypass, instant = false) {
           eq.forEach((node, i) => set(node.gain, p[bands[i][0]], instant));
+          const w = Math.max(0, Math.min(1, (p.warmth ?? 0) / 100));
+          set(warmDry.gain, 1 - 0.66 * w, instant);
+          set(warmWet.gain, 0.66 * w, instant);
+          set(tapeRoll.frequency, Math.min(17500 - 8700 * w, sampleRate * 0.46), instant);
           set(box.gain, p.body * 0.055, instant);
           set(woofer.gain, -1.69 * p.sub / 100, instant);
+          set(exciterGain.gain, (p.sub / 100) * (0.1 + 0.22 * w), instant);
           set(sensitivity.gain, 2.52 * Math.pow(6, (50 - p.threshold) / 100), instant);
           set(trim.gain, p.rattle * 0.0175, instant);
           const fade = p.rear * 0.01;
@@ -871,6 +915,20 @@ dialog.wide{width:min(960px,96vw)}
     slider("space", "\u041E\u0442\u0440\u0430\u0436\u0435\u043D\u0438\u044F", 0, 100, 1, (x) => x + "%", false, "\u041A\u043E\u0440\u043E\u0442\u043A\u0438\u0435 \u043E\u0442\u0440\u0430\u0436\u0435\u043D\u0438\u044F \u043E\u0442 \u0441\u0442\u0451\u043A\u043E\u043B, \u0434\u0432\u0435\u0440\u0435\u0439 \u0438 \u043A\u0440\u044B\u0448\u0438");
     slider("rear", "\u041F\u0435\u0440\u0435\u0434 / \u0437\u0430\u0434", 0, 100, 1, (x) => 100 - x + " / " + x, false, "\u0421\u043B\u0435\u0432\u0430 \u043F\u0435\u0440\u0435\u0434\u043D\u0438\u0435 \u0434\u0438\u043D\u0430\u043C\u0438\u043A\u0438, \u0441\u043F\u0440\u0430\u0432\u0430 \u0437\u0430\u0434\u043D\u0438\u0435");
     slider("pan", "\u0411\u0430\u043B\u0430\u043D\u0441", -100, 100, 1, (x) => x ? t(x < 0 ? "left" : "right") + " " + Math.abs(x) : t("center"), false, "\u0411\u0430\u043B\u0430\u043D\u0441 \u043C\u0435\u0436\u0434\u0443 \u043B\u0435\u0432\u043E\u0439 \u0438 \u043F\u0440\u0430\u0432\u043E\u0439 \u0441\u0442\u043E\u0440\u043E\u043D\u043E\u0439");
+    slider("warmth", "Аналог / Лента", 0, 100, 1, (x) => x ? x + "%" : t("off"), false, "Тёплое насыщение MOSFET / кассеты и мягкий срез верхов");
+    const themeBtns = SOUND_PRESETS.map((preset) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = preset.label;
+      btn.setAttribute("aria-pressed", "false");
+      btn.onclick = () => {
+        settings = { ...factory, ...preset.values };
+        unprocessed = false;
+        applyTuning();
+      };
+      $("#themes").append(btn);
+      return { preset, btn };
+    });
     slider("sub", "\u041C\u043E\u0449\u043D\u043E\u0441\u0442\u044C", 0, 100, 1, (x) => x ? x + "%" : t("off"), false, "\u0413\u0440\u043E\u043C\u043A\u043E\u0441\u0442\u044C \u0441\u0430\u0431\u0432\u0443\u0444\u0435\u0440\u0430 \u0432 \u0431\u0430\u0433\u0430\u0436\u043D\u0438\u043A\u0435. \u041D\u043E\u043B\u044C \u043E\u0442\u043A\u043B\u044E\u0447\u0430\u0435\u0442 \u0438 \u0434\u0440\u0435\u0431\u0435\u0437\u0433.");
     slider("rattle", "\u0414\u0440\u0435\u0431\u0435\u0437\u0433", 0, 100, 1, (x) => x ? x + "%" : t("off"), false, "\u0414\u0440\u0435\u0431\u0435\u0437\u0433 \u043E\u0431\u0448\u0438\u0432\u043A\u0438 \u0438 \u0437\u0430\u0434\u043D\u0435\u0439 \u043F\u043E\u043B\u043A\u0438 \u043D\u0430 \u0441\u0438\u043B\u044C\u043D\u044B\u0445 \u0431\u0430\u0441\u0430\u0445");
     slider("threshold", "\u041F\u043E\u0440\u043E\u0433", 0, 100, 1, (x) => x + "%", false, "\u0427\u0435\u043C \u0432\u044B\u0448\u0435 \u043F\u043E\u0440\u043E\u0433, \u0442\u0435\u043C \u0441\u0438\u043B\u044C\u043D\u0435\u0435 \u0434\u043E\u043B\u0436\u0435\u043D \u0431\u044B\u0442\u044C \u0431\u0430\u0441 \u0434\u043B\u044F \u0434\u0440\u0435\u0431\u0435\u0437\u0433\u0430");
@@ -887,6 +945,7 @@ dialog.wide{width:min(960px,96vw)}
       engine?.tune(settings, unprocessed);
       const mine = !!same(saved), base = Boolean(same(factory));
       $("#defaultCab").setAttribute("aria-pressed", String(base && !mine && !unprocessed));
+      for (const { preset, btn } of themeBtns) btn.setAttribute("aria-pressed", String(!unprocessed && !!same(preset.values)));
       $("#customCab").disabled = !saved;
       $("#customCab").setAttribute("aria-pressed", String(mine && !unprocessed));
       $("#compare").setAttribute("aria-pressed", String(unprocessed));
@@ -898,7 +957,7 @@ dialog.wide{width:min(960px,96vw)}
     }
     try {
       const candidate = JSON.parse(localStorage.getItem(presetKey));
-      if (candidate) for (const id of ["sub", "rattle", "threshold"]) candidate[id] ??= factory[id];
+      if (candidate) for (const id of ["warmth", "sub", "rattle", "threshold"]) candidate[id] ??= factory[id];
       if (candidate && slots.every(({ id, lower, upper }) => Number.isFinite(candidate[id]) && candidate[id] >= lower && candidate[id] <= upper)) {
         saved = { ...candidate };
         settings = { ...saved };
@@ -1185,12 +1244,15 @@ dialog.wide{width:min(960px,96vw)}
     function mountEmbedTrack(cur, go) {
       const wrap = $("#embedWrap");
       const frame = $("#embedFrame");
+      const spHost = $("#spHost");
       wrap.hidden = false;
       frame.style.height = (cur.height || 160) + "px";
       spPlaying = false;
       spPosMs = 0;
       spDurMs = 0;
       if (isSpotify(cur)) {
+        frame.hidden = true;
+        spHost.hidden = false;
         if (spController && cur.spotifyUri) {
           if (spLoadedUri !== cur.spotifyUri) {
             spLoadedUri = cur.spotifyUri;
@@ -1199,13 +1261,26 @@ dialog.wide{width:min(960px,96vw)}
           if (go) { try { spController.play(); } catch {} }
         } else {
           if (embedLoadedUrl !== cur.embedUrl) {
-            frame.src = cur.embedUrl;
+            spHost.replaceChildren();
+            const fallback = document.createElement("iframe");
+            fallback.title = "Spotify player";
+            fallback.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+            fallback.referrerPolicy = "strict-origin-when-cross-origin";
+            fallback.scrolling = "no";
+            fallback.frameBorder = "0";
+            fallback.style.width = "100%";
+            fallback.style.height = (cur.height || 160) + "px";
+            fallback.style.display = "block";
+            fallback.src = cur.embedUrl;
+            spHost.append(fallback);
             embedLoadedUrl = cur.embedUrl;
           }
           if (cur.spotifyUri) {
             loadSpotifyAPI().then((API) => {
               if (!isSpotify() || items() !== cur || spController) return;
-              API.createController(frame, { uri: cur.spotifyUri, width: "100%", height: cur.height || 160, theme: "dark" }, (ctrl) => {
+              const target = document.createElement("div");
+              spHost.replaceChildren(target);
+              API.createController(target, { uri: cur.spotifyUri, width: "100%", height: cur.height || 160, theme: "dark" }, (ctrl) => {
                 spController = ctrl;
                 spLoadedUri = cur.spotifyUri;
                 ctrl.addListener("playback_update", (e) => {
@@ -1229,6 +1304,9 @@ dialog.wide{width:min(960px,96vw)}
           spController = null;
           spLoadedUri = "";
         }
+        spHost.replaceChildren();
+        spHost.hidden = true;
+        frame.hidden = false;
         if (embedLoadedUrl !== cur.embedUrl) {
           frame.src = cur.embedUrl;
           embedLoadedUrl = cur.embedUrl;
@@ -1239,15 +1317,23 @@ dialog.wide{width:min(960px,96vw)}
     function clearOtherEmbed() {
       if (spController) {
         try { spController.pause(); } catch {}
-      }
-      spPlaying = false;
-      const frame = $("#embedFrame");
-      if (frame && embedLoadedUrl) {
-        frame.src = "about:blank";
-        embedLoadedUrl = "";
         spController = null;
         spLoadedUri = "";
       }
+      spPlaying = false;
+      const spHost = $("#spHost");
+      if (spHost) {
+        spHost.replaceChildren();
+        spHost.hidden = true;
+      }
+      const frame = $("#embedFrame");
+      if (frame) {
+        if (frame.getAttribute("src") && frame.getAttribute("src") !== "about:blank") {
+          frame.src = "about:blank";
+        }
+        frame.hidden = false;
+      }
+      embedLoadedUrl = "";
       $("#embedWrap").hidden = true;
     }
     function mountSCTrack(trackUrl, go) {
@@ -1843,7 +1929,13 @@ dialog.wide{width:min(960px,96vw)}
     const onColor = "#e1ecf5";
     function draw() {
       if (!ctx) return;
-      const message = movieFace?.message ?? (broken ? "FILE ERROR" : items()?.name?.toUpperCase() || "--FRONT  USB--");
+      const curItem = items();
+      const lcdText = curItem
+        ? (isRadio(curItem) && curItem.freq ? `FM ${curItem.freq} ${curItem.name}`
+          : isSC(curItem) && scSoundCount > 1 && scTrackTitle ? scTrackTitle
+          : curItem.name)
+        : "--FM / USB--";
+      const message = movieFace?.message ?? (broken ? "FILE ERROR" : String(lcdText || "--FM / USB--").toUpperCase());
       const on = movieFace?.on ?? playing(), off = movieFace?.off ?? muted;
       const now = performance.now();
       if (lastText !== message) {
@@ -2012,6 +2104,9 @@ dialog.wide{width:min(960px,96vw)}
         audio.pause();
         if (scWidget && scReady) {
           try { scWidget.pause(); } catch {}
+        }
+        if (spController) {
+          try { spController.pause(); } catch {}
         }
       }
     });

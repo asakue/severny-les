@@ -244,5 +244,18 @@ export function createCabinStyleController(T, refs) {
     });
   }
 
-  return { apply };
+  function dispose() {
+    cushion.map = null;
+    doorSkin.map = null;
+    if (quattroTex) {
+      quattroTex.dispose();
+      quattroTex = null;
+    }
+    if (tartanTex) {
+      tartanTex.dispose();
+      tartanTex = null;
+    }
+  }
+
+  return { apply, dispose };
 }

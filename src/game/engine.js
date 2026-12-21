@@ -7957,7 +7957,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       const drops = Array.from({ length: glassDropLimit }, () => ({})), trails = Array.from({ length: glassTrailLimit }, () => ({}));
       const grid = new Int32Array(180 * 63);
       const sweepWindow = blades.map(() => ({ nx: 0, ny: 0, halfSpan: 0 }));
-      let seed, airCarry, sprayCarry, dirty, driving, grime = 0, revision = 0;
+      let seed, airCarry, sprayCarry, dirty, driving, grimeOutside = 0, grimeSwept = 0, grimePrev = 0, revision = 0;
       const rand = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
       const smooth = (x) => {
         x = sat(x);
@@ -7978,7 +7978,16 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         advance,
         checkpoint,
         get grime() {
-          return grime;
+          return grimeSwept;
+        },
+        get grimeOutside() {
+          return grimeOutside;
+        },
+        get grimeSwept() {
+          return grimeSwept;
+        },
+        get grimePrev() {
+          return grimePrev;
         },
         get revision() {
           return revision;
@@ -7988,10 +7997,10 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       const snow = state.snow = makeGlassSnow(rubber, collected);
       function checkpoint() {
         const { count, threads, start, previous, left, right, strokeIndex } = state;
-        const saved = structuredClone({ seed, airCarry, sprayCarry, dirty, driving, grime, collected, drops, trails });
+        const saved = structuredClone({ seed, airCarry, sprayCarry, dirty, driving, grimeOutside, grimeSwept, grimePrev, collected, drops, trails });
         const restoreRubber = rubber.checkpoint(), restoreSnow = snow.checkpoint();
         return () => {
-          ({ seed, airCarry, sprayCarry, dirty, driving, grime } = saved);
+          ({ seed, airCarry, sprayCarry, dirty, driving, grimeOutside, grimeSwept, grimePrev } = saved);
           Object.assign(state, { count, threads, start, previous, left, right, strokeIndex });
           Object.assign(collected, saved.collected);
           for (let i = 0; i < drops.length; i++) drops[i] = { ...saved.drops[i] };
@@ -8022,7 +8031,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       }
       function reset() {
         seed = 285193;
-        airCarry = sprayCarry = driving = dirty = grime = 0;
+        airCarry = sprayCarry = driving = dirty = grimeOutside = grimeSwept = grimePrev = 0;
         state.strokeIndex = 0;
         state.start = state.previous = -Infinity;
         state.count = state.threads = 0;
@@ -8048,7 +8057,8 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         rubber.begin(t - state.previous - strokeTime);
         snow.swept();
         dirty = driving = 0;
-        grime = max(0, grime * 0.08 - 0.05);
+        grimePrev = grimeSwept;
+        grimeSwept = max(0, grimePrev * 0.24 - 0.045);
         collected[0] = collected[1] = 0;
         revision++;
         return true;
@@ -8123,11 +8133,15 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
             if (t - state.start > 5.5 && dirty >= 0.7) wipe(t);
           }
         } else {
+          const cycleNow = t - state.start;
+          const midStroke = Number.isFinite(cycleNow) && cycleNow >= 0 && cycleNow < strokeTime;
           if (speed > 1.5) {
-            const grimeRate = (0.014 + 0.022 * v + 0.045 * spray) * (0.65 + 0.55 * activeWeather.wetRate);
-            grime = min(1, grime + dt * grimeRate);
+            const grimeRate = (0.015 + 0.024 * v + 0.052 * spray) * (0.65 + 0.55 * activeWeather.wetRate);
+            grimeOutside = min(1, grimeOutside + dt * grimeRate * 1.15);
+            grimeSwept = min(1, grimeSwept + dt * grimeRate);
           }
-          if (wipersOn && t - state.start >= strokeTime + 0.32) {
+          if (!midStroke) grimePrev = grimeSwept;
+          if (wipersOn && t - state.start >= strokeTime + 0.34) {
             if (wipe(t)) onWipeStroke?.();
           }
         }
@@ -8804,7 +8818,7 @@ float rubberWet(float side,float radius,float contact,float cycle,vec2 span) {
           A[m + 2] = r / sqrt(squash);
           A[m + 3] = r * squash * (0.87 + 0.28 * p.seed);
           B[m] = Math.atan2(p.vx, 0.035 + vy) + 0.12 * sin(p.phase);
-          B[m + 1] = sat(age2 * 70.4) * sat((4.8 - age2) * 3.3);
+          B[m + 1] = sat(age2 * 70.4) * sat((24 - age2) * 0.8);
           B[m + 2] = p.ice;
           B[m + 3] = p.phase;
           m += 4;
@@ -8872,6 +8886,39 @@ vec4 wipeMarks(vec2 p){
  vec4 l=bladeFilm(p-vec2(${blades[0].pivotX},${blades[0].pivotY}),${sweepAngle[0]},0.,cycle,age,vec3(${blades[0].rMin},${blades[0].rMax},${blades[0].bladeCross}));
  vec4 r=bladeFilm(p-vec2(${blades[1].pivotX},${blades[1].pivotY}),${sweepAngle[1]},1.,cycle,age,vec3(${blades[1].rMin},${blades[1].rMax},${blades[1].bladeCross}));
  return max(l,r);
+}
+vec4 bladeSweepGrime(vec2 p,float sweep,float cycle,vec3 rubber){
+ float radius=length(p);
+ float radialMask=smoothstep(rubber.x-.003,rubber.x+.004,radius)*
+                  (1.-smoothstep(rubber.y-.004,rubber.y+.003,radius));
+ float start=asin(clamp(rubber.z/max(.001,radius),-.95,.95))+${bladeCant + bladeRest};
+ float a=atan(p.y,p.x)-start;
+ float along=smoothstep(-.005,.004,radius*a)*(1.-smoothstep(-.004,.005,radius*(a-sweep)));
+ float fanMask=radialMask*along;
+ float outward=asin(pow(clamp(a/sweep,0.,1.),.6666667))*(${strokeTime}/3.14159265);
+ float back=${strokeTime}-outward;
+ float passOut=smoothstep(outward-.032,outward+.018,cycle);
+ float passBack=smoothstep(back-.032,back+.018,cycle);
+ float progress=cycle<0.?1.:clamp(passOut*.72+passBack*.28,0.,1.);
+ float blade=sweep*pow(max(0.,sin(3.14159265*clamp(cycle/${strokeTime},0.,1.))),1.5);
+ float dirSign=cycle<${strokeTime * 0.5}?1.:-1.;
+ float ahead=(a-blade)*radius*dirSign;
+ float bowWave=radialMask*exp(-max(0.,ahead)*145.)*smoothstep(-.008,.003,ahead)
+               *smoothstep(.0,.09,blade)*smoothstep(${strokeTime + 0.02},${strokeTime - 0.12},cycle)*step(0.,cycle);
+ float outerRim=exp(-abs(radius-rubber.y-.008)*105.)*smoothstep(-.02,.01,radius*a)*(1.-smoothstep(-.01,.02,radius*(a-sweep)));
+ float sideRim=radialMask*(exp(-abs(a*radius+.004)*95.)+exp(-abs((a-sweep)*radius-.006)*95.));
+ float arcRim=clamp(outerRim+sideRim*.65,0.,1.);
+ return vec4(fanMask,progress,bowWave,arcRim);
+}
+vec4 wipeGrimeInfo(vec2 p){
+ float cycle=wipeState.x;
+ vec4 l=bladeSweepGrime(p-vec2(${blades[0].pivotX},${blades[0].pivotY}),${sweepAngle[0]},cycle,vec3(${blades[0].rMin},${blades[0].rMax},${blades[0].bladeCross}));
+ vec4 r=bladeSweepGrime(p-vec2(${blades[1].pivotX},${blades[1].pivotY}),${sweepAngle[1]},cycle,vec3(${blades[1].rMin},${blades[1].rMax},${blades[1].bladeCross}));
+ float fanMask=max(l.x,r.x);
+ float progress=max(l.y*l.x,r.y*r.x);
+ float bowWave=max(l.z,r.z);
+ float arcRim=max(l.w*(1.-r.x*.9),r.w*(1.-l.x*.9));
+ return vec4(fanMask,progress,bowWave,arcRim);
 }
 `;
     const cockpitMassCentre = V(0.326, 0.5, -0.31);
@@ -10817,7 +10864,8 @@ uniform vec4 readRows;
 vec2 readUV(vec2 p){return vec2(p.x,p.y*readRows.x+readRows.y);}
 vec4 sceneRead(sampler2D t,vec2 p){return texture2D(t,readUV(p));}
 
-uniform float tick,view,peek,actionLens,directFinish,rallyFlash,eyelids,frostEdge,dashGlow,glassGrime;
+uniform float tick,view,peek,actionLens,directFinish,rallyFlash,eyelids,frostEdge,dashGlow;
+uniform vec3 grimeState;
 uniform vec2 spray,sideWet;
 uniform sampler2D slushMap;
 uniform vec2 filmSize, slushSize;
@@ -10970,12 +11018,21 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
      outside+=behind*(.063*marks.x+.14*marks.y+.125*marks.z);
      vec3 frostColor=min(vec3(1.65),mix(softened,nearRoad,.44)*vec3(.95,.986,1.02));
      outside=mix(outside,frostColor,state.b*.52);
-     if(glassGrime>.005){
-       float saltN=valueNoise(glass*42.)*.58+valueNoise(glass*115.+vec2(5.1,2.7))*.42;
-       float edgeSalt=clamp((1.-smoothstep(.04,.44,glass.y))*.55+smoothstep(.18,.68,abs(glass.x-.28))*.45+.24,0.,1.);
-       float grimeMask=clamp(glassGrime*(.28+.72*saltN)*edgeSalt*.78,0.,.72);
-       vec3 saltTint=mix(softened,vec3(.34,.38,.43),.42);
+     if(grimeState.x>.004||grimeState.y>.004||grimeState.z>.004){
+       vec4 gi=wipeGrimeInfo(glass);
+       float insideAmt=mix(grimeState.z,grimeState.y,gi.y);
+       float baseGrime=mix(grimeState.x,insideAmt,gi.x);
+       float saltN=valueNoise(glass*42.)*.52+valueNoise(glass*118.+vec2(5.1,2.7))*.31+valueNoise(glass*280.+vec2(1.9,8.3))*.17;
+       float edgeSalt=clamp((1.-smoothstep(.03,.46,glass.y))*.55+smoothstep(.16,.68,abs(glass.x-.28))*.45+.24,0.,1.);
+       float streakHaze=gi.x*smoothstep(.04,.45,max(grimeState.y,grimeState.z*.38))*(.22+.78*marks.x*.65+.35*valueNoise(vec2(length(glass-vec2(${blades[0].pivotX},${blades[0].pivotY}))*540.,1.7)));
+       float rimCrust=gi.w*smoothstep(.06,.6,grimeState.x)*(.58+.52*saltN);
+       float bowAmt=gi.z*smoothstep(.04,.55,max(grimeState.z,grimeState.y*.7))*(.65+.45*saltN);
+       float grimeMask=clamp(baseGrime*(.28+.72*saltN)*edgeSalt*.78+rimCrust*.34+streakHaze*.16+bowAmt*.36,0.,.82);
+       vec3 saltColor=mix(vec3(.33,.37,.43),vec3(.48,.52,.56),saltN*.45);
+       vec3 saltTint=mix(softened,saltColor,.42+rimCrust*.18);
+       vec3 waveTint=mix(softened,vec3(.56,.62,.69),.34)+nearRoad*.12;
        outside=mix(outside,saltTint,grimeMask);
+       outside=mix(outside,waveTint,clamp(bowAmt*.48,0.,.42));
      }
      ${phoneLayout ? "" : "outside+=wetLight(wp,dir,slope,drops,state,marks.y+marks.x,grit);"}
    }
@@ -12229,7 +12286,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
     u.eyelids = { value: 0 };
     u.frostEdge = { value: activeWeather.frost };
     u.dashGlow = { value: activeWeather.dashGlow };
-    u.glassGrime = { value: 0 };
+    u.grimeState = { value: new T.Vector3(0, 0, 0) };
     volFogMat.uniforms.readRows = u.readRows;
     let outputRect = null;
     function sizeDrive(width, height = width * 9 / 16) {
@@ -12495,7 +12552,8 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       u.rallyFlash.value = st.recoverableHit ? smoothEdge(0, 0.15, st.crashAge) * (1 - smoothEdge(0.23, 0.94, st.crashAge)) * (reducedMotion.matches ? 0.4 : 1) : 0;
       u.eyelids.value = st.recoverableHit ? smoothEdge(2, 3.9, st.crashAge) : st.wakeAge < 1.32 ? 1 - smoothEdge(0.14, 1.32, st.wakeAge) : 0;
       u.spray.value.set(st.sprayL, st.sprayR);
-      u.glassGrime.value = st.titleShot ? 0 : (glassSolver?.grime ?? 0);
+      if (st.titleShot) u.grimeState.value.set(0, 0, 0);
+      else u.grimeState.value.set(glassSolver?.grimeOutside ?? 0, glassSolver?.grimeSwept ?? 0, glassSolver?.grimePrev ?? 0);
       belowDash.quaternion.copy(wc.quaternion).multiply(rotationInv.copy(cam.quaternion).invert());
       belowDash.position.copy(wc.position).sub(offsetEye.copy(cam.position).applyQuaternion(belowDash.quaternion));
       belowDash.visible = !peek;
@@ -16181,6 +16239,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         for (const rt of routeTargets) rt?.dispose?.();
         routeTargets.length = 0;
         saveOdo();
+        cabinStyleCtrl?.dispose?.();
         updateCar?.dispose?.();
         kareliaWorld?.dispose?.();
         disposeObjectTree(world);
@@ -16978,7 +17037,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           return;
         }
         if (key === "KeyE") {
-          driverWipe();
+          if (mode === "run") driverWipe();
           return;
         }
         if (key === "Enter") {

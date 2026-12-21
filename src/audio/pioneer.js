@@ -62,7 +62,13 @@ noSpace|\u041C\u0430\u043B\u043E \u043C\u0435\u0441\u0442\u0430. \u041D\u043E\u0
 scAdd|Добавить|Add|Hinzufügen|Ajouter|Añadir|Adicionar|إضافة|追加|添加
 scPlaceholder|Ссылка на трек или плейлист SoundCloud…|SoundCloud track or playlist URL…|SoundCloud-Track- oder Playlist-URL…|Lien d’un titre ou playlist SoundCloud…|URL de pista o playlist de SoundCloud…|URL de faixa ou playlist do SoundCloud…|رابط مقطع أو قائمة تشغيل SoundCloud…|SoundCloudの曲・プレイリストURL…|SoundCloud 曲目或歌单链接…
 scBadUrl|Вставь ссылку вида https://soundcloud.com/…|Paste a https://soundcloud.com/… link|Füge einen https://soundcloud.com/…-Link ein|Colle un lien https://soundcloud.com/…|Pega un enlace https://soundcloud.com/…|Cole um link https://soundcloud.com/…|الصق رابط https://soundcloud.com/…|https://soundcloud.com/… のリンクを貼り付けてください|请粘贴 https://soundcloud.com/… 链接
-scNote|SoundCloud играет через встроенный плеер (EQ/сабвуфер салона — только для локальных файлов).|SoundCloud plays via its embed widget (cabin EQ/subwoofer applies to local files only).|SoundCloud läuft über das Widget (Innenraum-EQ/Subwoofer nur für lokale Dateien).|SoundCloud passe par son lecteur intégré (EQ/caisson habitacle pour les fichiers locaux).|SoundCloud suena vía su widget (EQ/subwoofer del habitáculo solo para archivos locales).|SoundCloud toca pelo widget (EQ/subwoofer da cabine apenas para arquivos locais).|يعمل SoundCloud عبر المشغّل المدمج (مؤثرات المقصورة للملفات المحلية فقط).|SoundCloudは公式ウィジェットで再生（車内EQ・サブウーファーはローカル曲のみ）。|SoundCloud 通过官方播放器播放（车内音效仅适用于本地文件）。
+scNote|Для EQ и сабвуфера с SoundCloud нажми «Саб/EQ (вкладка)» и выбери вкладку с аудио.|For SoundCloud EQ & subwoofer, press “Sub/EQ (tab)” and share this tab’s audio.|Für EQ/Subwoofer mit SoundCloud auf „Sub/EQ (Tab)“ klicken und Tab-Audio teilen.|Pour l’EQ/caisson avec SoundCloud, clique sur « Sub/EQ (onglet) » et partage l’audio.|Para EQ/subwoofer con SoundCloud, pulsa «Sub/EQ (pestaña)» y comparte el audio.|Para EQ/subwoofer com SoundCloud, clique em “Sub/EQ (aba)” e compartilhe o áudio.|لتشغيل مضخم الجهير مع SoundCloud اضغط «Sub/EQ (تبويب)» وشارك صوت التبويب.|SoundCloudでEQ/サブを使うには「Sub/EQ(タブ)」でタブ音声を共有してください。|如需为 SoundCloud 开启低音炮/EQ，请点击“Sub/EQ (标签页)”并共享音频。
+scCap|Саб/EQ (вкладка)|Sub/EQ (tab)|Sub/EQ (Tab)|Sub/EQ (onglet)|Sub/EQ (pestaña)|Sub/EQ (aba)|Sub/EQ (تبويب)|Sub/EQ (タブ)|Sub/EQ (标签页)
+scCapStop|Стоп захвата EQ|Stop EQ capture|EQ-Aufnahme stoppen|Arrêter capture EQ|Detener captura EQ|Parar captura EQ|إيقاف التقاط EQ|EQ共有を停止|停止 EQ 捕获
+scCapOn|Сабвуфер и EQ салона активны — звук вкладки идёт через акустику Pioneer.|Cabin EQ & subwoofer active — tab audio is routed through Pioneer acoustics.|Innenraum-EQ & Subwoofer aktiv — Tab-Audio läuft über Pioneer.|EQ et caisson actifs — l’audio de l’onglet passe par Pioneer.|EQ y subwoofer activos — el audio de la pestaña pasa por Pioneer.|EQ e subwoofer ativos — o áudio da aba passa pelo Pioneer.|مضخم الجهير وEQ نشطان — يمر صوت التبويب عبر Pioneer.|車内EQ・サブ有効 — タブ音声をPioneerで処理中です。|车内 EQ 与低音炮已启用 — 标签页音频正通过 Pioneer 处理。
+scCapNoAudio|Не передан звук. В окне браузера включи «Поделиться аудио вкладки».|No audio shared. Enable “Share tab audio” in the browser dialog.|Kein Audio geteilt. Aktiviere „Tab-Audio teilen“ im Dialog.|Aucun son partagé. Active « Partager l’audio de l’onglet ».|Sin audio compartido. Activa «Compartir audio de la pestaña».|Sem áudio compartilhado. Ative “Compartilhar áudio da aba”.|لم تتم مشاركة الصوت. فعّل «مشاركة صوت التبويب».|音声がありません。「タブの音声を共有」を有効にしてください。|未共享音频，请在浏览器弹窗中勾选“共享标签页音频”。
+scCapUnsupported|Захват аудио вкладки не поддерживается в этом браузере. Используй Chrome/Edge или локальные файлы.|Tab audio capture isn’t supported in this browser. Use Chrome/Edge or local files.|Tab-Audio-Aufnahme wird hier nicht unterstützt. Nutze Chrome/Edge oder lokale Dateien.|Capture audio d’onglet non prise en charge ici. Utilise Chrome/Edge ou des fichiers locaux.|Captura de audio de pestaña no compatible aquí. Usa Chrome/Edge o archivos locales.|Captura de áudio da aba não suportada aqui. Use Chrome/Edge ou arquivos locais.|التقاط صوت التبويب غير مدعوم هنا. استخدم Chrome/Edge أو ملفات محلية.|このブラウザはタブ音声共有に非対応です。Chrome/Edgeかローカル曲を使用してください。|当前浏览器不支持标签页音频捕获，请使用 Chrome/Edge 或本地文件。
+scTapPlay|Если звук не стартовал автоматически — нажми Play прямо в плеере SoundCloud ниже.|If playback didn’t start automatically, click Play directly in the SoundCloud player below.|Falls die Wiedergabe nicht startet, klicke unten im SoundCloud-Player auf Play.|Si la lecture ne démarre pas, clique sur Play dans le lecteur SoundCloud ci-dessous.|Si no empieza solo, pulsa Play en el reproductor de SoundCloud abajo.|Se não iniciar sozinho, clique em Play no player SoundCloud abaixo.|إذا لم يبدأ التشغيل تلقائياً، اضغط Play داخل مشغّل SoundCloud أدناه.|自動再生されない場合は下のSoundCloudプレーヤーのPlayを押してください。|若未自动播放，请直接点击下方 SoundCloud 播放器中的播放按钮。
 scOffline|Не удалось загрузить плеер SoundCloud. Проверь интернет.|Couldn’t load the SoundCloud player. Check your connection.|SoundCloud-Player konnte nicht geladen werden. Verbindung prüfen.|Impossible de charger SoundCloud. Vérifie ta connexion.|No se pudo cargar SoundCloud. Revisa tu conexión.|Não foi possível carregar o SoundCloud. Verifique a conexão.|تعذّر تحميل مشغّل SoundCloud. تحقّق من الاتصال.|SoundCloudプレーヤーを読み込めませんでした。接続を確認してください。|无法加载 SoundCloud 播放器，请检查网络连接。
 scSource|SoundCloud|SoundCloud|SoundCloud|SoundCloud|SoundCloud|SoundCloud|SoundCloud|SoundCloud|SoundCloud
 duplicate|\u042D\u0442\u0438 \u0442\u0440\u0435\u043A\u0438 \u0443\u0436\u0435 \u0432 \u043F\u043B\u0435\u0439\u043B\u0438\u0441\u0442\u0435.|These tracks are already in the playlist.|Diese Titel sind bereits in der Playlist.|Ces titres sont d\xE9j\xE0 dans la playlist.|Las pistas ya est\xE1n en la lista.|As faixas j\xE1 est\xE3o na playlist.|\u0627\u0644\u0645\u0642\u0627\u0637\u0639 \u0645\u0648\u062C\u0648\u062F\u0629 \u0628\u0627\u0644\u0641\u0639\u0644 \u0641\u064A \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u062A\u0634\u063A\u064A\u0644.|\u3053\u306E\u66F2\u306F\u8FFD\u52A0\u6E08\u307F\u3067\u3059\u3002|\u8FD9\u4E9B\u66F2\u76EE\u5DF2\u5728\u5217\u8868\u4E2D\u3002
@@ -94,7 +100,7 @@ header small{font-size:10px;letter-spacing:.13em;color:#a6a6a7}#close{margin-lef
 input{accent-color:#fc6948}#seek{flex:1;min-width:0;height:5px}
 #controls{margin:0 0 14px;gap:6px}svg{width:20px;fill:currentColor}#controls button{padding:0;width:38px;height:38px;border-radius:50%}#toggle{width:48px!important;height:48px!important;background:#f96141;border-color:#fd896d;color:#190c08}#toggle:hover{background:#ff8268}
 label{margin-left:auto;color:#ccc;font-size:13px}#gain{width:100px}#gainText{min-width:36px;font-variant-numeric:tabular-nums}
-#add{width:100%;height:40px;font-weight:600}#scRow{display:flex;gap:6px;margin-top:7px}#scUrl{flex:1;min-width:0;height:36px;padding:0 10px;border-radius:8px;border:1px solid #ffffff1c;background:#0d1014;color:#f5f2ee;font:13px "Segoe UI",sans-serif;cursor:text}#scUrl:focus{outline:1px solid #fc6948;border-color:#fc6948}#scAdd{flex:none;height:36px;padding:0 12px;border-color:#ff7a3b55;color:#ffab85;font-size:13px;font-weight:600}#scWrap{margin:10px 0 6px;border-radius:8px;overflow:hidden;border:1px solid #ffffff14;background:#0a0d10}#scFrame{display:block;width:100%;height:84px;border:0}#notice,#mute{color:#ffad85;font-size:13px;margin:6px 0}#list{list-style:none;padding:0;margin:10px 0;max-height:22vh;overflow:auto;scrollbar-width:thin}
+#add{width:100%;height:40px;font-weight:600}#scRow{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}#scUrl{flex:1 1 180px;min-width:0;height:36px;padding:0 10px;border-radius:8px;border:1px solid #ffffff1c;background:#0d1014;color:#f5f2ee;font:13px "Segoe UI",sans-serif;cursor:text}#scUrl:focus{outline:1px solid #fc6948;border-color:#fc6948}#scAdd{flex:none;height:36px;padding:0 12px;border-color:#ff7a3b55;color:#ffab85;font-size:13px;font-weight:600}#scCap{flex:1 0 100%;height:34px;gap:7px;font-size:12.5px;font-weight:600;border-color:#ffffff24;color:#e5e8ec}#scCap[aria-pressed=true]{background:#f961412b;border-color:#fc6948;color:#ffb49a}#scCap:before{content:"";width:7px;height:7px;border-radius:50%;background:#6b7280}#scCap[aria-pressed=true]:before{background:#ff6b4a;box-shadow:0 0 8px #ff6b4a}#scWrap{margin:10px 0 6px;border-radius:8px;overflow:hidden;border:1px solid #ffffff14;background:#0a0d10}#scFrame{display:block;width:100%;height:122px;border:0}#notice,#mute{color:#ffad85;font-size:13px;margin:6px 0}#list{list-style:none;padding:0;margin:10px 0;max-height:22vh;overflow:auto;scrollbar-width:thin}
 li{display:flex;border-bottom:1px solid #ffffff0f}li button{border:0;background:none;text-align:left}li button:first-child{flex:1;justify-content:flex-start;overflow-wrap:anywhere;min-width:0;padding:9px 8px}li button:first-child:before{content:attr(data-index);font:12px Consolas;margin-right:12px;color:#999}li button:last-child{font-size:20px;color:#aaa}.active button:first-child{color:#ff8665}.active button:first-child:before{color:#ff8665}
 footer,#keys{font-size:12px;line-height:1.55;color:#aaa}#keys{margin-top:14px;gap:6px;flex-wrap:wrap;color:#ccc}#keys kbd:not(:first-child){margin-left:7px}#keys kbd+kbd{margin-left:0!important}
 @media(max-height:650px){section{padding:10px 16px}#list{max-height:15vh}#glass{padding:10px 16px;margin:6px 0}}
@@ -155,7 +161,7 @@ dialog.wide{width:min(948px,96vw)}
 <dialog aria-label="\u041C\u0430\u0433\u043D\u0438\u0442\u043E\u043B\u0430 Pioneer"><section>
 <header><strong>Pioneer</strong><small>MVH-150UB</small><button id="sound" aria-expanded="false" aria-controls="room"><svg viewBox="0 0 24 24"><path d="M5 3v8m0 5v5M2 14h6m4-11v3m0 5v10M9 8h6m4-5v10m0 5v3m-3-5h6"/></svg>\u0417\u0432\u0443\u043A</button><button title="\u0417\u0430\u043A\u0440\u044B\u0442\u044C \xB7 Esc" id="close" aria-label="\u0417\u0430\u043A\u0440\u044B\u0442\u044C">\xD7</button></header><div class="layout"><div class="library">
 <div id="glass"><div class="top"><span id="source"></span><span id="position"></span></div>
-<div id="song"></div><div id="meter" aria-hidden="true"></div><div id="scWrap" hidden><iframe id="scFrame" title="SoundCloud player" allow="autoplay; encrypted-media" scrolling="no" frameborder="no"></iframe></div><div class="top"><input id="seek" aria-label="\u041F\u0435\u0440\u0435\u043C\u043E\u0442\u043A\u0430" type="range" min="0" max="1000" value="0"><output id="clock"></output></div></div>
+<div id="song"></div><div id="meter" aria-hidden="true"></div><div id="scWrap" hidden><iframe id="scFrame" title="SoundCloud player" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" scrolling="no" frameborder="no"></iframe></div><div class="top"><input id="seek" aria-label="\u041F\u0435\u0440\u0435\u043C\u043E\u0442\u043A\u0430" type="range" min="0" max="1000" value="0"><output id="clock"></output></div></div>
 <div id="controls">
 <button id="back" title="\u041F\u0440\u0435\u0434\u044B\u0434\u0443\u0449\u0438\u0439 \xB7 [" aria-label="\u041F\u0440\u0435\u0434\u044B\u0434\u0443\u0449\u0438\u0439"><svg viewBox="0 0 24 24"><path d="M5 5h2v14H5zM20 5L8 12l12 7z"/></svg></button>
 <button id="toggle"></button>
@@ -166,7 +172,7 @@ dialog.wide{width:min(948px,96vw)}
 </div><div id="mute" hidden>\u0417\u0432\u0443\u043A \u0438\u0433\u0440\u044B \u0432\u044B\u043A\u043B\u044E\u0447\u0435\u043D. \u041D\u0430\u0436\u043C\u0438 M \u043F\u043E\u0441\u043B\u0435 \u0437\u0430\u043A\u0440\u044B\u0442\u0438\u044F \u043F\u043B\u0435\u0435\u0440\u0430.</div>
 <input id="files" type="file" accept="audio/*,.mp3,.flac,.wav,.ogg,.m4a,.opus" multiple hidden>
 <button id="add">\uFF0B \u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u043C\u0443\u0437\u044B\u043A\u0443</button>
-<div id="scRow"><input id="scUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://soundcloud.com/…"><button id="scAdd" type="button">SoundCloud</button></div>
+<div id="scRow"><input id="scUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://soundcloud.com/…"><button id="scAdd" type="button">SoundCloud</button><button id="scCap" type="button" aria-pressed="false" hidden>Sub/EQ (tab)</button></div>
 <div id="notice" role="status"></div>
 <ol id="list"></ol><footer>\u041F\u0435\u0440\u0435\u0442\u0430\u0449\u0438 \u0444\u0430\u0439\u043B\u044B \u0432 \u0438\u0433\u0440\u0443 \u0438\u043B\u0438 \u0432\u044B\u0431\u0435\u0440\u0438 \u0438\u0445 \u043D\u0430 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435. \u041A\u043E\u043F\u0438\u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u044E\u0442\u0441\u044F \u0432 \u043F\u0440\u043E\u0444\u0438\u043B\u0435 \u043C\u043E\u0434\u0430.</footer>
 <div id="keys"><kbd>K</kbd> \u041F\u0430\u0443\u0437\u0430 <kbd>[</kbd><kbd>]</kbd> \u0422\u0440\u0435\u043A\u0438 <kbd>I</kbd> \u0423\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0439 \u0434\u043B\u044F \u043A\u0440\u0443\u043F\u043D\u043E\u0433\u043E \u043F\u043B\u0430\u043D\u0430</div>
@@ -292,6 +298,7 @@ dialog.wide{width:min(948px,96vw)}
       $("#scUrl").setAttribute("aria-label", t("scPlaceholder"));
       $("#scAdd").textContent = "SoundCloud";
       $("#scAdd").title = t("scAdd");
+      syncCapBtn();
       $("footer").textContent = (touch ? "" : t("drop") + " ") + t("storage");
       const keys = $("#keys");
       keys.replaceChildren();
@@ -356,8 +363,9 @@ dialog.wide{width:min(948px,96vw)}
     };
     const items = () => list[idx];
     const isSC = (item = items()) => item?.kind === "soundcloud";
-    let scWidget = null, scApiPromise = null, scReady = false, scPlaying = false, scPosMs = 0, scDurMs = 0, scLoadedUrl = "", scPendingPlay = false;
-    const playing = () => isSC() ? scPlaying : (!audio.paused && !audio.ended);
+    let scWidget = null, scApiPromise = null, scReady = false, scPlaying = false, scPosMs = 0, scDurMs = 0, scLoadedUrl = "", scPendingPlay = false, scPlayTimer = 0;
+    let tabStream = null, tabSource = null, tabCapturing = false;
+    const playing = () => tabCapturing || (isSC() ? scPlaying : (!audio.paused && !audio.ended));
     const pad = (x) => String(x).padStart(2, "0"), duration = (t2) => Number.isFinite(t2) ? Math.floor(t2 / 60) + ":" + pad(Math.floor(t2 % 60)) : "0:00";
     const warn2 = (t2) => {
       $("#notice").textContent = t2;
@@ -552,7 +560,7 @@ dialog.wide{width:min(948px,96vw)}
         }
       };
     }
-    let engine = null, settings = { ...factory }, unprocessed = false, volume = 0.36;
+    let engine = null, engineInput = null, mediaSource = null, settings = { ...factory }, unprocessed = false, volume = 0.36;
     function enableAudio() {
       if (!engine) {
         const ac = new window.AudioContext({ latencyHint: "interactive" });
@@ -561,8 +569,10 @@ dialog.wide{width:min(948px,96vw)}
           const graph = createCabin(ac, input);
           graph.tune(settings, unprocessed, true);
           graph.volume(muted ? 0 : volume, true);
-          ac.createMediaElementSource(audio).connect(input);
+          mediaSource = ac.createMediaElementSource(audio);
+          mediaSource.connect(input);
           engine = graph;
+          engineInput = input;
           audio.volume = 1;
           audio.muted = false;
         } catch (err) {
@@ -571,6 +581,101 @@ dialog.wide{width:min(948px,96vw)}
         }
       }
       if (engine.ac.state === "suspended") engine.ac.resume().catch(() => warn2(t("resume")));
+    }
+    function syncCapBtn() {
+      const btn = $("#scCap");
+      if (!btn) return;
+      btn.hidden = !(isSC() || tabCapturing);
+      btn.setAttribute("aria-pressed", String(tabCapturing));
+      btn.textContent = t(tabCapturing ? "scCapStop" : "scCap");
+    }
+    function stopTabCapture(silent = false) {
+      if (tabSource) {
+        try { tabSource.disconnect(); } catch {}
+        tabSource = null;
+      }
+      if (tabStream) {
+        for (const tr of tabStream.getTracks()) {
+          try { tr.onended = null; tr.stop(); } catch {}
+        }
+        tabStream = null;
+      }
+      tabCapturing = false;
+      syncCapBtn();
+      if (scWidget && scReady) {
+        try { scWidget.setVolume(muted ? 0 : Math.round(volume * 100)); } catch {}
+      }
+      if (!silent) {
+        warn2(isSC() ? t("scNote") : "");
+        status();
+      }
+      wakeLevel();
+    }
+    async function toggleTabCapture() {
+      if (tabCapturing) {
+        stopTabCapture();
+        return;
+      }
+      if (!navigator.mediaDevices?.getDisplayMedia) {
+        warn2(t("scCapUnsupported"));
+        return;
+      }
+      let stream = null;
+      try {
+        stream = await navigator.mediaDevices.getDisplayMedia({
+          video: true,
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+            suppressLocalAudioPlayback: true
+          }
+        });
+      } catch {
+        try {
+          stream = await navigator.mediaDevices.getDisplayMedia({
+            video: true,
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            }
+          });
+        } catch {
+          return;
+        }
+      }
+      const audioTracks = stream.getAudioTracks();
+      if (!audioTracks.length) {
+        for (const tr of stream.getTracks()) try { tr.stop(); } catch {}
+        warn2(t("scCapNoAudio"));
+        return;
+      }
+      try {
+        enableAudio();
+        if (engine.ac.state === "suspended") await engine.ac.resume().catch(() => {});
+        const audioOnly = new MediaStream(audioTracks);
+        tabStream = stream;
+        tabSource = engine.ac.createMediaStreamSource(audioOnly);
+        tabSource.connect(engineInput);
+        tabCapturing = true;
+        audioTracks[0].onended = () => stopTabCapture();
+        // Keep SC widget at full output so Pioneer's cabin DSP + master volume drive it cleanly
+        if (scWidget && scReady) {
+          try { scWidget.setVolume(100); } catch {}
+        }
+        // Automatically open the Sound & Trunk Subwoofer panel so sliders + rattle meter are visible
+        if ($("#room").hidden) $("#sound").click();
+        warn2(t("scCapOn"));
+        syncCapBtn();
+        status();
+        wakeLevel();
+      } catch (err) {
+        console.error("Tab capture DSP", err);
+        for (const tr of stream.getTracks()) try { tr.stop(); } catch {}
+        stopTabCapture(true);
+        warn2(t("fallback"));
+      }
     }
     const bar = { value: 0 }, crest = { value: 0 };
     let timer = 0;
@@ -587,7 +692,7 @@ dialog.wide{width:min(948px,96vw)}
         if (mode() === "run") dirty();
         if (dialog.open) showLevel(n, h);
       }
-      if (playing() && !document.hidden) timer = setTimeout(refreshLevel, 33);
+      if (playing() && (!document.hidden || tabCapturing)) timer = setTimeout(refreshLevel, 33);
     }
     function wakeLevel() {
       clearTimeout(timer);
@@ -738,7 +843,7 @@ dialog.wide{width:min(948px,96vw)}
         audio.volume = volume;
       }
       if (scWidget && scReady) {
-        try { scWidget.setVolume(muted ? 0 : Math.round(volume * 100)); } catch {}
+        try { scWidget.setVolume(tabCapturing ? 100 : (muted ? 0 : Math.round(volume * 100))); } catch {}
       }
       const pct = $("#gain").value + "%";
       if ($("#gainText").textContent !== pct) $("#gainText").textContent = pct;
@@ -838,7 +943,7 @@ dialog.wide{width:min(948px,96vw)}
       scWidget = w;
       w.bind(Widget.Events.READY, () => {
         scReady = true;
-        try { w.setVolume(muted ? 0 : Math.round(volume * 100)); } catch {}
+        try { w.setVolume(tabCapturing ? 100 : (muted ? 0 : Math.round(volume * 100))); } catch {}
         w.getDuration((d) => { scDurMs = Number(d) || 0; progress(); });
         w.getCurrentSound((sound) => {
           const cur = items();
@@ -856,11 +961,19 @@ dialog.wide{width:min(948px,96vw)}
         if (scPendingPlay) {
           scPendingPlay = false;
           try { w.play(); } catch {}
+          clearTimeout(scPlayTimer);
+          scPlayTimer = setTimeout(() => {
+            if (!scPlaying && isSC() && !broken && !tabCapturing) warn2(t("scTapPlay"));
+          }, 1400);
         }
       });
       w.bind(Widget.Events.PLAY, () => {
+        clearTimeout(scPlayTimer);
         scPlaying = true;
+        scPendingPlay = false;
+        broken = false;
         window.pioneer.stopEntry?.();
+        if (!tabCapturing) warn2(t("scNote"));
         w.getDuration((d) => { if (d) scDurMs = Number(d); });
         w.getCurrentSound((sound) => {
           const cur = items();
@@ -876,39 +989,43 @@ dialog.wide{width:min(948px,96vw)}
           }
         });
         status();
+        wakeLevel();
       });
       w.bind(Widget.Events.PAUSE, () => { scPlaying = false; status(); });
       w.bind(Widget.Events.FINISH, () => { scPlaying = false; step(1); });
       w.bind(Widget.Events.PLAY_PROGRESS, (ev) => {
         scPosMs = Number(ev?.currentPosition) || 0;
+        if (ev?.relativePosition > 0 && scDurMs <= 0) scDurMs = scPosMs / ev.relativePosition;
         progress();
       });
       w.bind(Widget.Events.ERROR, () => {
+        clearTimeout(scPlayTimer);
         scPlaying = false;
         fail();
       });
       return w;
     }
-    async function mountSCTrack(trackUrl, go) {
+    function mountSCTrack(trackUrl, go) {
       const ticket = seq;
       $("#scWrap").hidden = false;
-      $("#meter").hidden = true;
+      $("#meter").hidden = !tabCapturing;
       scPlaying = false;
       scPosMs = 0;
       scDurMs = 0;
       scPendingPlay = !!go;
-      try {
-        const Widget = await loadSCWidgetAPI();
-        if (ticket !== seq || !isSC()) return;
-        const frame = $("#scFrame");
-        if (!scWidget) {
+      clearTimeout(scPlayTimer);
+      const frame = $("#scFrame");
+      // Always set iframe src synchronously so user gesture stays intact even before Widget API loads
+      if (!scWidget) {
+        if (scLoadedUrl !== trackUrl || !frame.getAttribute("src")) {
           frame.src = buildSCEmbedSrc(trackUrl, go);
           scLoadedUrl = trackUrl;
           scReady = false;
-          bindSCWidget(Widget);
-        } else if (scLoadedUrl !== trackUrl) {
-          scLoadedUrl = trackUrl;
-          scReady = false;
+        }
+      } else if (scLoadedUrl !== trackUrl) {
+        scLoadedUrl = trackUrl;
+        scReady = false;
+        try {
           scWidget.load(trackUrl, {
             color: "#fc6948",
             auto_play: !!go,
@@ -919,17 +1036,35 @@ dialog.wide{width:min(948px,96vw)}
             show_teaser: false,
             visual: false
           });
-        } else if (go) {
-          scPendingPlay = false;
-          scWidget.play();
+        } catch {
+          frame.src = buildSCEmbedSrc(trackUrl, go);
         }
-      } catch {
-        if (ticket === seq) {
+      } else if (go) {
+        if (scReady) {
+          scPendingPlay = false;
+          try { scWidget.play(); } catch {}
+        }
+      }
+      if (go) {
+        scPlayTimer = setTimeout(() => {
+          if (ticket === seq && !scPlaying && isSC() && !broken && !tabCapturing) warn2(t("scTapPlay"));
+        }, 2200);
+      }
+      loadSCWidgetAPI().then((Widget) => {
+        if (ticket !== seq || !isSC()) return;
+        if (!scWidget) bindSCWidget(Widget);
+        else if (go && scReady && !scPlaying && scLoadedUrl === trackUrl) {
+          scPendingPlay = false;
+          try { scWidget.play(); } catch {}
+        }
+      }).catch(() => {
+        // Direct iframe embed still plays even if api.js is blocked!
+        if (ticket === seq && !frame.getAttribute("src")) {
           broken = true;
           warn2(t("scOffline"));
           status();
         }
-      }
+      });
     }
     function progress() {
       const t2 = isSC() ? scPosMs / 1e3 : audio.currentTime;
@@ -947,7 +1082,8 @@ dialog.wide{width:min(948px,96vw)}
       $("#back").disabled = $("#next").disabled = !items();
       $("#source").textContent = t(broken ? "error" : isSC() ? "scSource" : playing() ? "playing" : items() ? "pause" : "library");
       $("#scWrap").hidden = !isSC();
-      $("#meter").hidden = isSC();
+      $("#meter").hidden = isSC() && !tabCapturing;
+      syncCapBtn();
       $("#list").querySelectorAll("li").forEach((el, i) => el.classList.toggle("active", i === idx));
       progress();
       oldFrame = "";
@@ -988,10 +1124,16 @@ dialog.wide{width:min(948px,96vw)}
       if (!items()) return $("#files").click();
       if (isSC()) {
         window.pioneer.stopEntry?.();
-        if (scWidget && scLoadedUrl === items().url) {
-          try { scWidget.play(); } catch {}
+        const cur = items();
+        const targetUrl = cur.embedUrl || cur.url;
+        if (scWidget && scLoadedUrl === targetUrl) {
+          if (scReady) {
+            try { scWidget.play(); } catch {}
+          } else {
+            scPendingPlay = true;
+          }
         } else {
-          await mountSCTrack(items().url, true);
+          mountSCTrack(targetUrl, true);
         }
         return;
       }
@@ -1029,14 +1171,16 @@ dialog.wide{width:min(948px,96vw)}
         audio.removeAttribute("src");
         audio.load();
         save("current", cur.id);
-        warn2(t("scNote"));
-        mountSCTrack(cur.url, go);
+        warn2(tabCapturing ? t("scCapOn") : t("scNote"));
+        mountSCTrack(cur.embedUrl || cur.url, go);
       } else if (cur) {
+        if (tabCapturing) stopTabCapture(true);
         url = URL.createObjectURL(cur.file);
         audio.src = url;
         save("current", cur.id);
         if (go) play();
       } else {
+        if (tabCapturing) stopTabCapture(true);
         audio.removeAttribute("src");
         audio.load();
       }
@@ -1082,17 +1226,29 @@ dialog.wide{width:min(948px,96vw)}
         const u = new URL(s.startsWith("http") ? s : "https://" + s);
         if (!/(^|\.)soundcloud\.com$/i.test(u.hostname)) return "";
         if (!u.pathname || u.pathname === "/") return "";
+        const host = u.hostname.toLowerCase() === "m.soundcloud.com" ? "https://soundcloud.com" : u.origin;
         const tok = u.searchParams.get("secret_token");
-        return u.origin + u.pathname + (tok ? "?secret_token=" + encodeURIComponent(tok) : "");
+        return host + u.pathname + (tok ? "?secret_token=" + encodeURIComponent(tok) : "");
+      } catch {
+        return "";
+      }
+    }
+    function extractCanonicalSCUrl(html) {
+      if (!html) return "";
+      const m = String(html).match(/src="[^"]*?[?&]url=([^"&]+)/i);
+      if (!m) return "";
+      try {
+        const decoded = decodeURIComponent(m[1]);
+        return /^https:\/\/api\.soundcloud\.com\//i.test(decoded) ? decoded : "";
       } catch {
         return "";
       }
     }
     async function addSoundCloud(raw) {
-      await ready;
       const cleanUrl = parseSCUrl(raw);
       if (!cleanUrl) return warn2(t("scBadUrl"));
       const id = "sc:" + cleanUrl;
+      await ready;
       const existing = list.findIndex((x) => x.id === id);
       if (existing >= 0) {
         select(existing, true);
@@ -1101,19 +1257,33 @@ dialog.wide{width:min(948px,96vw)}
       }
       const fallbackName = decodeURIComponent(cleanUrl.split("/").filter(Boolean).slice(-2).join(" \u2014 ")).replace(/[-_]+/g, " ");
       let name = fallbackName || "SoundCloud";
+      let embedUrl = /^https:\/\/api\.soundcloud\.com\//i.test(cleanUrl) ? cleanUrl : "";
       $("#scAdd").disabled = true;
+      const item = { id, kind: "soundcloud", url: cleanUrl, embedUrl: embedUrl || cleanUrl, name, order: Math.max(Date.now(), (list.at(-1)?.order || 0) + 1) };
+      list.push(item);
+      $("#scUrl").value = "";
+      rows();
+      // For standard permalinks (not on.soundcloud.com shortlinks), mount right away inside the click gesture
+      const isShortlink = /^https:\/\/on\.soundcloud\.com\//i.test(cleanUrl);
+      if (!isShortlink) select(list.length - 1, true);
       try {
         const res = await fetch("https://soundcloud.com/oembed?format=json&url=" + encodeURIComponent(cleanUrl));
         if (res.ok) {
           const meta = await res.json();
-          if (meta?.title) name = String(meta.title).slice(0, 200);
+          if (meta?.title) item.name = String(meta.title).slice(0, 200);
+          const canonical = extractCanonicalSCUrl(meta?.html);
+          if (canonical) item.embedUrl = canonical;
+          rows();
+          if (isShortlink || (broken && canonical && items() === item)) {
+            const at = list.indexOf(item);
+            if (at >= 0) select(at, true);
+          }
+        } else if (isShortlink) {
+          select(list.indexOf(item), true);
         }
-      } catch {}
-      const item = { id, kind: "soundcloud", url: cleanUrl, name, order: Math.max(Date.now(), (list.at(-1)?.order || 0) + 1) };
-      list.push(item);
-      $("#scUrl").value = "";
-      rows();
-      select(list.length - 1, true);
+      } catch {
+        if (isShortlink) select(list.indexOf(item), true);
+      }
       try {
         await storage("put", item);
       } catch {
@@ -1122,6 +1292,7 @@ dialog.wide{width:min(948px,96vw)}
       $("#scAdd").disabled = false;
     }
     $("#scAdd").onclick = () => addSoundCloud($("#scUrl").value);
+    $("#scCap").onclick = toggleTabCapture;
     $("#scUrl").onkeydown = (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -1362,6 +1533,7 @@ dialog.wide{width:min(948px,96vw)}
       if (currentLanguage !== northLocale.langCode()) labels();
       release();
       pauseGame();
+      loadSCWidgetAPI().catch(() => {});
       dialog.showModal();
       showLevel(bar.value, crest.value);
       $(touch ? "#close" : "#add").focus({ preventScroll: true });
@@ -1426,7 +1598,7 @@ dialog.wide{width:min(948px,96vw)}
     }, true);
     window.addEventListener("blur", release);
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) {
+      if (document.hidden && !tabCapturing) {
         audio.pause();
         if (scWidget && scReady) {
           try { scWidget.pause(); } catch {}

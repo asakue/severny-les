@@ -2502,7 +2502,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
       float scatter=.24*verge*(1.-smoothstep(1.3,3.8,shoulder));
       vec3 lit=winterIncident(P,normalSnow,beamTransmission,scatter)*base;
       float openSnow=smoothstep(2.,21.,vGlade)*smoothstep(.4,5.,shoulder)*(1.-.88*forest);
-      lit+=base*vec3(.014,.020,.030)*openSnow*max(normalSnow.y,0.);
+      lit+=base*(vec3(.014,.020,.030)+ambientSky*2.1)*openSnow*max(normalSnow.y,0.);
       // Smooth ice in ruts only catches a lamp at grazing incidence.
       vec3 eye=normalize(cameraPosition-P);
       float shine=0.;
@@ -2515,7 +2515,11 @@ float lampShadow(int i,vec3 p,vec3 n) {
         shine+=pow(angle,62.)*min(1.,132./len2)*(1.-smoothstep(230.,1250.,len2));
       }
       float micro=smoothstep(.32,.498,fine.a)*smoothstep(.10,.36,crust.b);
-      lit*=1.+(.042+.28*pressure)*shine+micro*.33;
+      float iceShine=(.042+(.28+.62*weatherIceGloss)*pressure+.12*weatherIceGloss*fade)*shine;
+      vec3 headDir=normalize(car-P+vec3(0.,0.28,0.));
+      float rutGlint=pow(max(1e-4,dot(normalSnow,normalize(eye+headDir))),48.)*weatherIceGloss*(.18+.82*pressure)*fade;
+      lit*=1.+iceShine+micro*.33;
+      lit+=weatherBeamTint*rutGlint*.42;
       ${lastLantern ? `      if(lanternArc.w>0.){
         float arc=clamp(-P.z-lanternArc.x,0.,lanternArc.z)*lanternArc.w;
         float sky=sin(arc);
@@ -4533,6 +4537,7 @@ ${LOW_BEAM}
 uniform vec4 lamps[6];
 uniform float skyGlow,clearing,fogDensityScale;
 uniform vec3 ambientSky,weatherAir,weatherClearingAir,weatherBeamTint;
+uniform float skyTime,weatherMoon,weatherAurora,weatherDusk,weatherClouds,weatherStars,weatherIceGloss;
 uniform bool externalVolFog;
 vec3 winterLightingParts(vec3 p,vec3 n,float beamThrough,float air,out float directBeam) {
  vec3 d=p-car;
@@ -4684,6 +4689,13 @@ vec3 winterFog(vec3 c,vec3 p) {
     lightUniforms.weatherAir = { value: new T.Vector3(...activeWeather.airRGB) };
     lightUniforms.weatherClearingAir = { value: new T.Vector3(...activeWeather.clearingAirRGB) };
     lightUniforms.weatherBeamTint = { value: new T.Vector3(...activeWeather.beamTint) };
+    lightUniforms.skyTime = { value: 0 };
+    lightUniforms.weatherMoon = { value: activeWeather.moonGlow };
+    lightUniforms.weatherAurora = { value: activeWeather.aurora };
+    lightUniforms.weatherDusk = { value: activeWeather.duskGlow };
+    lightUniforms.weatherClouds = { value: activeWeather.cloudCover };
+    lightUniforms.weatherStars = { value: activeWeather.starVis };
+    lightUniforms.weatherIceGloss = { value: activeWeather.iceGloss };
     const fogFrustum = new T.Frustum(), fogPV = new T.Matrix4(), fogSphere = new T.Sphere(new T.Vector3(), 13.2);
     function cacheFog(camera) {
       if (!detail.mobileDrive) return;
@@ -5708,6 +5720,12 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         const gravity = mass * 9.81 * smoothEdge(0.05, 0.46, spd);
         F -= gravity * sin(c.roadPitch);
         L -= gravity * cos(c.roadPitch) * sin(c.roadRoll);
+        if (activeWeather.windStrength > 0.25) {
+          const gust = (0.55 + 0.45 * sin(c.t * 1.15) * sin(c.t * 0.47 + 1.3)) * activeWeather.windStrength * smoothEdge(6, 24, spd);
+          const windForce = gust * 285;
+          L += windForce * cb;
+          F += windForce * sb;
+        }
       }
       M -= c.yawRate * (470 + 1700 * sat(abs(c.beta) * 2.5) + max(0, 4 - spd) * 375);
       const ax = L / mass, az = F / mass, yawAcc = M / 2480;
@@ -7991,7 +8009,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         const t = st.t, speed = max(0, st.speed), left = sat(st.sprayL), right = sat(st.sprayR);
         const v = min(1.48, speed / 21.5), pressure = v * v;
         const cross = -0.91 * sin(st.beta) + 0.026 * sin(4 * t);
-        const air = 10 + 131 * v;
+        const air = (10 + 131 * v) * activeWeather.wetRate;
         airCarry += air * dt;
         while (airCarry >= 1) {
           airCarry--;
@@ -7999,7 +8017,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         }
         const reachL = left * sqrt(left), reachR = right * sqrt(right), spray = reachL + reachR;
         snow.impact(st);
-        sprayCarry += dt * 490 * min(1.32, spray);
+        sprayCarry += dt * 490 * min(1.32, spray) * (0.68 + 0.32 * activeWeather.wetRate);
         while (sprayCarry >= 1) {
           sprayCarry--;
           splash(t, rand() * spray < reachL);
@@ -8009,8 +8027,10 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         state.right = sat(state.right + dt * ((base - state.right) * 0.22 + right * (1 - state.right) * 2.65));
         if (speed > 2.4 && !st.titleShot) {
           driving += dt * (0.4 + 0.6 * v);
-          const due = Number.isFinite(snow.nextWipe) ? t >= snow.nextWipe : driving >= 6.8 || dirty >= 0.86;
-          if (t - state.start > 2.4 && due) wipe(t);
+          const autoInterval = activeWeather.autoWipe > 0.5 ? 3.8 : 6.8;
+          const autoDirty = activeWeather.autoWipe > 0.5 ? 0.58 : 0.86;
+          const due = Number.isFinite(snow.nextWipe) ? t >= snow.nextWipe : driving >= autoInterval || dirty >= autoDirty;
+          if (t - state.start > (activeWeather.autoWipe > 0.5 ? 1.85 : 2.4) && due) wipe(t);
         }
         const cycle = t - state.start;
         const wiping = cycle >= 0 && cycle < strokeTime + dt;
@@ -10082,11 +10102,82 @@ vec4 wipeMarks(vec2 p){
         vertexShader: `varying vec3 cloud;void main(){ cloud=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position.z=gl_Position.w;}`,
         fragmentShader: WORLD_LIGHT + `
   varying vec3 cloud;
-  // No painted skyline. The sky is the same column of air as a
-  // distant tree, evaluated just beyond the fog cutoff.
+  float skyHash(vec2 p){
+    vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+    q+=dot(q,q.yzx+33.33);
+    return fract((q.x+q.y)*q.z);
+  }
+  float skyNoise(vec2 p){
+    vec2 i=floor(p),f=fract(p);
+    f=f*f*(3.-2.*f);
+    return mix(mix(skyHash(i),skyHash(i+vec2(1.,0.)),f.x),
+               mix(skyHash(i+vec2(0.,1.)),skyHash(i+vec2(1.,1.)),f.x),f.y);
+  }
   void main(){
    vec3 d=normalize(cloud);
-   gl_FragColor=vec4(winterFog(vec3(0.),cameraPosition+d*(fogLimit>100.?${112 + forwardLampExtra}.:112.)),1.);
+   vec3 skyCol=winterFog(vec3(0.),cameraPosition+d*(fogLimit>100.?${112 + forwardLampExtra}.:112.));
+   float above=smoothstep(-0.02,0.16,d.y);
+   if(above>0.001){
+     // Arctic dusk warm amber-rose twilight horizon ahead fading into violet zenith
+     if(weatherDusk>0.001){
+       float xzLen=max(1e-3,length(d.xz));
+       float ahead=pow(max(1e-4,dot(d.xz/xzLen,normalize(vec2(0.08,-1.)))),1.6);
+       float band=exp(-max(0.,d.y)*7.5);
+       float midBand=exp(-max(0.,d.y)*3.2);
+       vec3 horizonTint=mix(vec3(0.09,0.04,0.085),vec3(0.28,0.115,0.075),ahead);
+       vec3 midTint=vec3(0.075,0.045,0.105);
+       skyCol+=(horizonTint*band+midTint*midBand*0.55)*weatherDusk*above*(1.-0.35*weatherClouds);
+     }
+     // Cloud deck (swirling blizzard storm or heavy wet thaw overcast)
+     float cloudMask=0.;
+     if(weatherClouds>0.01){
+       vec2 cuv=d.xz/(max(0.11,d.y)+0.16);
+       float spd=mix(0.025,0.16,weatherClouds);
+       float n1=skyNoise(cuv*1.7+vec2(skyTime*spd,-skyTime*spd*0.35));
+       float n2=skyNoise(cuv*3.9+vec2(skyTime*spd*1.45,skyTime*spd*0.52));
+       cloudMask=smoothstep(0.18,0.82,n1*0.68+n2*0.32)*weatherClouds*smoothstep(0.0,0.22,d.y);
+       vec3 cCol=mix(vec3(0.045,0.054,0.068),vec3(0.11,0.125,0.148),n2)*above;
+       if(weatherDusk>0.01) cCol+=vec3(0.07,0.032,0.038)*weatherDusk*exp(-d.y*4.5);
+       skyCol=mix(skyCol,skyCol+cCol*0.68,cloudMask);
+     }
+     float openSky=above*(1.-0.88*cloudMask);
+     // Subtle twinkling stars in clear night & moonlit skies
+     if(weatherStars>0.01 && openSky>0.02){
+       vec2 suv=(d.xz/(max(0.08,d.y)+0.22))*62.;
+       vec2 cell=floor(suv);
+       float r=skyHash(cell);
+       if(r>0.968){
+         vec2 off=fract(suv)-0.5-0.36*(vec2(skyHash(cell+11.),skyHash(cell+29.))-0.5);
+         float dist=length(off);
+         float tw=0.65+0.35*sin(skyTime*(1.4+3.*fract(r*37.))+r*91.);
+         float star=smoothstep(0.18,0.02,dist)*tw*openSky*weatherStars*smoothstep(0.04,0.28,d.y);
+         skyCol+=mix(vec3(0.76,0.85,1.),vec3(1.,0.92,0.80),fract(r*13.))*star*0.55;
+       }
+     }
+     // Arctic aurora curtains (emerald-teal drifting overhead)
+     if(weatherAurora>0.01 && openSky>0.02){
+       vec2 auv=d.xz/(max(0.12,d.y)+0.26);
+       float wave=sin(auv.x*1.65+skyTime*0.18+sin(auv.y*1.2-skyTime*0.11)*1.4);
+       float curtain=exp(-pow(auv.y+0.55-0.42*wave,2.)*3.6);
+       float rays=0.55+0.45*skyNoise(vec2(auv.x*4.2+skyTime*0.09,auv.y*0.8));
+       float vert=smoothstep(0.06,0.26,d.y)*(1.-smoothstep(0.55,0.92,d.y));
+       vec3 aCol=mix(vec3(0.035,0.26,0.19),vec3(0.08,0.11,0.26),smoothstep(0.24,0.68,d.y));
+       skyCol+=aCol*curtain*rays*vert*openSky*weatherAurora*0.62;
+     }
+     // Moon disc & ice halo corona
+     if(weatherMoon>0.01){
+       vec3 moonDir=normalize(vec3(0.32,0.255,-0.91));
+       float mdot=clamp(dot(d,moonDir),0.,0.99999);
+       float halo=pow(max(1e-4,mdot),14.)*0.14+pow(max(1e-4,mdot),160.)*0.32;
+       float ring=exp(-pow((acos(mdot)-0.165)/0.028,2.))*0.048;
+       float disc=smoothstep(0.99855,0.99905,mdot);
+       float maria=0.84+0.16*skyNoise(d.xy*70.+vec2(3.1,1.7));
+       vec3 mTint=vec3(0.72,0.84,1.0);
+       skyCol+=mTint*(halo+ring)*(1.-0.72*cloudMask)*above*weatherMoon;
+       skyCol+=mTint*1.25*maria*disc*(1.-0.85*cloudMask)*weatherMoon;
+     }
+   }
+   gl_FragColor=vec4(skyCol,1.);
   }`
       }));
       sky.frustumCulled = false;
@@ -10602,7 +10693,7 @@ uniform vec4 readRows;
 vec2 readUV(vec2 p){return vec2(p.x,p.y*readRows.x+readRows.y);}
 vec4 sceneRead(sampler2D t,vec2 p){return texture2D(t,readUV(p));}
 
-uniform float tick,view,peek,actionLens,directFinish,rallyFlash,eyelids;
+uniform float tick,view,peek,actionLens,directFinish,rallyFlash,eyelids,frostEdge,dashGlow;
 uniform vec2 spray,sideWet;
 uniform sampler2D slushMap;
 uniform vec2 filmSize, slushSize;
@@ -10791,6 +10882,16 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
  rgb=mix(rgb*.76,rgb,interior.a);
  rgb=(rgb*(1.73*rgb+.21))/(rgb*(1.87*rgb+.925)+.147);
  rgb*=(1.-.49*rd)*(1.-actionLens*.39*r2*r2);
+ if(frostEdge>.005&&peek<.5){
+   float edgeR=smoothstep(.34,.72,length(screen*vec2(1.06,1.18)));
+   float crystal=valueNoise(uv*28.)*.55+valueNoise(uv*74.+vec2(3.7,1.9))*.45;
+   float iceM=edgeR*smoothstep(.28,.86,crystal)*frostEdge*.19;
+   rgb=mix(rgb,rgb*vec3(.88,.95,1.08)+vec3(.028,.040,.058),iceM);
+ }
+ if(dashGlow>.005&&peek<.5){
+   float bottomWarm=smoothstep(.54,.0,v.y)*(1.-smoothstep(.0,.56,abs(screen.x)));
+   rgb+=vec3(.032,.012,.004)*bottomWarm*dashGlow;
+ }
  if(rallyFlash>0.){
    float glow=rallyFlash*(.11+.89*smoothstep(.018,.40,dot(screen,screen)));
    rgb*=vec3(1.,1.-.24*glow,1.-.27*glow);
@@ -10828,6 +10929,8 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         time: { value: 0 },
         velocity: { value: 0 },
         snowDensity: { value: activeWeather.snowRate },
+        windX: { value: activeWeather.windX },
+        windZ: { value: activeWeather.windZ },
         carVelocity: { value: V() },
         noiseTile: { value: tile },
         centreline: { value: snowProfileMap(T, roadX) }
@@ -10858,7 +10961,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
       const p = piece(world, g, new T.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, side: T.FrontSide, vertexShader: `
  attribute vec4 seed,originTime,launch;
  ${snowTerrainGLSL}
- uniform float time,velocity,snowDensity;
+ uniform float time,velocity,snowDensity,windX,windZ;
  uniform vec3 aim,car,carVelocity,beamUp;
  ${LOW_BEAM}
  ${STREET_LAMP_GLSL}
@@ -10912,14 +11015,15 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
     float phase=11.*y+time*(.79+.44*z);
     bool nearFlake=kind>2.5;
     vec3 cell=nearFlake?vec3(21.,7.,23.):vec3(48.,13.,65.);
-    q=vec3(x*cell.x+time*.384+.40*sin(phase),y*cell.y-time*fall,cell.z*z);
+    float fallRate=fall*(1.+.16*abs(windX));
+    q=vec3(x*cell.x+time*windX+.40*sin(phase),y*cell.y-time*fallRate,cell.z*z+time*windZ);
     q.x+=cell.x*floor((car.x-q.x+.5*cell.x)/cell.x);
     q.z+=cell.z*floor((car.z-q.z+(nearFlake?7.:16.))/cell.z);
     // Choose the vertical repeat above this flake's own patch of road.
     // Gravity stays vertical even as the vehicle crests a steep climb.
     float ground=snowBase(q.xz);
     q.y=ground+mod(q.y-ground,cell.y);
-    vec3 drift=vec3(.384+.40*(.79+.44*z)*cos(phase),-fall,0.)-carVelocity;
+    vec3 drift=vec3(windX+.40*(.79+.44*z)*cos(phase),-fallRate,windZ)-carVelocity;
     vec2 flow=-drift.xz/max(.01,length(drift.xz));
     vec2 right=vec2(-flow.y,flow.x);
     float pressure=smoothstep(1.7,22.,velocity)*(.70+.30*z);
@@ -11033,6 +11137,8 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         uni.time.value = st.t;
         uni.velocity.value = st.speed;
         uni.snowDensity.value = activeWeather.snowRate;
+        uni.windX.value = activeWeather.windX;
+        uni.windZ.value = activeWeather.windZ;
         const c = cos(st.body), s = sin(st.body);
         const vx = c * st.v + s * st.u, vz = s * st.v - c * st.u;
         uni.carVelocity.value.set(vx, verticalSpeed(st.x, st.s, vx, vz), vz);
@@ -11940,6 +12046,8 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
     u.sensorCrop = { value: new T.Vector2(1, 1) };
     u.rallyFlash = { value: 0 };
     u.eyelids = { value: 0 };
+    u.frostEdge = { value: activeWeather.frost };
+    u.dashGlow = { value: activeWeather.dashGlow };
     volFogMat.uniforms.readRows = u.readRows;
     let outputRect = null;
     function sizeDrive(width, height = width * 9 / 16) {
@@ -12126,6 +12234,12 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       lightUniforms.beamUp.value.set(0, 1, 0).applyQuaternion(bodyOrientation);
       lightUniforms.car.value.set(x, 0.85 + st.ht + st.roadY, -s).addScaledVector(aim, 0.53);
       lightUniforms.airTime.value = t;
+      lightUniforms.skyTime.value = t;
+      if (u.frostEdge) {
+        const sp = Math.min(1, (st.speed || 0) / 34);
+        u.frostEdge.value = activeWeather.frost * (0.72 + 0.35 * sp);
+        u.dashGlow.value = activeWeather.dashGlow * (0.85 + 0.25 * sp);
+      }
       lightUniforms.unshadowedMist.value = detail.mobileDrive;
       lightUniforms.fogSamples.value = detail.fog ? 2 : 6;
       sortedLights.length = 0;
@@ -12503,6 +12617,8 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
         };
       }
       const chassis = band(38, 1.75), roll = band(83, 0.95), tyre = band(252, 0.66), hiss = band(1360, 0.71), inlet = band(620, 2.1), fire = band(162, 1.23), valve = band(1320, 1.15), lowAir = band(79, 1.5), powderL = band(880, 0.78), powderR = band(970, 0.8), gravelL = band(3090, 1.1), gravelR = band(3230, 1.3), rattle = band(72, 3.8), box = band(213, 1.85), wander = band(9, 0.59), buffet = band(4, 0.72);
+      const windLowL = band(195, 1.45), windLowR = band(218, 1.45), windHighL = band(560, 2.5), windHighR = band(625, 2.5);
+      let windEnv = 0, turboEnv = 0, turboPhase = 0;
       let seed = 50133;
       const noise = () => {
         seed ^= seed << 13;
@@ -12759,8 +12875,20 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
           lp2 += 0.12 * (lp - lp2);
           const stereo = 0.067 * (lp - lp2);
           const dry = 0.96 * motor + 0.068 * lp + road * roadLevel2;
-          const a = dry + stereo + motorRoom.left + pipeRoom.left + roadLevel2 * (snowL + 0.23 * snowR);
-          const d = dry - stereo + motorRoom.right + pipeRoom.right + roadLevel2 * (snowR + 0.23 * snowL);
+          windEnv += slow * ((s.wind || 0) - windEnv);
+          const turboTarget = (s.turboWhine || 0) * load * rpmLoad;
+          turboEnv += fast * (turboTarget - turboEnv);
+          let turboSig = 0;
+          if (turboEnv > 0.002) {
+            turboPhase += 6.28318 * (1350 + 2350 * rpmLoad + 550 * load) / fs;
+            if (turboPhase > 6.28318) turboPhase -= 6.28318;
+            turboSig = Math.sin(turboPhase) * turboEnv * 0.014;
+          }
+          const windGain = windEnv * (0.048 + 0.032 * puff);
+          const howlL = windGain * (0.72 * windLowL(f) + 0.34 * windHighL(r));
+          const howlR = windGain * (0.72 * windLowR(r) + 0.34 * windHighR(f));
+          const a = dry + stereo + motorRoom.left + pipeRoom.left + roadLevel2 * (snowL + 0.23 * snowR) + howlL + turboSig;
+          const d = dry - stereo + motorRoom.right + pipeRoom.right + roadLevel2 * (snowR + 0.23 * snowL) + howlR + turboSig;
           softL += shelf * (a - softL);
           airL += shelf * (softL - airL);
           softR += shelf * (d - softR);
@@ -13194,6 +13322,14 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
         }
         latest.exhaust = settings.exhaust * 0.01 * (activeVehicle.synth.exhaustGain || 1);
         latest.pitch = activeVehicle.synth.pitch || 1;
+        latest.turboWhine = activeVehicle.synth.turboWhine || 0;
+        if (mode === "run" && car) {
+          const speedF = Math.min(1, Math.abs(car.speed) / 28);
+          const gustLFO = 0.62 + 0.38 * Math.sin(car.t * 0.85) * Math.sin(car.t * 0.31 + 0.9);
+          latest.wind = Math.min(1, activeWeather.windStrength * gustLFO * (0.45 + 0.55 * speedF) + speedF * speedF * 0.28);
+        } else {
+          latest.wind = 0;
+        }
         if (!node.port || mixDirty) latest.mix = settings;
         clean = false;
         if (node.port) {
@@ -15893,16 +16029,21 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           line.textContent = text;
           return line;
         });
-        const signature = document.createElement("span");
-        signature.className = "signature";
-        const handle = document.createElement("bdi");
-        handle.dir = "ltr";
-        handle.textContent = "@" + get("authorProfile").querySelector("span").textContent;
-        if (introVariant === 0) {
-          const [before, after] = tr("\u041E\u0442\u043C\u0435\u0447\u0430\u0439\u0442\u0435 {0}").split("{0}");
-          signature.append(before, handle, after);
-        } else signature.append(handle);
-        musicHint.replaceChildren(...lines, signature);
+        const authorEl = get("authorProfile");
+        if (authorEl) {
+          const signature = document.createElement("span");
+          signature.className = "signature";
+          const handle = document.createElement("bdi");
+          handle.dir = "ltr";
+          handle.textContent = "@" + (authorEl.querySelector("span")?.textContent || "");
+          if (introVariant === 0) {
+            const [before, after] = tr("\u041E\u0442\u043C\u0435\u0447\u0430\u0439\u0442\u0435 {0}").split("{0}");
+            signature.append(before, handle, after);
+          } else signature.append(handle);
+          musicHint.replaceChildren(...lines, signature);
+        } else {
+          musicHint.replaceChildren(...lines);
+        }
       }, closeDriveHints = function() {
         hidePioneerHint();
         if (hudHint) hudHint.hidden = true;
@@ -16459,13 +16600,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           if (key === "KeyW") e.target.blur();
         }
         if (e.target.type === "range" && key.startsWith("Arrow")) return;
-        if (e.target.closest?.("#authorProfile") && (key === "Enter" || key === "Space")) {
-          if (key === "Space") {
-            e.preventDefault();
-            if (!e.repeat) get("authorProfile").click();
-          }
-          return;
-        }
+
         if (e.target.tagName === "BUTTON" && (key === "Enter" || key === "Space")) return;
         if (drivingCodes.includes(key) || key === "Escape" || key === "Enter") e.preventDefault();
         if (e.repeat || desktopPad?.active && drivingCodes.includes(key)) return;
@@ -16738,6 +16873,14 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         lightUniforms.weatherAir.value.set(...activeWeather.airRGB);
         lightUniforms.weatherClearingAir.value.set(...activeWeather.clearingAirRGB);
         lightUniforms.weatherBeamTint.value.set(...activeWeather.beamTint);
+        lightUniforms.weatherMoon.value = activeWeather.moonGlow;
+        lightUniforms.weatherAurora.value = activeWeather.aurora;
+        lightUniforms.weatherDusk.value = activeWeather.duskGlow;
+        lightUniforms.weatherClouds.value = activeWeather.cloudCover;
+        lightUniforms.weatherStars.value = activeWeather.starVis;
+        lightUniforms.weatherIceGloss.value = activeWeather.iceGloss;
+        u.frostEdge.value = activeWeather.frost;
+        u.dashGlow.value = activeWeather.dashGlow;
         dirty = true;
       }
       function applyVehiclePreset(id, save = true) {

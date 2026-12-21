@@ -82,12 +82,17 @@ spotifySource|Spotify|Spotify|Spotify|Spotify|Spotify|Spotify|Spotify|Spotify|Sp
 yandexSource|Яндекс Музыка|Yandex Music|Yandex Music|Yandex Music|Yandex Music|Yandex Music|ياندكس ميوزيك|Yandex Music|Yandex Music
 radioError|Не удалось подключиться к радиопотоку ({0}). Попробуй другую станцию.|Couldn’t connect to radio stream ({0}). Try another station.|Radiostream nicht erreichbar ({0}). Anderen Sender wählen.|Flux radio indisponible ({0}). Essaie une autre station.|No se pudo conectar a la radio ({0}). Prueba otra estación.|Não foi possível conectar à rádio ({0}). Tente outra estação.|تعذر الاتصال بالبث ({0}). جرّب محطة أخرى.|ラジオに接続できませんでした ({0})。別の局をお試しください。|无法连接电台流 ({0})，请尝试其他电台。
 duplicate|\u042D\u0442\u0438 \u0442\u0440\u0435\u043A\u0438 \u0443\u0436\u0435 \u0432 \u043F\u043B\u0435\u0439\u043B\u0438\u0441\u0442\u0435.|These tracks are already in the playlist.|Diese Titel sind bereits in der Playlist.|Ces titres sont d\xE9j\xE0 dans la playlist.|Las pistas ya est\xE1n en la lista.|As faixas j\xE1 est\xE3o na playlist.|\u0627\u0644\u0645\u0642\u0627\u0637\u0639 \u0645\u0648\u062C\u0648\u062F\u0629 \u0628\u0627\u0644\u0641\u0639\u0644 \u0641\u064A \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u062A\u0634\u063A\u064A\u0644.|\u3053\u306E\u66F2\u306F\u8FFD\u52A0\u6E08\u307F\u3067\u3059\u3002|\u8FD9\u4E9B\u66F2\u76EE\u5DF2\u5728\u5217\u8868\u4E2D\u3002
+warmth|Аналог / Лента|Analog / Tape|Analog / Band|Analogique / Bande|Analógico / Cinta|Analógico / Fita|تناظري / شريط|アナログ / テープ|模拟 / 磁带
 `;
     for (const row of rows.trim().split("\n")) {
       const [key, ...text] = row.split("|");
       words[key] = Object.fromEntries(codes.map((code, i) => [code, text[i]]));
     }
-    return (key, arg) => words[key][northLocale.langCode()].replace("{0}", () => arg);
+    return (key, arg) => {
+      const entry = words[key];
+      const str = entry?.[northLocale.langCode()] ?? entry?.ru ?? String(key);
+      return str.replace("{0}", () => arg ?? "");
+    };
   })();
   window.pioneer = (() => {
     const host = document.createElement("div");

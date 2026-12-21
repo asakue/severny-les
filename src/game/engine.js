@@ -14397,7 +14397,9 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         document.body.classList.toggle("clean", m === "run" && !showHUD);
         get("intro").hidden = m !== "ready";
         get("finish").hidden = m !== "done";
-        get("crash").hidden = m !== "crash" && !((m === "pause" || tuning(m)) && returnMode === "crash");
+        const crashHidden = m !== "crash" && !((m === "pause" || tuning(m)) && returnMode === "crash");
+        if (crashHidden) clearCrashSeq();
+        get("crash").hidden = crashHidden;
         get("crash").style.visibility = m === "seat" || m === "mirrors" ? "hidden" : "";
         get("crash").inert = m !== "crash";
         document.body.classList.toggle("impact", !!car?.crashing || car?.wakeAge < 1.32);
@@ -14540,9 +14542,28 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           }
           get("crashDistance").textContent = practice ? tr("\u0422\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0430") + " \xB7 " + formatDistance(car.distance) : (Math.floor(highWater) > previousBest ? tr("\u041D\u043E\u0432\u044B\u0439 \u0440\u0435\u043A\u043E\u0440\u0434") + " \xB7 " + formatDistance(highWater) : tr("\u041F\u0440\u043E\u0439\u0434\u0435\u043D\u043E {0}", formatDistance(highWater))) + "  /  " + display(car.t);
         } else get("crashDistance").textContent = tr("\u041F\u0440\u043E\u0439\u0434\u0435\u043D\u043E {0} \u0438\u0437 {1}", Math.floor(driveClamp(car.distance, 0, routeLength)), unitText(routeLength, "\u043C"));
+      }, clearCrashSeq = function() {
+        if (typeof crashSeqTimers !== "undefined") {
+          for (const id of crashSeqTimers) clearTimeout(id);
+          crashSeqTimers.length = 0;
+        }
+        const el = get("crash");
+        if (el) el.classList.remove("void-fade", "show-title", "show-rule", "show-dist", "show-actions");
       }, crash = function() {
+        const el = get("crash");
+        clearCrashSeq();
         paintCrash();
         setMode("crash");
+        if (el) {
+          void el.offsetWidth;
+          crashSeqTimers.push(
+            setTimeout(() => el.classList.add("void-fade"), 80),
+            setTimeout(() => el.classList.add("show-title"), 1800),
+            setTimeout(() => el.classList.add("show-rule"), 3000),
+            setTimeout(() => el.classList.add("show-dist"), 3450),
+            setTimeout(() => el.classList.add("show-actions"), 4300)
+          );
+        }
         audioDrive.fatalTail();
       }, paintFinish = function() {
         const record = finishedWithRecord;
@@ -16832,6 +16853,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       let languagePicker, driverDesk, desktopPad, touchLayout;
       let hudHint = null, musicHint = null, revArc = null, revStep = -1;
       let hudRefs = null, hudPrev = {};
+      const crashSeqTimers = [];
       const ghostKey = () => (dailyMeta ? "daily:" + dailyMeta.day : endless ? "rally:" + rallyCode : "sprint") + ":" + activeVehicle.id;
       let ghostOn = (() => { try { return localStorage.getItem("minus34.ghostOn.v1") !== "0"; } catch { return true; } })();
       const ghostRecorder = createGhostRecorder();

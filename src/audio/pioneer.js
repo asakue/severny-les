@@ -62,10 +62,10 @@ noSpace|\u041C\u0430\u043B\u043E \u043C\u0435\u0441\u0442\u0430. \u041D\u043E\u0
 scAdd|Добавить|Add|Hinzufügen|Ajouter|Añadir|Adicionar|إضافة|追加|添加
 scPlaceholder|Ссылка на трек или плейлист SoundCloud…|SoundCloud track or playlist URL…|SoundCloud-Track- oder Playlist-URL…|Lien d’un titre ou playlist SoundCloud…|URL de pista o playlist de SoundCloud…|URL de faixa ou playlist do SoundCloud…|رابط مقطع أو قائمة تشغيل SoundCloud…|SoundCloudの曲・プレイリストURL…|SoundCloud 曲目或歌单链接…
 scBadUrl|Вставь ссылку вида https://soundcloud.com/…|Paste a https://soundcloud.com/… link|Füge einen https://soundcloud.com/…-Link ein|Colle un lien https://soundcloud.com/…|Pega un enlace https://soundcloud.com/…|Cole um link https://soundcloud.com/…|الصق رابط https://soundcloud.com/…|https://soundcloud.com/… のリンクを貼り付けてください|请粘贴 https://soundcloud.com/… 链接
-scNote|Для EQ и сабвуфера с SoundCloud нажми «Саб/EQ (вкладка)» и выбери вкладку с аудио.|For SoundCloud EQ & subwoofer, press “Sub/EQ (tab)” and share this tab’s audio.|Für EQ/Subwoofer mit SoundCloud auf „Sub/EQ (Tab)“ klicken und Tab-Audio teilen.|Pour l’EQ/caisson avec SoundCloud, clique sur « Sub/EQ (onglet) » et partage l’audio.|Para EQ/subwoofer con SoundCloud, pulsa «Sub/EQ (pestaña)» y comparte el audio.|Para EQ/subwoofer com SoundCloud, clique em “Sub/EQ (aba)” e compartilhe o áudio.|لتشغيل مضخم الجهير مع SoundCloud اضغط «Sub/EQ (تبويب)» وشارك صوت التبويب.|SoundCloudでEQ/サブを使うには「Sub/EQ(タブ)」でタブ音声を共有してください。|如需为 SoundCloud 开启低音炮/EQ，请点击“Sub/EQ (标签页)”并共享音频。
+scNote|Браузер не пускает звук из чужого плеера напрямую — подтверди общий доступ к звуку вкладки один раз, чтобы работали EQ и сабвуфер.|Browsers block direct audio access to embedded players — allow tab audio once to route SoundCloud through the cabin EQ & subwoofer.|Browser blockieren direkten Audiozugriff auf Widgets — erlaube Tab-Audio einmalig für EQ & Subwoofer.|Le navigateur bloque l’accès direct au lecteur — autorise l’audio de l’onglet une fois pour l’EQ et le caisson.|El navegador bloquea el audio directo del widget: permite el audio de la pestaña una vez para el EQ y subwoofer.|O navegador bloquea o áudio direto do widget — permita o áudio da aba uma vez para usar EQ e subwoofer.|يمنع المتصفح قراءة صوت المشغّل مباشرة — اسمح بصوت التبويب مرة واحدة لتشغيل EQ ومضخم الجهير.|ブラウザの制限により直接処理できません。タブ音声を一度共有すると車内EQ・サブが有効になります。|浏览器限制直接读取外部播放器音频 — 授权一次标签页音频即可启用车内 EQ 与低音炮。
 scCap|Саб/EQ (вкладка)|Sub/EQ (tab)|Sub/EQ (Tab)|Sub/EQ (onglet)|Sub/EQ (pestaña)|Sub/EQ (aba)|Sub/EQ (تبويب)|Sub/EQ (タブ)|Sub/EQ (标签页)
 scCapStop|Стоп захвата EQ|Stop EQ capture|EQ-Aufnahme stoppen|Arrêter capture EQ|Detener captura EQ|Parar captura EQ|إيقاف التقاط EQ|EQ共有を停止|停止 EQ 捕获
-scCapOn|Сабвуфер и EQ салона активны — звук вкладки идёт через акустику Pioneer.|Cabin EQ & subwoofer active — tab audio is routed through Pioneer acoustics.|Innenraum-EQ & Subwoofer aktiv — Tab-Audio läuft über Pioneer.|EQ et caisson actifs — l’audio de l’onglet passe par Pioneer.|EQ y subwoofer activos — el audio de la pestaña pasa por Pioneer.|EQ e subwoofer ativos — o áudio da aba passa pelo Pioneer.|مضخم الجهير وEQ نشطان — يمر صوت التبويب عبر Pioneer.|車内EQ・サブ有効 — タブ音声をPioneerで処理中です。|车内 EQ 与低音炮已启用 — 标签页音频正通过 Pioneer 处理。
+scCapOn|Сабвуфер и EQ салона активны — звук SoundCloud идёт через акустику Pioneer.|Cabin EQ & subwoofer active — SoundCloud audio is routed through Pioneer acoustics.|Innenraum-EQ & Subwoofer aktiv — SoundCloud läuft über Pioneer.|EQ et caisson actifs — SoundCloud passe par Pioneer.|EQ y subwoofer activos — SoundCloud pasa por Pioneer.|EQ e subwoofer ativos — SoundCloud passa pelo Pioneer.|مضخم الجهير وEQ نشطان — يمر صوت SoundCloud عبر Pioneer.|車内EQ・サブ有効 — SoundCloud音声をPioneerで処理中です。|车内 EQ 与低音炮已启用 — SoundCloud 正通过 Pioneer 处理。
 scCapNoAudio|Не передан звук. В окне браузера включи «Поделиться аудио вкладки».|No audio shared. Enable “Share tab audio” in the browser dialog.|Kein Audio geteilt. Aktiviere „Tab-Audio teilen“ im Dialog.|Aucun son partagé. Active « Partager l’audio de l’onglet ».|Sin audio compartido. Activa «Compartir audio de la pestaña».|Sem áudio compartilhado. Ative “Compartilhar áudio da aba”.|لم تتم مشاركة الصوت. فعّل «مشاركة صوت التبويب».|音声がありません。「タブの音声を共有」を有効にしてください。|未共享音频，请在浏览器弹窗中勾选“共享标签页音频”。
 scCapUnsupported|Захват аудио вкладки не поддерживается в этом браузере. Используй Chrome/Edge или локальные файлы.|Tab audio capture isn’t supported in this browser. Use Chrome/Edge or local files.|Tab-Audio-Aufnahme wird hier nicht unterstützt. Nutze Chrome/Edge oder lokale Dateien.|Capture audio d’onglet non prise en charge ici. Utilise Chrome/Edge ou des fichiers locaux.|Captura de audio de pestaña no compatible aquí. Usa Chrome/Edge o archivos locales.|Captura de áudio da aba não suportada aqui. Use Chrome/Edge ou arquivos locais.|التقاط صوت التبويب غير مدعوم هنا. استخدم Chrome/Edge أو ملفات محلية.|このブラウザはタブ音声共有に非対応です。Chrome/Edgeかローカル曲を使用してください。|当前浏览器不支持标签页音频捕获，请使用 Chrome/Edge 或本地文件。
 scTapPlay|Если звук не стартовал автоматически — нажми Play прямо в плеере SoundCloud ниже.|If playback didn’t start automatically, click Play directly in the SoundCloud player below.|Falls die Wiedergabe nicht startet, klicke unten im SoundCloud-Player auf Play.|Si la lecture ne démarre pas, clique sur Play dans le lecteur SoundCloud ci-dessous.|Si no empieza solo, pulsa Play en el reproductor de SoundCloud abajo.|Se não iniciar sozinho, clique em Play no player SoundCloud abaixo.|إذا لم يبدأ التشغيل تلقائياً، اضغط Play داخل مشغّل SoundCloud أدناه.|自動再生されない場合は下のSoundCloudプレーヤーのPlayを押してください。|若未自动播放，请直接点击下方 SoundCloud 播放器中的播放按钮。
@@ -364,7 +364,7 @@ dialog.wide{width:min(948px,96vw)}
     const items = () => list[idx];
     const isSC = (item = items()) => item?.kind === "soundcloud";
     let scWidget = null, scApiPromise = null, scReady = false, scPlaying = false, scPosMs = 0, scDurMs = 0, scLoadedUrl = "", scPendingPlay = false, scPlayTimer = 0;
-    let tabStream = null, tabSource = null, tabCapturing = false;
+    let tabStream = null, tabSource = null, tabCapturing = false, tabDeclined = false, tabPrompting = false;
     const playing = () => tabCapturing || (isSC() ? scPlaying : (!audio.paused && !audio.ended));
     const pad = (x) => String(x).padStart(2, "0"), duration = (t2) => Number.isFinite(t2) ? Math.floor(t2 / 60) + ":" + pad(Math.floor(t2 % 60)) : "0:00";
     const warn2 = (t2) => {
@@ -611,18 +611,25 @@ dialog.wide{width:min(948px,96vw)}
       }
       wakeLevel();
     }
-    async function toggleTabCapture() {
-      if (tabCapturing) {
+    async function toggleTabCapture(auto = false) {
+      if (tabCapturing && !auto) {
         stopTabCapture();
         return;
       }
+      if (tabCapturing || tabPrompting) return;
+      if (auto && tabDeclined) return;
       if (!navigator.mediaDevices?.getDisplayMedia) {
-        warn2(t("scCapUnsupported"));
+        if (!auto) warn2(t("scCapUnsupported"));
         return;
       }
+      tabPrompting = true;
       let stream = null;
       try {
         stream = await navigator.mediaDevices.getDisplayMedia({
+          preferCurrentTab: true,
+          selfBrowserSurface: "include",
+          surfaceSwitching: "exclude",
+          systemAudio: "exclude",
           video: true,
           audio: {
             echoCancellation: false,
@@ -631,7 +638,13 @@ dialog.wide{width:min(948px,96vw)}
             suppressLocalAudioPlayback: true
           }
         });
-      } catch {
+      } catch (err) {
+        if (err?.name === "NotAllowedError" || err?.name === "AbortError") {
+          tabPrompting = false;
+          tabDeclined = true;
+          warn2(t("scNote"));
+          return;
+        }
         try {
           stream = await navigator.mediaDevices.getDisplayMedia({
             video: true,
@@ -642,12 +655,17 @@ dialog.wide{width:min(948px,96vw)}
             }
           });
         } catch {
+          tabPrompting = false;
+          if (auto) tabDeclined = true;
+          warn2(t("scNote"));
           return;
         }
       }
+      tabPrompting = false;
       const audioTracks = stream.getAudioTracks();
       if (!audioTracks.length) {
         for (const tr of stream.getTracks()) try { tr.stop(); } catch {}
+        if (auto) tabDeclined = true;
         warn2(t("scCapNoAudio"));
         return;
       }
@@ -659,6 +677,7 @@ dialog.wide{width:min(948px,96vw)}
         tabSource = engine.ac.createMediaStreamSource(audioOnly);
         tabSource.connect(engineInput);
         tabCapturing = true;
+        tabDeclined = false;
         audioTracks[0].onended = () => stopTabCapture();
         // Keep SC widget at full output so Pioneer's cabin DSP + master volume drive it cleanly
         if (scWidget && scReady) {
@@ -675,6 +694,11 @@ dialog.wide{width:min(948px,96vw)}
         for (const tr of stream.getTracks()) try { tr.stop(); } catch {}
         stopTabCapture(true);
         warn2(t("fallback"));
+      }
+    }
+    function maybeAutoCapture() {
+      if (!tabCapturing && !tabDeclined && !tabPrompting && navigator.mediaDevices?.getDisplayMedia) {
+        toggleTabCapture(true);
       }
     }
     const bar = { value: 0 }, crest = { value: 0 };
@@ -1097,7 +1121,13 @@ dialog.wide{width:min(948px,96vw)}
         song.textContent = track.name;
         song.title = track.name;
         song.dataset.index = pad(i + 1);
-        song.onclick = () => i === idx ? toggle() : select(i, true);
+        song.onclick = () => {
+          if (i === idx) toggle();
+          else {
+            select(i, true);
+            if (isSC(track)) maybeAutoCapture();
+          }
+        };
         remove.textContent = "\xD7";
         remove.title = t("remove");
         remove.setAttribute("aria-label", remove.title + " \u2014 " + track.name);
@@ -1135,6 +1165,7 @@ dialog.wide{width:min(948px,96vw)}
         } else {
           mountSCTrack(targetUrl, true);
         }
+        maybeAutoCapture();
         return;
       }
       const ticket = seq;
@@ -1248,10 +1279,11 @@ dialog.wide{width:min(948px,96vw)}
       const cleanUrl = parseSCUrl(raw);
       if (!cleanUrl) return warn2(t("scBadUrl"));
       const id = "sc:" + cleanUrl;
-      await ready;
+      if (!readyDone) await ready;
       const existing = list.findIndex((x) => x.id === id);
       if (existing >= 0) {
         select(existing, true);
+        maybeAutoCapture();
         $("#scUrl").value = "";
         return;
       }
@@ -1266,6 +1298,8 @@ dialog.wide{width:min(948px,96vw)}
       // For standard permalinks (not on.soundcloud.com shortlinks), mount right away inside the click gesture
       const isShortlink = /^https:\/\/on\.soundcloud\.com\//i.test(cleanUrl);
       if (!isShortlink) select(list.length - 1, true);
+      // Prompt once for current-tab audio sharing inside the click gesture so EQ/subwoofer work automatically
+      maybeAutoCapture();
       try {
         const res = await fetch("https://soundcloud.com/oembed?format=json&url=" + encodeURIComponent(cleanUrl));
         if (res.ok) {
@@ -1292,7 +1326,10 @@ dialog.wide{width:min(948px,96vw)}
       $("#scAdd").disabled = false;
     }
     $("#scAdd").onclick = () => addSoundCloud($("#scUrl").value);
-    $("#scCap").onclick = toggleTabCapture;
+    $("#scCap").onclick = () => {
+      tabDeclined = false;
+      toggleTabCapture(false);
+    };
     $("#scUrl").onkeydown = (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -1303,6 +1340,7 @@ dialog.wide{width:min(948px,96vw)}
     $("#next").onclick = () => step(1);
     $("#back").onclick = () => step(-1);
     $("#add").onclick = () => $("#files").click();
+    let readyDone = false;
     const ready = storage("getAll").then((saved2) => {
       list = saved2.sort((a, b) => a.order - b.order);
       if (list.length) select(Math.max(0, list.findIndex((t2) => t2.id === read("current", ""))), false);
@@ -1310,6 +1348,8 @@ dialog.wide{width:min(948px,96vw)}
     }).catch(() => {
       rows();
       warn2(t("session"));
+    }).finally(() => {
+      readyDone = true;
     });
     async function add(files) {
       await ready;

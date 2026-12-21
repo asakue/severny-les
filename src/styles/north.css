@@ -337,26 +337,8 @@ body.north {--paper:#f9f8f2;--line:#e4ebf325;--ember:#ff6656;--text:#e9eaed;--qu
 
 .north.home #actions #options{position:relative;width:36px}
 
-#authorProfile{display:none}
 .north.home #actions{direction:ltr}
 .north.home #actions #movie{margin-left:auto;flex:none}
-.north.home:not(.driverPage) #actions #authorProfile{
- display:inline-flex;order:1;align-items:center;justify-content:center;flex:none;
- height:44px;gap:9px;margin-left:clamp(10px,1.4vw,27px);position:relative;
- color:var(--paper);opacity:.84;font:450 clamp(13px,1.01vw,18px)/1.2 var(--ui);
- letter-spacing:.035em;text-shadow:0 1px 5px #000b;text-decoration:none;
- pointer-events:auto;border-radius:5px;transition:opacity .2s ease;
-}
-.north.home #authorProfile:before{
- content:'';position:absolute;left:calc(-.5 * (9px + clamp(10px,1.4vw,27px)));width:1px;
- height:16px;background:#ffffff40;pointer-events:none
-}
-.north.home #authorProfile svg{
- width:clamp(17px,1.32vw,23px);height:auto;stroke-width:1.75;
- filter:drop-shadow(0 1px 3px #0009)
-}
-.north.home:not(.driverPage) #actions #authorProfile:is(:hover,:focus-visible){opacity:1;color:#fff}
-.north.home #authorProfile:focus-visible{outline:2px solid #fff9;outline-offset:4px}
 @media(min-width:541px){
  .north.home #actions #options{order:-2;flex:none}
  .north.home #actions #qualityHint{position:static;transform:none;order:-1;min-width:0;max-width:none;flex:0 1 auto}
@@ -364,8 +346,6 @@ body.north {--paper:#f9f8f2;--line:#e4ebf325;--ember:#ff6656;--text:#e9eaed;--qu
 }
 @media(max-width:680px){
  .north.home #actions #movie{gap:7px}
- .north.home:not(.driverPage) #actions #authorProfile{margin-left:7px;gap:6px}
- .north.home #authorProfile:before{left:-8px}
 }
 @media(max-width:450px){
  .north.home #actions #movie .btnLabel{display:none}
@@ -792,7 +772,6 @@ html body.north.home:not(.driverPage) #intro h1[dir]{
 .handheld .north.home #actions #movie{width:auto;min-width:44px;padding-inline:5px}
 .handheld .north.home #actions #movie span.btnLabel{display:block;font-size:12px;letter-spacing:0;white-space:normal}
 .handheld .north.home #actions #options svg{width:30px}
-.handheld .north.home #actions #authorProfile{min-height:44px}
 .handheld .north.home #intro #languageButton{height:44px}
 .handheld .north.home #driverDock{
  width:max-content;max-width:var(--phone-w);gap:4px;

@@ -16029,21 +16029,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           line.textContent = text;
           return line;
         });
-        const authorEl = get("authorProfile");
-        if (authorEl) {
-          const signature = document.createElement("span");
-          signature.className = "signature";
-          const handle = document.createElement("bdi");
-          handle.dir = "ltr";
-          handle.textContent = "@" + (authorEl.querySelector("span")?.textContent || "");
-          if (introVariant === 0) {
-            const [before, after] = tr("\u041E\u0442\u043C\u0435\u0447\u0430\u0439\u0442\u0435 {0}").split("{0}");
-            signature.append(before, handle, after);
-          } else signature.append(handle);
-          musicHint.replaceChildren(...lines, signature);
-        } else {
-          musicHint.replaceChildren(...lines);
-        }
+        musicHint.replaceChildren(...lines);
       }, closeDriveHints = function() {
         hidePioneerHint();
         if (hudHint) hudHint.hidden = true;

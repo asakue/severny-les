@@ -28,7 +28,7 @@ try {
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     if (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1") {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      navigator.serviceWorker.register("./sw.js").then((reg) => reg.update().catch(() => {})).catch(() => {});
     }
   });
 }

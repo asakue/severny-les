@@ -1,5 +1,5 @@
 // Service Worker for −34° PWA (offline support + immutable asset caching)
-const CACHE_NAME = "minus34-v1";
+const CACHE_NAME = "minus34-v2";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -12,7 +12,7 @@ const PRECACHE_URLS = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      cache.addAll(PRECACHE_URLS).catch(() => {})
+      cache.addAll(PRECACHE_URLS.map((u) => new Request(u, { cache: "reload" }))).catch(() => {})
     )
   );
   self.skipWaiting();
@@ -36,7 +36,7 @@ self.addEventListener("fetch", (event) => {
   // Network-first for HTML documents so updates arrive immediately
   if (req.mode === "navigate" || req.destination === "document") {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-cache" })
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();

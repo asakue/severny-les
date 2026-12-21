@@ -251,10 +251,11 @@ body.photoActive #toast {
   }
 }
 
-/* PR #2 (@GitPolyakoff) manual gear hold, odometer & credits */
+/* GitPolyakoff/severny-les (mod/kopeyka, PR #2) manual gear hold, odometer & credits */
 #gear.manual {
   color: #f6cb95;
   text-shadow: 0 0 10px rgba(246, 203, 149, 0.55);
+  white-space: nowrap;
 }
 
 .extraOdo {

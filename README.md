@@ -1,6 +1,8 @@
 # −34° · Северный лес
 
-Форк [imperatoranton/severny-les](https://github.com/imperatoranton/severny-les) (оригинальный автор — **imperatoranton** / [@mamon.xx](https://www.instagram.com/mamon.xx)).
+Форк [imperatoranton/severny-les](https://github.com/imperatoranton/severny-les) (оригинальный автор — **imperatoranton** / [@mamon.xx](https://www.instagram.com/mamon.xx)) с переносом и адаптацией мода ВАЗ-2101 из [GitPolyakoff/severny-les](https://github.com/GitPolyakoff/severny-les/tree/mod/kopeyka) (ветка `mod/kopeyka`, коммит `c5b2475`, [PR #2](https://github.com/imperatoranton/severny-les/pull/2)).
+
+> На GitHub у репозитория может быть только один официальный parent-форк (`imperatoranton/severny-les`), поэтому **`GitPolyakoff/severny-les`** указан как второй источник и подключён локальным remote `gitpolyakoff`.
 
 Онлайн-версия: https://asakue.github.io/severny-les/
 
@@ -36,7 +38,16 @@
 - **PWA** (`manifest.webmanifest`, `sw.js`, оффлайн-кэш) и адаптер для веб-порталов (`src/game/portal.js`).
 - **Поддержка игровых рулей и вибрации** (Gamepad Haptics API).
 
+## Что взято из GitPolyakoff/severny-les (`mod/kopeyka` · `c5b2475`)
+- **3D-салон ВАЗ-2101 «Копейка»** (`src/game/kopeykaCabin.js`): ореховая торпедо (`wood_table_001.jpg`), хром-молдинги, пепельница, круглые дефлекторы, ползунки печки, тонкий бакелитовый руль с хром-кольцом сигнала и шильдиком «В А З», широкий горизонтальный спидометр с **6 вращающимися барабанами механического одометра**, коньячные рифлёные сиденья и карты дверей, форточки, стеклоподъёмники, хромированные зеркала, длинный рычаг КПП с гофрированным пыльником и оконные блики (`-ice-glints`).
+- **Синтезатор рядной четвёрки 1,2 л** (в `makeStraightSix` в `src/game/engine.js`): асимметрия цилиндров `[1, 0.957, 1.022, 0.982]`, карбюраторный впуск (`730 Гц`), цепь ГРМ (`2380 Гц`), раннеры/коллектор/глушитель, стук толкателей и прострелы при сбросе газа.
+- **Физика ВАЗ-2101** (`src/game/vehicles.js`, `src/game/engine.js`): масса `955 кг`, момент инерции рыскания `1320`, колёсная база `1,13 + 1,294 м`, радиус колеса `0,292 м` (`rpmFactor: 32.7`), 4-ступенчатая КПП (`16.139 / 9.903 / 6.42 / 4.3`, задняя `16.63`), кривая момента `67 + 20 Н·м` (пик `3500 об/мин`).
+- **Ручное переключение передач** (`Ctrl` ↓ / `Shift` ↑) с возвратом к автомату через `3,59 с` и отсчётом в HUD (`АВТО ЧЕРЕЗ N С` / `ВРУЧНУЮ`).
+- **Накопительный механический одометр** (`localStorage`, синхронизирован с барабанами спидометра).
+- **Карельские деревни и советские АЗС** (`src/game/kareliaWorld.js`): деревянные дома со светящимися окнами, заборы, указатели «СОСНОВКА», «ЛАМБА», «ШУЯ», «КЕДРОВО», колонки «А-76» / «АИ-93».
+- **CC0-текстуры Poly Haven** из `mod/kopeyka`: [Wood Table 001](https://polyhaven.com/a/wood_table_001), [Weathered Brown Planks](https://polyhaven.com/a/weathered_brown_planks), [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02), [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02).
+
 ## Благодарности и источники
 - **Базовая игра и трасса:** [imperatoranton/severny-les](https://github.com/imperatoranton/severny-les) (**imperatoranton**).
-- **ВАЗ-2101 «Копейка» (салон с ореховой торпедо, руль с хром-кольцом, приборка с механическим одометром, физика), карельские деревни, советские АЗС, ручная КПП (`Ctrl`/`Shift`) и накопительный одометр:** адаптировано из [PR #2 («добавил «Копейку» ВАЗ-2101 на зимних дорогах Карелии»)](https://github.com/imperatoranton/severny-les/pull/2) (коммит `c5b2475`, автор — [**@GitPolyakoff**](https://github.com/GitPolyakoff)).
-- **Текстуры салона и построек (CC0, Poly Haven)**, использованные @GitPolyakoff в PR #2: [Wood Table 001](https://polyhaven.com/a/wood_table_001), [Weathered Brown Planks](https://polyhaven.com/a/weathered_brown_planks), [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02), [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02).
+- **Мод «Копейка · Карелия» (салон, звук, физика, деревни, АЗС, одометр, ручная КПП):** [GitPolyakoff/severny-les](https://github.com/GitPolyakoff/severny-les/tree/mod/kopeyka) ([PR #2](https://github.com/imperatoranton/severny-les/pull/2), коммит `c5b2475`, автор — [**@GitPolyakoff**](https://github.com/GitPolyakoff)).
+- **Текстуры салона и построек (CC0, Poly Haven)**, использованные @GitPolyakoff: [Wood Table 001](https://polyhaven.com/a/wood_table_001), [Weathered Brown Planks](https://polyhaven.com/a/weathered_brown_planks), [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02), [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02).

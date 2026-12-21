@@ -5357,10 +5357,11 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
           const incoming = Math.hypot(c.u, c.v);
           const nose = bz === 2.13 && nz > 0.6 && c.u > 0.55 * incoming && closing > 0.32 * incoming;
           const fatal = nose && incoming > 70 / 3.6;
-          const push = 1.018 * closing / (1 + driveMass * arm * arm / 2480);
+          const yawI = activeVehicle.yawInertia || 2480;
+          const push = 1.018 * closing / (1 + driveMass * arm * arm / yawI);
           c.v -= push * nx;
           c.u -= push * nz;
-          c.yawRate = driveClamp(c.yawRate - push * arm * driveMass / 2480, -2.35, 2.35);
+          c.yawRate = driveClamp(c.yawRate - push * arm * driveMass / yawI, -2.35, 2.35);
           if (closing > 0.4) c.treeNote = 1.25;
           if (!hit || closing > hit.closing) {
             hit = {
@@ -5499,7 +5500,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         wakeAge: 0,
         speed: rolling,
         u: rolling,
-        rpm: rolling * 30.15 * gearRatios[1]
+        rpm: rolling * (activeVehicle.rpmFactor || 30.15) * gearRatios[1]
       });
     }
     function stepCar(c, input, h2) {
@@ -5541,11 +5542,12 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
           braking = 0;
         }
       }
+      const rpmF = activeVehicle.rpmFactor || 30.15;
       if (input.manualGear) {
         const to = c.gear + input.manualGear;
         const topG = gearRatios.length - 1;
         if (c.gear >= 1 && !c.crashing && !c.crashed && c.shift < 0 && to >= 1 && to <= topG) {
-          const proj = spd * 30.15 * gearRatios[to];
+          const proj = spd * rpmF * gearRatios[to];
           if (!(input.manualGear < 0 && proj > 6100) && !(input.manualGear > 0 && proj < 1050)) {
             shiftTo(c, to);
             c.wait = 3.59;
@@ -5554,7 +5556,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         }
       }
       if (c.manualHold && c.shift < 0) {
-        const pred = spd * 30.15 * gearRatios[c.gear];
+        const pred = spd * rpmF * gearRatios[c.gear];
         if (!c.wait || c.gear < 1 || pred > 6050 || pred < 850) { c.wait = 0; c.manualHold = false; }
       }
       if (c.shift >= 0) {
@@ -5563,8 +5565,8 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         if (c.shift >= 1) c.shift = -1;
       } else if (c.gear > 0 && !c.wait) {
         const topG = gearRatios.length - 1;
-        if (c.gear < topG && spd * 30.15 * gearRatios[c.gear] > upshiftRpm[c.gear]) shiftTo(c, c.gear + 1);
-        else if (c.gear > 1 && spd * 30.15 * gearRatios[c.gear - 1] < 3560) shiftTo(c, c.gear - 1);
+        if (c.gear < topG && spd * rpmF * gearRatios[c.gear] > upshiftRpm[c.gear]) shiftTo(c, c.gear + 1);
+        else if (c.gear > 1 && spd * rpmF * gearRatios[c.gear - 1] < 3560) shiftTo(c, c.gear - 1);
       }
       const reverse = c.gear < 0;
       c.gas = respond(c.gas, throttle, throttle > c.gas ? 7 : 13, h2);
@@ -5665,12 +5667,12 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       if (c.leftHold > 0) c.leftGrip = driveClamp(c.leftGrip - rimStep, -1.67, 1.72);
       else c.leftGrip = gripPose(c.angle, -1, 0).pitch;
       const turn = c.delta, cb = cos(c.body), sb = sin(c.body);
-      const ratio = reverse ? 10.3 : gearRatios[c.gear], cut = c.shift < 0 ? 1 : 1 - 0.73 * bell(c.shift, 0.49, 0.195);
+      const ratio = reverse ? (activeVehicle.reverseRatio || 10.3) : gearRatios[c.gear], cut = c.shift < 0 ? 1 : 1 - 0.73 * bell(c.shift, 0.49, 0.195);
       const rearSpin = 0.5 * (c.wheels[2].rolling + c.wheels[3].rolling);
-      c.rpm = respond(c.rpm, max(860 + sin(c.t * 11) * 14, min(6750, abs(rearSpin) * 30.15 * ratio + max(0, 1 - spd / 6) * c.gas * 1660)), 14, h2);
-      const torque = activeVehicle.torquePeak + activeVehicle.torqueBell * bell(c.rpm, 3900, 1880) - 36 * smoothEdge(5450, 6500, c.rpm);
+      c.rpm = respond(c.rpm, max(860 + sin(c.t * 11) * 14, min(6750, abs(rearSpin) * rpmF * ratio + max(0, 1 - spd / 6) * c.gas * 1660)), 14, h2);
+      const torque = activeVehicle.torquePeak + activeVehicle.torqueBell * bell(c.rpm, activeVehicle.torquePeakRpm || 3900, activeVehicle.torqueBellWidth || 1880) - (activeVehicle.torqueDrop ?? 36) * smoothEdge(activeVehicle.torqueDropStart || 5450, 6500, c.rpm);
       const limiter = reverse ? 1 - smoothEdge(4.1, 7, spd) : 1 - smoothEdge(topSpeedKmh - 3, topSpeedKmh + 3, spd * 3.6);
-      const drive = (reverse ? -1 : 1) * min(5500, torque * ratio * 0.89 / 0.318) * c.gas * cut * limiter * (1 - 0.98 * c.hand) * (1 - 0.9 * c.brake) * (1 + max(0.5 * c.exitDrive, 0.38 * pull));
+      const drive = (reverse ? -1 : 1) * min(5500, torque * ratio * 0.89 / (activeVehicle.wheelRadius || 0.318)) * c.gas * cut * limiter * (1 - 0.98 * c.hand) * (1 - 0.9 * c.brake) * (1 + max(0.5 * c.exitDrive, 0.38 * pull));
       const slideBrake = reverse || c.crashing || c.brake < 1e-4 || input.handbrake > 0.08 ? 0 : c.brake * smoothEdge(36, 60, spd * 3.6) * smoothEdge(0.102, 0.28, abs(c.beta)) * (1 - smoothEdge(0.04, 0.55, c.hand)) * smoothEdge(-0.8, 0, c.u / max(spd, 1));
       let brakeSupport = 0;
       let F = 0, L = 0, M = 0, rough = 0, bank = 0, compression = 0, weight = 0;
@@ -5791,7 +5793,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         }
       }
       M -= c.yawRate * (470 + 1700 * sat(abs(c.beta) * 2.5) + max(0, 4 - spd) * 375);
-      const ax = L / mass, az = F / mass, yawAcc = M / 2480;
+      const ax = L / mass, az = F / mass, yawAcc = M / (activeVehicle.yawInertia || 2480);
       const oldYaw = c.yawRate;
       c.yawRate = driveClamp(oldYaw + yawAcc * h2, -3.6, 3.6);
       const rot = 0.5 * h2 * (c.yawRate + oldYaw), co = cos(rot), si = sin(rot);
@@ -12914,8 +12916,44 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       function read(table, i, q) {
         return table[i] + q * (table[i + 1] - table[i]);
       }
+      // Inline-4 1.2L synthesizer adapted from GitPolyakoff/severny-les (mod/kopeyka, c5b2475)
+      let crank = 0, port2101 = 0, strike = 0, charge = 0, tappet = 0, pop = 0, previousGas = 0;
+      let motor2101 = 0, tail2101 = 0;
+      const cylinderGain = [1, 0.957, 1.022, 0.982];
+      const runner4 = band(138, 2.4), silencer4 = band(84, 2), collector4 = band(242, 3.8), chain4 = band(2380, 1.4), carb4 = band(730, 1.8);
+      const pipeBuffer = new Float32Array(Math.max(16, Math.round(fs * 0.0064)));
+      let pipeIndex = 0, pipeFilter = 0;
+      function four(hz4, load4, rumble4, n4, b4, f4, wander4, cut4) {
+        const idle4 = Math.max(0, 1 - hz4 / 65);
+        crank += hz4 / fs * (1 + 0.008 * idle4 * Math.sin(6.283 * crank) + 0.003 * wander4);
+        if (crank >= 1) {
+          crank -= 1;
+          port2101 = (port2101 + 1) % 4;
+          strike = cylinderGain[port2101] * (1 + (0.024 + 0.05 * idle4) * n4);
+          tappet = 0.75 + 0.21 * f4;
+          if (previousGas - load4 > 0.024 && hz4 > 76 && n4 > 0.3) pop = 0.38;
+          previousGas = load4;
+        }
+        strike *= Math.exp(-1 / (fs * 0.0018));
+        tappet *= Math.exp(-1 / (fs * 0.00068));
+        pop *= Math.exp(-1 / (fs * 0.012));
+        const phi4 = 6.283185307 * (port2101 + crank);
+        const a4 = 0.29 + 0.68 * load4 + 0.22 * rumble4;
+        const impulse4 = (strike - 0.0018 * hz4) * a4 * (1 - 0.64 * cut4);
+        charge += 0.13 * (impulse4 - charge);
+        const induction4 = carb4(n4) * (0.004 + 0.028 * load4) * (0.47 + strike);
+        const valves4 = chain4(b4) * (0.003 + 0.019 * tappet) * (0.6 + hz4 / 175);
+        const firing4 = 0.18 * Math.sin(phi4 - 0.35) + 0.12 * Math.sin(phi4 * 2 + 0.32) + 0.054 * Math.sin(phi4 * 3 + 0.74) + 0.025 * Math.sin(phi4 * 0.5);
+        const echo4 = pipeBuffer[pipeIndex];
+        pipeFilter += 0.19 * (echo4 - pipeFilter);
+        pipeBuffer[pipeIndex] = charge + 0.42 * pipeFilter + pop * f4;
+        pipeIndex = (pipeIndex + 1) % pipeBuffer.length;
+        motor2101 = a4 * firing4 + 0.016 * runner4(charge) + 0.012 * collector4(impulse4) + induction4 + valves4;
+        tail2101 = 0.145 * Math.tanh(2.7 * pipeFilter) + 0.009 * silencer4(echo4) + 0.032 * pop * n4;
+      }
       function render(left, right, s) {
-        const aim = Math.max(39, Math.min(340, s.rpm / 20));
+        const isInline4 = s.engineType === "inline4";
+        const aim = isInline4 ? Math.max(27, Math.min(230, s.rpm / 30)) : Math.max(39, Math.min(340, s.rpm / 20));
         const power = s.gas * (1 - 0.88 * s.cut) * (1 - 0.9 * s.brake);
         const v = Math.min(1.3, s.speed / 26);
         const exhaustTarget = clamp2(s.exhaust ?? 0.68);
@@ -12964,25 +13002,31 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
           const pitchScale = s.pitch || 1;
           const rpmLoad = clamp2((hz * pitchScale - 46) / 120), running = clamp2((hz * pitchScale - 42) / 35);
           const instability = 0.63 * wander(n), puff = buffet(r);
-          const cycle = hz * pitchScale * (1 + (28e-4 + 31e-4 * (1 - running)) * instability);
-          theta += cycle * (N / 6 / fs);
-          if (theta >= N) theta -= N;
-          while (index > 0 && fit[index][0] > hz) index--;
-          while (index < fit.length - 2 && fit[index + 1][0] < hz) index++;
-          const h2 = theta | 0, m = theta - h2, j = index + 1, w2 = (hz - fit[index][0]) / (fit[j][0] - fit[index][0]);
-          const bass = read(low[index], h2, m) * (1 - w2) + read(low[j], h2, m) * w2;
-          const treble = read(high[index], h2, m) * (1 - w2) + read(high[j], h2, m) * w2;
-          const sub = read(breath[index], h2, m) * (1 - w2) + read(breath[j], h2, m) * w2;
-          const torque = 0.2 + 0.145 * running + 0.28 * rumble + 0.345 * load;
-          const pressure = (0.7 + 0.3 * running) * (0.16 + 0.27 * rumble + 0.57 * load);
-          const inletAir = inlet(n), combustion = fire(b), timing = valve(f);
-          const growl = clamp2(0.24 + rpmLoad * 0.66 + speed * 0.23);
-          const smooth = clamp2((hz - 85) / 112);
-          const air = pressure * (0.02 * combustion + 0.021 * lowAir(n) + 0.021 * growl * inletAir + (3e-3 + 4e-3 * rpmLoad) * timing) * (1 + 1.12 * bass + 1.35 * treble);
-          const airG = 1 - Math.exp(-6.28318 * (1180 + 2300 * smooth) / fs);
-          smoothed += airG * (air - smoothed);
-          next += airG * (smoothed - next);
-          const block = torque * (bass + sub * (0.9 * speed - 0.12)) * (1 + 0.042 * puff + 0.049 * instability) + 1.1 * treble * torque * (0.47 + 0.53 * load) * (0.98 + 0.072 * instability) + next;
+          let block;
+          if (isInline4) {
+            four(hz, load, rumble, n, b, f, instability, s.cut);
+            block = motor2101;
+          } else {
+            const cycle = hz * pitchScale * (1 + (28e-4 + 31e-4 * (1 - running)) * instability);
+            theta += cycle * (N / 6 / fs);
+            if (theta >= N) theta -= N;
+            while (index > 0 && fit[index][0] > hz) index--;
+            while (index < fit.length - 2 && fit[index + 1][0] < hz) index++;
+            const h2 = theta | 0, m = theta - h2, j = index + 1, w2 = (hz - fit[index][0]) / (fit[j][0] - fit[index][0]);
+            const bass = read(low[index], h2, m) * (1 - w2) + read(low[j], h2, m) * w2;
+            const treble = read(high[index], h2, m) * (1 - w2) + read(high[j], h2, m) * w2;
+            const sub = read(breath[index], h2, m) * (1 - w2) + read(breath[j], h2, m) * w2;
+            const torque = 0.2 + 0.145 * running + 0.28 * rumble + 0.345 * load;
+            const pressure = (0.7 + 0.3 * running) * (0.16 + 0.27 * rumble + 0.57 * load);
+            const inletAir = inlet(n), combustion = fire(b), timing = valve(f);
+            const growl = clamp2(0.24 + rpmLoad * 0.66 + speed * 0.23);
+            const smooth = clamp2((hz - 85) / 112);
+            const air = pressure * (0.02 * combustion + 0.021 * lowAir(n) + 0.021 * growl * inletAir + (3e-3 + 4e-3 * rpmLoad) * timing) * (1 + 1.12 * bass + 1.35 * treble);
+            const airG = 1 - Math.exp(-6.28318 * (1180 + 2300 * smooth) / fs);
+            smoothed += airG * (air - smoothed);
+            next += airG * (smoothed - next);
+            block = torque * (bass + sub * (0.9 * speed - 0.12)) * (1 + 0.042 * puff + 0.049 * instability) + 1.1 * treble * torque * (0.47 + 0.53 * load) * (0.98 + 0.072 * instability) + next;
+          }
           const unload = Math.max(0, rumble - load);
           const mechanical = (0.026 * clack + 9e-3 * flutter) * box(b) + (0.039 * clack + (0.127 - 0.052 * exhaust) * unload + 0.125 * thump) * rattle(r);
           clack *= 1 - open;
@@ -12994,7 +13038,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
           const snowL = (blend + 0.06 * L) * (0.75 * powderL(f) + 0.38 * gravelL(f));
           const snowR = (blend + 0.06 * R) * (0.75 * powderR(r) + 0.38 * gravelR(r));
           exhaust += open * (exhaustTarget - exhaust);
-          const tailSound = tailpipe(theta, hz, load, rumble, unload, puff, f);
+          const tailSound = isInline4 ? tail2101 : tailpipe(theta, hz, load, rumble, unload, puff, f);
           const pipe = exhaust * eqPipe(tailSound);
           energy += detectionRate * (pipe * pipe - energy);
           if ((controlClock++ & 15) === 0) {
@@ -13487,6 +13531,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
         latest.exhaust = settings.exhaust * 0.01 * (activeVehicle.synth.exhaustGain || 1);
         latest.pitch = activeVehicle.synth.pitch || 1;
         latest.turboWhine = activeVehicle.synth.turboWhine || 0;
+        latest.engineType = activeVehicle.synth.engineType || "six";
         if (mode === "run" && car) {
           const speedF = Math.min(1, Math.abs(car.speed) / 28);
           const gustLFO = 0.62 + 0.38 * Math.sin(car.t * 0.85) * Math.sin(car.t * 0.31 + 0.9);
@@ -14613,7 +14658,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           if (fastStart) {
             car.speed = car.u = 110 / 3.6;
             car.gear = car.fromGear = car.nextGear = 3;
-            car.rpm = car.u * 30.15 * gearRatios[3];
+            car.rpm = car.u * (activeVehicle.rpmFactor || 30.15) * gearRatios[Math.min(3, gearRatios.length - 1)];
           } else {
             car.speed = car.u = 15;
             car.gear = car.fromGear = car.nextGear = 2;
@@ -15685,7 +15730,9 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         const m = endless ? max(0, car.distance) : driveClamp(car.distance, 0, routeLength), vel = car.speed * 3.6;
         const kmhStr = String(Math.round(vel));
         if (hudPrev.kmh !== kmhStr) { hudPrev.kmh = kmhStr; hudRefs.kmh.textContent = kmhStr; }
-        const gearStr = car.gear < 0 ? "R" : String(car.gear);
+        const changingGear = car.shift >= 0 && car.gear > 0;
+        const gearPos = car.gear < 0 ? "R" : changingGear ? car.fromGear + " → " + car.nextGear : String(car.gear);
+        const gearStr = car.manualHold ? gearPos + (changingGear ? " · ВРУЧНУЮ" : " · АВТО " + Math.ceil(car.wait) + " С") : gearPos;
         if (hudPrev.gear !== gearStr) { hudPrev.gear = gearStr; hudRefs.gear.textContent = gearStr; }
         const manHold = !!car.manualHold;
         if (hudPrev.manualHold !== manHold) { hudPrev.manualHold = manHold; hudRefs.gear.classList.toggle("manual", manHold); }
@@ -16769,7 +16816,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           const target = car.gear + delta;
           const topG = gearRatios.length - 1;
           if (target < 1 || target > topG) { flash(target > topG ? "Высшая передача" : "Уже первая"); return; }
-          const rpmProj = car.speed * 30.15 * gearRatios[target];
+          const rpmProj = car.speed * (activeVehicle.rpmFactor || 30.15) * gearRatios[target];
           if (delta < 0 && rpmProj > 6100) { flash("Слишком высокие обороты"); return; }
           if (delta > 0 && rpmProj < 1050) { flash("Наберите скорость"); return; }
           gearRequest = delta;
@@ -17180,7 +17227,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             <div class="extraRow"><span>Деревни и АЗС</span><button type="button" id="toggleKarelia" class="extraToggle"></button></div>
             <div class="extraRow"><span>Пробег (одометр)</span><span id="odometerValue" class="extraOdo"></span></div>
             <div class="extraRow"><span>Ралли дня</span><button type="button" id="openDailyBoard" class="extraToggle">Таблица</button></div>
-            <div class="extraCredit">КПП: <kbd>Ctrl</kbd> / <kbd>Shift</kbd> · ВАЗ-2101, деревни, АЗС и одометр: <a href="https://github.com/imperatoranton/severny-les/pull/2" target="_blank" rel="noopener noreferrer">@GitPolyakoff (PR #2)</a> · Poly Haven CC0</div>
+            <div class="extraCredit">КПП: <kbd>Ctrl</kbd> / <kbd>Shift</kbd> · ВАЗ-2101 (салон, звук, физика), деревни, АЗС и одометр: <a href="https://github.com/GitPolyakoff/severny-les/tree/mod/kopeyka" target="_blank" rel="noopener noreferrer">GitPolyakoff/severny-les</a> (<a href="https://github.com/imperatoranton/severny-les/pull/2" target="_blank" rel="noopener noreferrer">PR #2</a>) · Poly Haven CC0</div>
           `;
           qBox.append(wrap);
           const sw = wrap.querySelector("#selectWeather");

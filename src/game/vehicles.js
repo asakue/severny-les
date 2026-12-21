@@ -144,19 +144,27 @@ export const VEHICLES = Object.freeze({
     },
     synth: { pitch: 1.21, exhaustGain: 0.88, inletGain: 1.12, turboWhine: 0.14 }
   },
-  // VAZ-2101 "Kopeyka" (1972, 1.2L 4-speed RWD) — adapted from @GitPolyakoff's PR #2
-  // https://github.com/imperatoranton/severny-les/pull/2 (commit c5b247534d7db044a382c06a0e79c33f89ccfe95)
+  // VAZ-2101 "Kopeyka" (1972, 1.2L 4-speed RWD) — adapted from GitPolyakoff/severny-les
+  // (branch mod/kopeyka, commit c5b247534d7db044a382c06a0e79c33f89ccfe95, PR #2)
   vaz2101: {
     id: "vaz2101",
     name: "ВАЗ-2101 «Копейка»",
     drivetrain: "RWD · 4КПП",
-    tag: { ru: "1,2 л · 4 передачи · PR #2 @GitPolyakoff", en: "1.2L · 4-speed RWD · PR #2 @GitPolyakoff", de: "1,2L · 4-Gang Heck · PR #2 @GitPolyakoff" },
+    tag: { ru: "1,2 л · 4 передачи · GitPolyakoff/severny-les", en: "1.2L · 4-speed RWD · GitPolyakoff/severny-les", de: "1,2L · 4-Gang Heck · GitPolyakoff/severny-les" },
     mass: 955,
+    yawInertia: 1320,
+    rpmFactor: 32.7,
+    reverseRatio: 16.63,
+    wheelRadius: 0.292,
     frontShare: 0.0,
     rearShare: 1.0,
     diffLock: 0.9,
     torquePeak: 67,
     torqueBell: 20,
+    torquePeakRpm: 3500,
+    torqueBellWidth: 1700,
+    torqueDrop: 13,
+    torqueDropStart: 5400,
     topSpeedKmh: 140,
     frontDist: 1.13,
     rearDist: 1.294,
@@ -166,7 +174,7 @@ export const VEHICLES = Object.freeze({
     accent: "#f6cb95",
     needleTint: [2.4, 1.72, 0.88],
     cabinType: "vaz2101",
-    synth: { pitch: 1.32, exhaustGain: 0.95, inletGain: 1.18, turboWhine: 0.0 }
+    synth: { pitch: 1.0, exhaustGain: 0.96, inletGain: 1.0, turboWhine: 0.0, engineType: "inline4" }
   }
 });
 

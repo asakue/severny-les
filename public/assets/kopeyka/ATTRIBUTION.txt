@@ -1,13 +1,22 @@
-Karelian villages, Soviet gas station (АЗС А-76 / АИ-93), VAZ-2101 "Kopeyka"
-3D interior cabin (walnut dash, thin wheel with chrome horn ring, wide speedometer
-with 6 spinning mechanical odometer drums, door cards, quarter vents, long shifter),
-vehicle physics, manual gear shifting (Ctrl/Shift with 3.59s auto return), and
-persistent odometer are adapted from PR #2 in imperatoranton/severny-les:
+Derived from GitPolyakoff/severny-les (branch mod/kopeyka, commit c5b247534d7db044a382c06a0e79c33f89ccfe95):
+  Repo:   https://github.com/GitPolyakoff/severny-les/tree/mod/kopeyka
   Author: @GitPolyakoff (Polyakoff)
   PR:     https://github.com/imperatoranton/severny-les/pull/2
-  Commit: c5b247534d7db044a382c06a0e79c33f89ccfe95
 
-Textures in this folder are CC0 assets from Poly Haven (credited by @GitPolyakoff in PR #2):
+Components adapted into this fork:
+  - VAZ-2101 "Kopeyka" 3D interior cabin (walnut dashboard, chrome trim, heater sliders,
+    thin bakelite steering wheel with chrome horn ring & "В А З" badge, wide speedometer
+    with 6 spinning mechanical odometer drums, cognac fluted seats & door cards, quarter
+    vents, window cranks, chrome mirrors, long floor shifter, window ice glints)
+  - Procedural 1.2L inline-4 engine synthesizer (cylinder gain asymmetry, carb intake,
+    timing chain, runner, collector, silencer, tappets, overrun pops)
+  - VAZ-2101 physics constants (955 kg, yaw inertia 1320, 4-speed ratios, 16.63 reverse,
+    wheel radius 0.292 m, rpmFactor 32.7, torque peak 67+20 Nm @ 3500 rpm)
+  - Manual gear shifting (Ctrl / Shift) with 3.59s auto-return countdown in HUD
+  - Persistent mechanical odometer (localStorage)
+  - Karelian villages (СОСНОВКА, ЛАМБА, ШУЯ, КЕДРОВО) and Soviet gas stations (АЗС А-76 / АИ-93)
+
+Textures in this folder are CC0 assets from Poly Haven (credited by @GitPolyakoff):
   - wood_table_001.jpg          https://polyhaven.com/a/wood_table_001
   - weathered_brown_planks.jpg  https://polyhaven.com/a/weathered_brown_planks
   - rusty_metal_02.jpg          https://polyhaven.com/a/rusty_metal_02

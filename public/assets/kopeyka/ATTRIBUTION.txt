@@ -1,0 +1,14 @@
+Karelian villages, Soviet gas station (АЗС А-76 / АИ-93), VAZ-2101 "Kopeyka" physics,
+manual gear shifting (Ctrl/Shift with 3.59s auto return), and persistent odometer
+are adapted from PR #2 in imperatoranton/severny-les:
+  Author: @GitPolyakoff (Polyakoff)
+  PR:     https://github.com/imperatoranton/severny-les/pull/2
+  Commit: c5b247534d7db044a382c06a0e79c33f89ccfe95
+
+Textures in this folder are CC0 assets from Poly Haven (credited by @GitPolyakoff in PR #2):
+  - weathered_brown_planks.jpg  https://polyhaven.com/a/weathered_brown_planks
+  - rusty_metal_02.jpg          https://polyhaven.com/a/rusty_metal_02
+  - concrete_floor_02.jpg       https://polyhaven.com/a/concrete_floor_02
+
+(PR #2 also uses Wood Table 001: https://polyhaven.com/a/wood_table_001 for the standalone
+VAZ-2101 interior wood trim.)

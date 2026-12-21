@@ -250,3 +250,35 @@ body.photoActive #toast {
     font-size: 11px;
   }
 }
+
+/* PR #2 (@GitPolyakoff) manual gear hold, odometer & credits */
+#gear.manual {
+  color: #f6cb95;
+  text-shadow: 0 0 10px rgba(246, 203, 149, 0.55);
+}
+
+.extraOdo {
+  font: 600 12px/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color: #f6cb95;
+  font-variant-numeric: tabular-nums;
+}
+
+.extraCredit {
+  grid-column: 1 / -1;
+  font: 400 11px/1.4 "Segoe UI", system-ui, sans-serif;
+  color: rgba(210, 218, 228, 0.62);
+  padding-top: 4px;
+}
+
+.extraCredit a {
+  color: #f6cb95;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.extraCredit kbd {
+  font: 600 10px/1 Consolas, monospace;
+  padding: 1px 4px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}

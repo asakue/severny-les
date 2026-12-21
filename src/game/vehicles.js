@@ -1,5 +1,7 @@
 // Vehicle fleet & drivetrain physics definitions (RWD / AWD / FWD)
 // Baseline E30 325i preserves the exact original −34° handling constants.
+// VAZ-2101 "Kopeyka" specs (mass, wheelbase, 4-speed ratios, torque curve) adapted from
+// PR #2 in imperatoranton/severny-les by @GitPolyakoff (https://github.com/imperatoranton/severny-les/pull/2).
 
 const STORAGE_KEY = "minus34.vehicle.v1";
 
@@ -66,6 +68,29 @@ export const VEHICLES = Object.freeze({
     accent: "#72d6ff",
     needleTint: [1.15, 1.98, 2.5],
     synth: { pitch: 1.21, exhaustGain: 0.88, inletGain: 1.12, turboWhine: 0.14 }
+  },
+  // VAZ-2101 "Kopeyka" (1972, 1.2L 4-speed RWD) — adapted from @GitPolyakoff's PR #2
+  // https://github.com/imperatoranton/severny-les/pull/2 (commit c5b247534d7db044a382c06a0e79c33f89ccfe95)
+  vaz2101: {
+    id: "vaz2101",
+    name: "ВАЗ-2101 «Копейка»",
+    drivetrain: "RWD · 4КПП",
+    tag: { ru: "1,2 л · 4 передачи · PR #2 @GitPolyakoff", en: "1.2L · 4-speed RWD · PR #2 @GitPolyakoff", de: "1,2L · 4-Gang Heck · PR #2 @GitPolyakoff" },
+    mass: 955,
+    frontShare: 0.0,
+    rearShare: 1.0,
+    diffLock: 0.9,
+    torquePeak: 67,
+    torqueBell: 20,
+    topSpeedKmh: 140,
+    frontDist: 1.13,
+    rearDist: 1.294,
+    gearRatios: [0, 16.139, 9.903, 6.42, 4.3],
+    upshiftRpm: [0, 5250, 5350, 5450],
+    muBonus: 0.96,
+    accent: "#f6cb95",
+    needleTint: [2.4, 1.72, 0.88],
+    synth: { pitch: 1.32, exhaustGain: 0.95, inletGain: 1.18, turboWhine: 0.0 }
   }
 });
 

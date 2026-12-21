@@ -14,6 +14,7 @@ import { createCoDriver } from "./codriver.js";
 import { createDRS } from "./drs.js";
 import { createHaptics } from "./haptics.js";
 import { createPhotoMode } from "./photoMode.js";
+import { createKareliaWorld } from "./kareliaWorld.js";
 
 const initialDOM = Array.from(document.body.children)
   .filter((el) => el.localName !== "script" && el.id !== "pioneer-player" && el.id !== "photoPanel")
@@ -5495,12 +5496,29 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
           braking = 0;
         }
       }
+      if (input.manualGear) {
+        const to = c.gear + input.manualGear;
+        const topG = gearRatios.length - 1;
+        if (c.gear >= 1 && !c.crashing && !c.crashed && c.shift < 0 && to >= 1 && to <= topG) {
+          const proj = spd * 30.15 * gearRatios[to];
+          if (!(input.manualGear < 0 && proj > 6100) && !(input.manualGear > 0 && proj < 1050)) {
+            shiftTo(c, to);
+            c.wait = 3.59;
+            c.manualHold = true;
+          }
+        }
+      }
+      if (c.manualHold && c.shift < 0) {
+        const pred = spd * 30.15 * gearRatios[c.gear];
+        if (!c.wait || c.gear < 1 || pred > 6050 || pred < 850) { c.wait = 0; c.manualHold = false; }
+      }
       if (c.shift >= 0) {
         c.shift += h2 / 0.59;
         if (c.shift >= 0.5) c.gear = c.nextGear;
         if (c.shift >= 1) c.shift = -1;
       } else if (c.gear > 0 && !c.wait) {
-        if (c.gear < 5 && spd * 30.15 * gearRatios[c.gear] > upshiftRpm[c.gear]) shiftTo(c, c.gear + 1);
+        const topG = gearRatios.length - 1;
+        if (c.gear < topG && spd * 30.15 * gearRatios[c.gear] > upshiftRpm[c.gear]) shiftTo(c, c.gear + 1);
         else if (c.gear > 1 && spd * 30.15 * gearRatios[c.gear - 1] < 3560) shiftTo(c, c.gear - 1);
       }
       const reverse = c.gear < 0;
@@ -6600,6 +6618,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
     else sprintFixtures();
     const updRoad = buildRoad(T, world, roadX, lightUniforms);
     const roadSurface = updRoad.surface;
+    const kareliaWorld = createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface, roadSlope, outerWidening });
     const updForest = buildForest(T, world, roadX, lightUniforms, outerWidening, roadSurface);
     const roadside = installDelineators(endless ? [] : layOutMarkers());
     roadside.ensure(0);
@@ -12264,6 +12283,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       lightUniforms.skyGlow.value = sky * wPreset.skyBoost;
       lightUniforms.fogLimit.value = 109 * wPreset.fogLimitScale;
       updRoad.ensure?.(s);
+      kareliaWorld.update(s);
       updForest(t, s);
     }
     const visibleFrame = { x: 0, y: 0, top: 0 };
@@ -15547,6 +15567,8 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         if (hudPrev.kmh !== kmhStr) { hudPrev.kmh = kmhStr; hudRefs.kmh.textContent = kmhStr; }
         const gearStr = car.gear < 0 ? "R" : String(car.gear);
         if (hudPrev.gear !== gearStr) { hudPrev.gear = gearStr; hudRefs.gear.textContent = gearStr; }
+        const manHold = !!car.manualHold;
+        if (hudPrev.manualHold !== manHold) { hudPrev.manualHold = manHold; hudRefs.gear.classList.toggle("manual", manHold); }
         if (revArc) updateDial();
         const elapsedStr = display(car.t);
         if (hudPrev.elapsed !== elapsedStr) { hudPrev.elapsed = elapsedStr; hudRefs.elapsed.textContent = elapsedStr; }
@@ -15625,7 +15647,16 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         if (endless) streamAround(car.s);
         const recovering = car.recoverableHit;
         const recycled = tracker.shift();
+        const speedBefore = car.speed;
         stepCar(car, input, stepSize);
+        if (mode === "run" && !car.crashing) {
+          const deltaM = Math.abs(0.5 * (speedBefore + car.speed) * stepSize);
+          if (Number.isFinite(deltaM) && deltaM > 0) {
+            lifetimeMeters += deltaM;
+            odoDirty = true;
+            if (lifetimeMeters - odoLastSaved > 80) saveOdo();
+          }
+        }
         updSnow.step(car);
         updateCar.step(car, stepSize);
         advanceGlass(car, stepSize);
@@ -15644,6 +15675,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         tracker.push(recycled);
       }, stepSimulation = function(input) {
         const struck = car.crashing, opening = car.wakeAge < 1.32;
+        if (mode === "run" && gearRequest) { input = { ...input, manualGear: gearRequest }; gearRequest = 0; }
         if (mode === "run") movie.step(input);
         driveTick(input);
         if (!endless && mode === "run" && !practice) rankedRun?.checkpoint(car.distance, car.t, input);
@@ -15929,6 +15961,8 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         movie.dispose();
         for (const rt of routeTargets) rt?.dispose?.();
         routeTargets.length = 0;
+        saveOdo();
+        kareliaWorld?.dispose?.();
         disposeObjectTree(world);
         disposeObjectTree(room);
         disposeObjectTree(fx);
@@ -16606,6 +16640,20 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       watchWindow("keydown", (e) => {
         if (e.target.id === "pioneer-player" && (e.code === "Enter" || e.code === "Space")) return;
         if (get("screenHelp").open || get("touchEditor")?.open) return;
+        if (mode === "run" && !movie.blocked && !car.crashing && !photoMode?.open && !window.pioneer?.open && !e.altKey && !e.metaKey && /^(Control|Shift)(Left|Right)$/.test(e.code)) {
+          e.preventDefault();
+          if (e.repeat || car.gear < 1) return;
+          if (car.shift >= 0) { flash("Идёт переключение"); return; }
+          const delta = e.code.startsWith("Shift") ? 1 : -1;
+          const target = car.gear + delta;
+          const topG = gearRatios.length - 1;
+          if (target < 1 || target > topG) { flash(target > topG ? "Высшая передача" : "Уже первая"); return; }
+          const rpmProj = car.speed * 30.15 * gearRatios[target];
+          if (delta < 0 && rpmProj > 6100) { flash("Слишком высокие обороты"); return; }
+          if (delta > 0 && rpmProj < 1050) { flash("Наберите скорость"); return; }
+          gearRequest = delta;
+          return;
+        }
         if (driverDesk?.open) {
           if (e.key === "Escape" && !e.isComposing && !e.repeat) {
             e.preventDefault();
@@ -16854,6 +16902,18 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       let hudHint = null, musicHint = null, revArc = null, revStep = -1;
       let hudRefs = null, hudPrev = {};
       const crashSeqTimers = [];
+      const odoKey = "minus34.odometer.v1";
+      let lifetimeMeters = 2298000, odoDirty = false, odoLastSaved = 2298000, gearRequest = 0;
+      try {
+        const storedOdo = Number(localStorage.getItem(odoKey));
+        if (Number.isFinite(storedOdo) && storedOdo >= 2298000) lifetimeMeters = odoLastSaved = storedOdo;
+      } catch {}
+      const saveOdo = () => {
+        if (!odoDirty) return;
+        try { localStorage.setItem(odoKey, String(lifetimeMeters)); odoDirty = false; odoLastSaved = lifetimeMeters; } catch {}
+      };
+      watchWindow("pagehide", saveOdo);
+      document.addEventListener("visibilitychange", () => { if (document.hidden) saveOdo(); }, { signal: lifetime.signal });
       const ghostKey = () => (dailyMeta ? "daily:" + dailyMeta.day : endless ? "rally:" + rallyCode : "sprint") + ":" + activeVehicle.id;
       let ghostOn = (() => { try { return localStorage.getItem("minus34.ghostOn.v1") !== "0"; } catch { return true; } })();
       const ghostRecorder = createGhostRecorder();
@@ -16927,6 +16987,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         gearRatios = activeVehicle.gearRatios;
         topSpeedKmh = activeVehicle.topSpeedKmh;
         upshiftRpm = activeVehicle.upshiftRpm;
+        if (typeof car !== "undefined" && car && car.gear >= gearRatios.length) { car.gear = gearRatios.length - 1; car.nextGear = car.gear; }
         const nt = activeVehicle.needleTint;
         room.traverse((o) => {
           if (o.isMesh && o.material?.userData?.isClusterNeedle) {
@@ -16990,7 +17051,10 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             <div class="extraRow"><span>Штурман (голос · C)</span><button type="button" id="toggleCoDriver" class="extraToggle"></button></div>
             <div class="extraRow"><span>Вибрация / руль</span><button type="button" id="toggleHaptics" class="extraToggle"></button></div>
             <div class="extraRow"><span>Фоторежим (F12)</span><button type="button" id="openPhotoMode" class="extraToggle">Открыть</button></div>
+            <div class="extraRow"><span>Деревни и АЗС</span><button type="button" id="toggleKarelia" class="extraToggle"></button></div>
+            <div class="extraRow"><span>Пробег (одометр)</span><span id="odometerValue" class="extraOdo"></span></div>
             <div class="extraRow"><span>Ралли дня</span><button type="button" id="openDailyBoard" class="extraToggle">Таблица</button></div>
+            <div class="extraCredit">КПП: <kbd>Ctrl</kbd> / <kbd>Shift</kbd> · ВАЗ-2101, деревни, АЗС и одометр: <a href="https://github.com/imperatoranton/severny-les/pull/2" target="_blank" rel="noopener noreferrer">@GitPolyakoff (PR #2)</a> · Poly Haven CC0</div>
           `;
           qBox.append(wrap);
           const sw = wrap.querySelector("#selectWeather");
@@ -17019,6 +17083,11 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             get("pause").hidden = true;
             photoMode.enter();
           };
+          wrap.querySelector("#toggleKarelia").onclick = () => {
+            kareliaWorld.setEnabled(!kareliaWorld.enabled);
+            dirty = true;
+            syncExtraUI();
+          };
           wrap.querySelector("#openDailyBoard").onclick = () => {
             showDailyBoard();
           };
@@ -17035,6 +17104,9 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           t("toggleGhost", ghostOn);
           t("toggleCoDriver", coDriver.enabled);
           t("toggleHaptics", haptics.enabled);
+          t("toggleKarelia", kareliaWorld.enabled);
+          const odoEl = get("odometerValue");
+          if (odoEl) odoEl.textContent = (lifetimeMeters / 1000).toLocaleString(langCode() === "ru" ? "ru-RU" : "en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " км";
           const sw = get("selectWeather"); if (sw) sw.value = activeWeather.id;
           const sv = get("selectVehicle"); if (sv) sv.value = activeVehicle.id;
         };

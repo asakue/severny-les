@@ -1,0 +1,9 @@
+Rally Co-Driver Voice Packs Attribution
+========================================
+- en, de, fr, es, zh: Sourced from Koenvh1/PacenotePal (Mozilla Public License 2.0)
+  https://github.com/Koenvh1/PacenotePal
+  Transcoded with ffmpeg rally intercom radio EQ/compression to mono 24 kHz Opus OGG.
+- ru, pt, ar, ja: Generated offline using Piper TTS (MIT) & rhasspy/piper-voices
+  https://huggingface.co/rhasspy/piper-voices
+  Models: ru_RU-dmitri-medium, pt_BR-faber-medium, ar_JO-kareem-medium, ja_JP-hi_fi_captain-medium.
+  Transcoded with ffmpeg rally intercom radio EQ/compression to mono 24 kHz Opus OGG.

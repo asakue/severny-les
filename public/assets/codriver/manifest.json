@@ -1,0 +1,40 @@
+{
+  "cues": [
+    "Left1",
+    "Left2",
+    "Left3",
+    "Left4",
+    "Left5",
+    "LeftHP",
+    "Right1",
+    "Right2",
+    "Right3",
+    "Right4",
+    "Right5",
+    "RightHP",
+    "Dist40",
+    "Dist50",
+    "Dist60",
+    "Dist70",
+    "Dist80",
+    "Dist90",
+    "Dist100",
+    "Dist130",
+    "Dist150",
+    "Dist200",
+    "Caution",
+    "Brake",
+    "Finish"
+  ],
+  "languages": [
+    "ar",
+    "de",
+    "en",
+    "es",
+    "fr",
+    "pt",
+    "ru",
+    "zh"
+  ],
+  "format": "ogg"
+}

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.vite/
+*.log
+*.local
+.DS_Store
+Thumbs.db
+# Local untouched backup of upstream HTML monoliths (already preserved in git history)
+severny-les-main/

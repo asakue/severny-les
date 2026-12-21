@@ -1,0 +1,1522 @@
+export function initPioneer() {
+  if (window.pioneer) return window.pioneer;
+const pioneerCopy = (() => {
+    const codes = ["ru", "en", "de", "fr", "es", "pt", "ar", "ja", "zh"];
+    const words = /* @__PURE__ */ Object.create(null);
+    const rows = `
+open|\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u043C\u0430\u0433\u043D\u0438\u0442\u043E\u043B\u0443|Open stereo|Radio \xF6ffnen|Ouvrir l\u2019autoradio|Abrir la radio|Abrir o r\xE1dio|\u0641\u062A\u062D \u0627\u0644\u0645\u0633\u062C\u0644|\u30AB\u30FC\u30AA\u30FC\u30C7\u30A3\u30AA\u3092\u958B\u304F|\u6253\u5F00\u8F66\u8F7D\u97F3\u54CD
+radio|\u041C\u0430\u0433\u043D\u0438\u0442\u043E\u043B\u0430 Pioneer|Pioneer stereo|Pioneer-Radio|Autoradio Pioneer|Radio Pioneer|R\xE1dio Pioneer|\u0645\u0633\u062C\u0644 Pioneer|Pioneer \u30AB\u30FC\u30AA\u30FC\u30C7\u30A3\u30AA|Pioneer \u8F66\u8F7D\u97F3\u54CD
+sound|\u0417\u0432\u0443\u043A|Sound|Klang|Son|Sonido|Som|\u0627\u0644\u0635\u0648\u062A|\u97F3\u8CEA|\u97F3\u6548
+close|\u0417\u0430\u043A\u0440\u044B\u0442\u044C|Close|Schlie\xDFen|Fermer|Cerrar|Fechar|\u0625\u063A\u0644\u0627\u0642|\u9589\u3058\u308B|\u5173\u95ED
+seek|\u041F\u0435\u0440\u0435\u043C\u043E\u0442\u043A\u0430|Seek|Spulen|Position de lecture|Posici\xF3n|Posi\xE7\xE3o|\u0645\u0648\u0636\u0639 \u0627\u0644\u062A\u0634\u063A\u064A\u0644|\u518D\u751F\u4F4D\u7F6E|\u64AD\u653E\u8FDB\u5EA6
+prev|\u041F\u0440\u0435\u0434\u044B\u0434\u0443\u0449\u0438\u0439 \u0442\u0440\u0435\u043A|Previous track|Vorheriger Titel|Titre pr\xE9c\xE9dent|Pista anterior|Faixa anterior|\u0627\u0644\u0645\u0642\u0637\u0639 \u0627\u0644\u0633\u0627\u0628\u0642|\u524D\u306E\u66F2|\u4E0A\u4E00\u9996
+next|\u0421\u043B\u0435\u0434\u0443\u044E\u0449\u0438\u0439 \u0442\u0440\u0435\u043A|Next track|N\xE4chster Titel|Titre suivant|Pista siguiente|Pr\xF3xima faixa|\u0627\u0644\u0645\u0642\u0637\u0639 \u0627\u0644\u062A\u0627\u0644\u064A|\u6B21\u306E\u66F2|\u4E0B\u4E00\u9996
+play|\u0412\u043E\u0441\u043F\u0440\u043E\u0438\u0437\u0432\u0435\u0441\u0442\u0438|Play|Abspielen|Lecture|Reproducir|Reproduzir|\u062A\u0634\u063A\u064A\u0644|\u518D\u751F|\u64AD\u653E
+pause|\u041F\u0430\u0443\u0437\u0430|Pause|Pause|Pause|Pausa|Pausa|\u0625\u064A\u0642\u0627\u0641 \u0645\u0624\u0642\u062A|\u4E00\u6642\u505C\u6B62|\u6682\u505C
+volume|\u0413\u0440\u043E\u043C\u043A\u043E\u0441\u0442\u044C|Volume|Lautst\xE4rke|Volume|Volumen|Volume|\u0645\u0633\u062A\u0648\u0649 \u0627\u0644\u0635\u0648\u062A|\u97F3\u91CF|\u97F3\u91CF
+trunk|\u0421\u0430\u0431\u0432\u0443\u0444\u0435\u0440 \u0432 \u0431\u0430\u0433\u0430\u0436\u043D\u0438\u043A\u0435|Trunk subwoofer|Subwoofer im Kofferraum|Caisson dans le coffre|Subwoofer del maletero|Subwoofer no porta-malas|\u0645\u0636\u062E\u0645 \u0627\u0644\u062C\u0647\u064A\u0631 \u0641\u064A \u0627\u0644\u0635\u0646\u062F\u0648\u0642|\u30C8\u30E9\u30F3\u30AF\u306E\u30B5\u30D6\u30A6\u30FC\u30D5\u30A1\u30FC|\u540E\u5907\u53A2\u4F4E\u97F3\u70AE
+mute|\u0417\u0432\u0443\u043A \u0438\u0433\u0440\u044B \u0432\u044B\u043A\u043B\u044E\u0447\u0435\u043D. \u041F\u0440\u043E\u0432\u0435\u0440\u044C \u043E\u0431\u0449\u0443\u044E \u0433\u0440\u043E\u043C\u043A\u043E\u0441\u0442\u044C.|Game audio is muted. Check master volume.|Spiel stummgeschaltet. Pr\xFCfe die Gesamtlautst\xE4rke.|Son du jeu coup\xE9. V\xE9rifie le volume g\xE9n\xE9ral.|El juego est\xE1 silenciado. Revisa el volumen general.|O jogo est\xE1 sem som. Verifique o volume geral.|\u0635\u0648\u062A \u0627\u0644\u0644\u0639\u0628\u0629 \u0645\u0643\u062A\u0648\u0645. \u062A\u062D\u0642\u0642 \u0645\u0646 \u0645\u0633\u062A\u0648\u0649 \u0627\u0644\u0635\u0648\u062A \u0627\u0644\u0639\u0627\u0645.|\u30B2\u30FC\u30E0\u306E\u97F3\u304C\u30AA\u30D5\u3067\u3059\u3002\u5168\u4F53\u306E\u97F3\u91CF\u3092\u3054\u78BA\u8A8D\u304F\u3060\u3055\u3044\u3002|\u6E38\u620F\u5DF2\u9759\u97F3\uFF0C\u8BF7\u68C0\u67E5\u4E3B\u97F3\u91CF\u3002
+add|\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u043C\u0443\u0437\u044B\u043A\u0443|Add music|Musik hinzuf\xFCgen|Ajouter de la musique|A\xF1adir m\xFAsica|Adicionar m\xFAsicas|\u0625\u0636\u0627\u0641\u0629 \u0645\u0648\u0633\u064A\u0642\u0649|\u66F2\u3092\u8FFD\u52A0|\u6DFB\u52A0\u97F3\u4E50
+library|\u041C\u043E\u044F \u043C\u0443\u0437\u044B\u043A\u0430|My music|Meine Musik|Ma musique|Mi m\xFAsica|Minhas m\xFAsicas|\u0645\u0648\u0633\u064A\u0642\u0627\u064A|\u30DE\u30A4\u30DF\u30E5\u30FC\u30B8\u30C3\u30AF|\u6211\u7684\u97F3\u4E50
+empty|\u0412\u044B\u0431\u0435\u0440\u0438 \u043C\u0443\u0437\u044B\u043A\u0443 \u043D\u0430 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0435|Choose music on this device|Musik auf dem Ger\xE4t ausw\xE4hlen|Choisis des titres sur cet appareil|Elige m\xFAsica de tu dispositivo|Escolha m\xFAsicas deste dispositivo|\u0627\u062E\u062A\u0631 \u0645\u0648\u0633\u064A\u0642\u0649 \u0645\u0646 \u062C\u0647\u0627\u0632\u0643|\u7AEF\u672B\u306E\u66F2\u3092\u9078\u3093\u3067\u304F\u3060\u3055\u3044|\u4ECE\u8BBE\u5907\u4E2D\u9009\u62E9\u97F3\u4E50
+playing|\u0421\u0435\u0439\u0447\u0430\u0441 \u0438\u0433\u0440\u0430\u0435\u0442|Now playing|Jetzt l\xE4uft|En lecture|Reproduciendo|Tocando agora|\u0642\u064A\u062F \u0627\u0644\u062A\u0634\u063A\u064A\u0644|\u518D\u751F\u4E2D|\u6B63\u5728\u64AD\u653E
+error|\u041E\u0448\u0438\u0431\u043A\u0430|Error|Fehler|Erreur|Error|Erro|\u062E\u0637\u0623|\u30A8\u30E9\u30FC|\u51FA\u9519
+remove|\u0423\u0431\u0440\u0430\u0442\u044C \u0438\u0437 \u043F\u043B\u0435\u0439\u043B\u0438\u0441\u0442\u0430|Remove from playlist|Aus Playlist entfernen|Retirer de la playlist|Quitar de la lista|Remover da playlist|\u0625\u0632\u0627\u0644\u0629 \u0645\u0646 \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u062A\u0634\u063A\u064A\u0644|\u30EA\u30B9\u30C8\u304B\u3089\u524A\u9664|\u4ECE\u64AD\u653E\u5217\u8868\u79FB\u9664
+drop|\u041F\u0435\u0440\u0435\u0442\u0430\u0449\u0438 \u0441\u044E\u0434\u0430 \u0430\u0443\u0434\u0438\u043E\u0444\u0430\u0439\u043B\u044B \u0438\u043B\u0438 \u0432\u044B\u0431\u0435\u0440\u0438 \u0438\u0445 \u043D\u0430 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435.|Drop audio files here or choose them on your computer.|Ziehe Audiodateien hierher oder w\xE4hle sie auf dem Computer aus.|D\xE9pose des fichiers audio ici ou choisis-les sur ton ordinateur.|Arrastra aqu\xED los archivos de audio o el\xEDgelos en tu equipo.|Arraste os arquivos de \xE1udio ou selecione no computador.|\u0627\u0633\u062D\u0628 \u0627\u0644\u0645\u0644\u0641\u0627\u062A \u0627\u0644\u0635\u0648\u062A\u064A\u0629 \u0625\u0644\u0649 \u0647\u0646\u0627 \u0623\u0648 \u0627\u062E\u062A\u0631\u0647\u0627 \u0645\u0646 \u0627\u0644\u0643\u0645\u0628\u064A\u0648\u062A\u0631.|\u97F3\u697D\u30D5\u30A1\u30A4\u30EB\u3092\u3053\u3053\u306B\u30C9\u30ED\u30C3\u30D7\u3059\u308B\u304B\u3001\u30D1\u30BD\u30B3\u30F3\u304B\u3089\u9078\u3093\u3067\u304F\u3060\u3055\u3044\u3002|\u5C06\u97F3\u9891\u6587\u4EF6\u62D6\u5230\u6B64\u5904\uFF0C\u6216\u5728\u7535\u8111\u4E0A\u9009\u62E9\u3002
+storage|\u041C\u0443\u0437\u044B\u043A\u0430 \u0445\u0440\u0430\u043D\u0438\u0442\u0441\u044F \u043D\u0430 \u044D\u0442\u043E\u043C \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0435.|Music is stored on this device.|Musik bleibt auf diesem Ger\xE4t.|La musique est stock\xE9e sur cet appareil.|La m\xFAsica se guarda en este dispositivo.|As m\xFAsicas ficam neste dispositivo.|\u062A\u064F\u062D\u0641\u0638 \u0627\u0644\u0645\u0648\u0633\u064A\u0642\u0649 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062C\u0647\u0627\u0632.|\u97F3\u697D\u306F\u3053\u306E\u7AEF\u672B\u306B\u4FDD\u5B58\u3055\u308C\u307E\u3059\u3002|\u97F3\u4E50\u4FDD\u5B58\u5728\u6B64\u8BBE\u5907\u4E0A\u3002
+playPause|\u041F\u0443\u0441\u043A \u0438 \u043F\u0430\u0443\u0437\u0430|Play / pause|Start / Pause|Lecture / pause|Reproducir / pausar|Reproduzir / pausar|\u062A\u0634\u063A\u064A\u0644 \u0648\u0625\u064A\u0642\u0627\u0641 \u0645\u0624\u0642\u062A|\u518D\u751F\u30FB\u4E00\u6642\u505C\u6B62|\u64AD\u653E\uFF0F\u6682\u505C
+tracks|\u0422\u0440\u0435\u043A\u0438|Tracks|Titel|Titres|Pistas|Faixas|\u0627\u0644\u0645\u0642\u0627\u0637\u0639|\u66F2\u9001\u308A|\u5207\u6B4C
+zoom|\u0423\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0439 \u0432 \u0437\u0430\u0435\u0437\u0434\u0435 \u0434\u043B\u044F \u043F\u0440\u0438\u0431\u043B\u0438\u0436\u0435\u043D\u0438\u044F|Hold to zoom in while driving|Beim Fahren zum Zoomen halten|Maintiens en course pour zoomer|Mant\xE9n para acercar la radio en carrera|Segure na corrida para ampliar|\u0627\u0636\u063A\u0637 \u0645\u0637\u0648\u0644\u064B\u0627 \u0623\u062B\u0646\u0627\u0621 \u0627\u0644\u0642\u064A\u0627\u062F\u0629 \u0644\u0644\u062A\u0642\u0631\u064A\u0628|\u8D70\u884C\u4E2D\u306B\u9577\u62BC\u3057\u3067\u62E1\u5927|\u884C\u9A76\u65F6\u6309\u4F4F\u53EF\u653E\u5927
+cabin|\u0417\u0432\u0443\u043A \u0432 \u0441\u0430\u043B\u043E\u043D\u0435|Cabin sound|Klang im Auto|Son \xE0 bord|Sonido interior|Som na cabine|\u0635\u0648\u062A \u0627\u0644\u0645\u0642\u0635\u0648\u0631\u0629|\u8ECA\u5185\u30B5\u30A6\u30F3\u30C9|\u8F66\u5185\u97F3\u6548
+compare|\u0411\u0435\u0437 \u043E\u0431\u0440\u0430\u0431\u043E\u0442\u043A\u0438|Original audio|Originalton|Son d\u2019origine|Son original|Som original|\u0627\u0644\u0635\u0648\u062A \u0627\u0644\u0623\u0635\u0644\u064A|\u539F\u97F3\u3092\u8074\u304F|\u542C\u539F\u58F0
+restore|\u0412\u0435\u0440\u043D\u0443\u0442\u044C \u043E\u0431\u0440\u0430\u0431\u043E\u0442\u043A\u0443|Restore effects|Effekte an|R\xE9activer les effets|Activar efectos|Ativar efeitos|\u0627\u0633\u062A\u0639\u0627\u062F\u0629 \u0627\u0644\u0645\u0624\u062B\u0631\u0627\u062A|\u52B9\u679C\u3092\u623B\u3059|\u6062\u590D\u97F3\u6548
+driver|\u041C\u0435\u0441\u0442\u043E \u0432\u043E\u0434\u0438\u0442\u0435\u043B\u044F|Driver\u2019s seat|Fahrersitz|Si\xE8ge conducteur|Asiento del conductor|Banco do motorista|\u0645\u0642\u0639\u062F \u0627\u0644\u0633\u0627\u0626\u0642|\u904B\u8EE2\u5E2D|\u9A7E\u9A76\u5EA7
+mine|\u041C\u043E\u0439 \u043F\u0440\u0435\u0441\u0435\u0442|My preset|Mein Profil|Mon pr\xE9r\xE9glage|Mi ajuste|Meu ajuste|\u0625\u0639\u062F\u0627\u062F\u064A|\u30DE\u30A4\u8A2D\u5B9A|\u6211\u7684\u9884\u8BBE
+eq|\u042D\u043A\u0432\u0430\u043B\u0430\u0439\u0437\u0435\u0440|Equalizer|Equalizer|\xC9galiseur|Ecualizador|Equalizador|\u0645\u0639\u0627\u062F\u0644 \u0627\u0644\u0635\u0648\u062A|\u30A4\u30B3\u30E9\u30A4\u30B6\u30FC|\u5747\u8861\u5668
+acoustics|\u0410\u043A\u0443\u0441\u0442\u0438\u043A\u0430 \u0441\u0430\u043B\u043E\u043D\u0430|Cabin acoustics|Innenraumakustik|Acoustique de l\u2019habitacle|Ac\xFAstica del habit\xE1culo|Ac\xFAstica da cabine|\u0635\u0648\u062A\u064A\u0627\u062A \u0627\u0644\u0645\u0642\u0635\u0648\u0631\u0629|\u8ECA\u5185\u306E\u97F3\u97FF|\u8F66\u5185\u58F0\u573A
+save|\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043A\u0430\u043A \u043C\u043E\u0439 \u043F\u0440\u0435\u0441\u0435\u0442|Save as my preset|Als mein Profil speichern|Enregistrer mon pr\xE9r\xE9glage|Guardar como mi ajuste|Salvar como meu ajuste|\u062D\u0641\u0638 \u0643\u0625\u0639\u062F\u0627\u062F \u0634\u062E\u0635\u064A|\u30DE\u30A4\u8A2D\u5B9A\u3068\u3057\u3066\u4FDD\u5B58|\u4FDD\u5B58\u4E3A\u6211\u7684\u9884\u8BBE
+body|\u0420\u0435\u0437\u043E\u043D\u0430\u043D\u0441|Resonance|Resonanz|R\xE9sonance|Resonancia|Resson\xE2ncia|\u0627\u0644\u0631\u0646\u064A\u0646|\u5171\u9CF4|\u5171\u632F
+space|\u041E\u0442\u0440\u0430\u0436\u0435\u043D\u0438\u044F|Reflections|Reflexionen|R\xE9flexions|Reflexiones|Reflexos|\u0627\u0644\u0627\u0646\u0639\u0643\u0627\u0633\u0627\u062A|\u53CD\u5C04\u97F3|\u53CD\u5C04\u58F0
+rear|\u041F\u0435\u0440\u0435\u0434 / \u0437\u0430\u0434|Front / rear|Vorn / hinten|Avant / arri\xE8re|Del. / tras.|Frente / tr\xE1s|\u0623\u0645\u0627\u0645 / \u062E\u0644\u0641|\u524D\u5F8C|\u524D\uFF0F\u540E
+pan|\u0411\u0430\u043B\u0430\u043D\u0441|Balance|Balance|Balance|Balance|Balan\xE7o|\u0627\u0644\u062A\u0648\u0627\u0632\u0646|\u5DE6\u53F3\u30D0\u30E9\u30F3\u30B9|\u5DE6\u53F3\u5E73\u8861
+left|\u041B\u0435\u0432\u043E|Left|Links|Gauche|Izq.|Esq.|\u064A\u0633\u0627\u0631|\u5DE6|\u5DE6
+right|\u041F\u0440\u0430\u0432\u043E|Right|Rechts|Droite|Der.|Dir.|\u064A\u0645\u064A\u0646|\u53F3|\u53F3
+center|\u0426\u0435\u043D\u0442\u0440|Center|Mitte|Centre|Centro|Centro|\u0648\u0633\u0637|\u4E2D\u592E|\u5C45\u4E2D
+sub|\u041C\u043E\u0449\u043D\u043E\u0441\u0442\u044C|Level|Pegel|Niveau|Nivel|N\xEDvel|\u0627\u0644\u0645\u0633\u062A\u0648\u0649|\u51FA\u529B|\u529F\u7387
+off|\u0412\u044B\u043A\u043B.|Off|Aus|Non|No|N\xE3o|\u0625\u064A\u0642\u0627\u0641|\u30AA\u30D5|\u5173
+rattle|\u0414\u0440\u0435\u0431\u0435\u0437\u0433|Rattle|Klappern|Vibrations|Vibraci\xF3n|Vibra\xE7\xE3o|\u0627\u0644\u0627\u0647\u062A\u0632\u0627\u0632|\u30D3\u30D3\u308A\u97F3|\u9707\u98A4\u58F0
+threshold|\u041F\u043E\u0440\u043E\u0433|Threshold|Schwelle|Seuil|Umbral|Limiar|\u0627\u0644\u0639\u062A\u0628\u0629|\u3057\u304D\u3044\u5024|\u9608\u503C
+original|\u041E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u044C\u043D\u044B\u0439 \u0437\u0432\u0443\u043A. \u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u044B.|Original sound. Your settings are unchanged.|Originalton. Deine Einstellungen bleiben erhalten.|Son d\u2019origine. Tes r\xE9glages sont conserv\xE9s.|Sonido original. Se conservan tus ajustes.|Som original. Seus ajustes foram mantidos.|\u0627\u0644\u0635\u0648\u062A \u0627\u0644\u0623\u0635\u0644\u064A. \u0625\u0639\u062F\u0627\u062F\u0627\u062A\u0643 \u0644\u0645 \u062A\u062A\u063A\u064A\u0631.|\u539F\u97F3\u3067\u518D\u751F\u4E2D\u3002\u8A2D\u5B9A\u306F\u5909\u308F\u308A\u307E\u305B\u3093\u3002|\u6B63\u5728\u64AD\u653E\u539F\u58F0\uFF0C\u8BBE\u7F6E\u4FDD\u6301\u4E0D\u53D8\u3002
+active|\u0422\u0432\u043E\u0439 \u043F\u0440\u0435\u0441\u0435\u0442 \u0432\u043A\u043B\u044E\u0447\u0451\u043D \u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D.|Your preset is active and saved.|Dein Profil ist aktiv und gespeichert.|Ton pr\xE9r\xE9glage est actif et enregistr\xE9.|Tu ajuste est\xE1 activo y guardado.|Seu ajuste est\xE1 ativo e salvo.|\u0625\u0639\u062F\u0627\u062F\u0643 \u0645\u0641\u0639\u0651\u0644 \u0648\u0645\u062D\u0641\u0648\u0638.|\u30DE\u30A4\u8A2D\u5B9A\u3092\u9069\u7528\u30FB\u4FDD\u5B58\u3057\u307E\u3057\u305F\u3002|\u5DF2\u542F\u7528\u5E76\u4FDD\u5B58\u4F60\u7684\u9884\u8BBE\u3002
+live|\u0418\u0437\u043C\u0435\u043D\u044F\u0439 \u0437\u0432\u0443\u043A \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u0432\u043E\u0441\u043F\u0440\u043E\u0438\u0437\u0432\u0435\u0434\u0435\u043D\u0438\u044F.|Adjust the sound as you listen.|Passe den Klang beim H\xF6ren an.|Ajuste le son pendant la lecture.|Ajusta el sonido mientras escuchas.|Ajuste o som enquanto ouve.|\u0639\u062F\u0651\u0644 \u0627\u0644\u0635\u0648\u062A \u0623\u062B\u0646\u0627\u0621 \u0627\u0644\u0627\u0633\u062A\u0645\u0627\u0639.|\u518D\u751F\u3057\u306A\u304C\u3089\u8ABF\u6574\u3067\u304D\u307E\u3059\u3002|\u53EF\u5728\u64AD\u653E\u65F6\u8C03\u6574\u97F3\u6548\u3002
+keep|\u0421\u043E\u0445\u0440\u0430\u043D\u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0434\u043B\u044F \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0438\u0445 \u0437\u0430\u043F\u0443\u0441\u043A\u043E\u0432.|Save these settings for next time.|Speichere die Einstellungen f\xFCr den n\xE4chsten Start.|Enregistre ces r\xE9glages pour la prochaine fois.|Guarda estos ajustes para la pr\xF3xima vez.|Salve os ajustes para a pr\xF3xima vez.|\u0627\u062D\u0641\u0638 \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0644\u0644\u0645\u0631\u0629 \u0627\u0644\u0642\u0627\u062F\u0645\u0629.|\u6B21\u56DE\u3082\u4F7F\u3046\u306B\u306F\u8A2D\u5B9A\u3092\u4FDD\u5B58\u3057\u3066\u304F\u3060\u3055\u3044\u3002|\u4FDD\u5B58\u8BBE\u7F6E\uFF0C\u4E0B\u6B21\u542F\u52A8\u65F6\u4F7F\u7528\u3002
+saved|\u041F\u0440\u0435\u0441\u0435\u0442 \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D. \u041E\u043D \u0432\u043A\u043B\u044E\u0447\u0438\u0442\u0441\u044F \u043F\u0440\u0438 \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0435\u043C \u0437\u0430\u043F\u0443\u0441\u043A\u0435.|Preset saved. It will load at startup.|Profil gespeichert. Es wird beim Start geladen.|Pr\xE9r\xE9glage enregistr\xE9 pour le prochain d\xE9marrage.|Ajuste guardado para el pr\xF3ximo inicio.|Ajuste salvo para a pr\xF3xima sess\xE3o.|\u062A\u0645 \u062D\u0641\u0638 \u0627\u0644\u0625\u0639\u062F\u0627\u062F \u0644\u0644\u062A\u0634\u063A\u064A\u0644 \u0627\u0644\u0642\u0627\u062F\u0645.|\u4FDD\u5B58\u3057\u307E\u3057\u305F\u3002\u6B21\u56DE\u3082\u3053\u306E\u8A2D\u5B9A\u3092\u4F7F\u3044\u307E\u3059\u3002|\u5DF2\u4FDD\u5B58\u9884\u8BBE\uFF0C\u4E0B\u6B21\u542F\u52A8\u65F6\u81EA\u52A8\u542F\u7528\u3002
+temporary|\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043F\u0440\u0435\u0441\u0435\u0442. \u041E\u043D \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442 \u0434\u043E \u0432\u044B\u0445\u043E\u0434\u0430.|Couldn\u2019t save. These settings last until you quit.|Speichern fehlgeschlagen. Das Profil gilt bis zum Beenden.|\xC9chec de l\u2019enregistrement. R\xE9glages valables pour cette session.|No se pudo guardar. El ajuste solo durar\xE1 esta sesi\xF3n.|N\xE3o foi poss\xEDvel salvar. O ajuste vale s\xF3 nesta sess\xE3o.|\u062A\u0639\u0630\u0631 \u0627\u0644\u062D\u0641\u0638. \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0645\u062A\u0627\u062D\u0629 \u062D\u062A\u0649 \u0627\u0644\u062E\u0631\u0648\u062C.|\u4FDD\u5B58\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002\u8A2D\u5B9A\u306F\u4ECA\u56DE\u306E\u307F\u6709\u52B9\u3067\u3059\u3002|\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BBE\u7F6E\u4EC5\u6B64\u6B21\u6709\u6548\u3002
+resume|\u041D\u0430\u0436\u043C\u0438 \xAB\u0412\u043E\u0441\u043F\u0440\u043E\u0438\u0437\u0432\u0435\u0441\u0442\u0438\xBB, \u0447\u0442\u043E\u0431\u044B \u0432\u0435\u0440\u043D\u0443\u0442\u044C \u0437\u0432\u0443\u043A.|Press play to resume audio.|Dr\xFCcke auf Wiedergabe, um fortzufahren.|Appuie sur lecture pour relancer le son.|Pulsa reproducir para volver a escuchar.|Toque em reproduzir para retomar o som.|\u0627\u0636\u063A\u0637 \u0639\u0644\u0649 \u0627\u0644\u062A\u0634\u063A\u064A\u0644 \u0644\u0627\u0633\u062A\u0626\u0646\u0627\u0641 \u0627\u0644\u0635\u0648\u062A.|\u518D\u751F\u30DC\u30BF\u30F3\u3067\u518D\u958B\u3067\u304D\u307E\u3059\u3002|\u70B9\u51FB\u64AD\u653E\u4EE5\u6062\u590D\u58F0\u97F3\u3002
+playlistError|\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F \u043F\u043B\u0435\u0439\u043B\u0438\u0441\u0442\u0430.|Couldn\u2019t save playlist changes.|Playlist konnte nicht gespeichert werden.|Impossible d\u2019enregistrer la playlist.|No se pudo guardar la lista.|N\xE3o foi poss\xEDvel salvar a playlist.|\u062A\u0639\u0630\u0631 \u062D\u0641\u0638 \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u062A\u0634\u063A\u064A\u0644.|\u30D7\u30EC\u30A4\u30EA\u30B9\u30C8\u3092\u4FDD\u5B58\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002|\u65E0\u6CD5\u4FDD\u5B58\u64AD\u653E\u5217\u8868\u3002
+badFile|\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043E\u0442\u043A\u0440\u044B\u0442\u044C \xAB{0}\xBB. \u0412\u044B\u0431\u0435\u0440\u0438 \u0434\u0440\u0443\u0433\u043E\u0439 \u0444\u0430\u0439\u043B.|Can\u2019t play \u201C{0}\u201D. Choose another file.|\u201E{0}\u201C l\xE4sst sich nicht abspielen. W\xE4hle eine andere Datei.|Lecture de \xAB {0} \xBB impossible. Choisis un autre fichier.|No se puede reproducir \xAB{0}\xBB. Elige otro archivo.|N\xE3o foi poss\xEDvel tocar \u201C{0}\u201D. Escolha outro arquivo.|\u062A\u0639\u0630\u0631 \u062A\u0634\u063A\u064A\u0644 \xAB{0}\xBB. \u0627\u062E\u062A\u0631 \u0645\u0644\u0641\u064B\u0627 \u0622\u062E\u0631.|\u300C{0}\u300D\u3092\u518D\u751F\u3067\u304D\u307E\u305B\u3093\u3002\u5225\u306E\u30D5\u30A1\u30A4\u30EB\u3092\u9078\u3093\u3067\u304F\u3060\u3055\u3044\u3002|\u65E0\u6CD5\u64AD\u653E\u201C{0}\u201D\uFF0C\u8BF7\u9009\u62E9\u5176\u4ED6\u6587\u4EF6\u3002
+fallback|\u0410\u043A\u0443\u0441\u0442\u0438\u043A\u0430 \u0441\u0430\u043B\u043E\u043D\u0430 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430. \u0418\u0433\u0440\u0430\u0435\u0442 \u043E\u0440\u0438\u0433\u0438\u043D\u0430\u043B.|Cabin effects unavailable. Playing original audio.|Innenraumeffekte nicht verf\xFCgbar. Originalton aktiv.|Effets indisponibles. Lecture du son d\u2019origine.|Efectos no disponibles. Se reproduce el sonido original.|Efeitos indispon\xEDveis. Reproduzindo som original.|\u0645\u0624\u062B\u0631\u0627\u062A \u0627\u0644\u0645\u0642\u0635\u0648\u0631\u0629 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629. \u064A\u064F\u0634\u063A\u0644 \u0627\u0644\u0635\u0648\u062A \u0627\u0644\u0623\u0635\u0644\u064A.|\u8ECA\u5185\u52B9\u679C\u304C\u4F7F\u3048\u306A\u3044\u305F\u3081\u3001\u539F\u97F3\u3067\u518D\u751F\u3057\u307E\u3059\u3002|\u8F66\u5185\u97F3\u6548\u4E0D\u53EF\u7528\uFF0C\u6B63\u5728\u64AD\u653E\u539F\u58F0\u3002
+session|\u041F\u043B\u0435\u0439\u043B\u0438\u0441\u0442 \u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D \u0442\u043E\u043B\u044C\u043A\u043E \u0434\u043E \u0432\u044B\u0445\u043E\u0434\u0430 \u0438\u0437 \u0438\u0433\u0440\u044B.|This playlist lasts until you quit.|Die Playlist bleibt nur bis zum Beenden erhalten.|Playlist disponible pour cette session seulement.|La lista solo estar\xE1 disponible en esta sesi\xF3n.|A playlist s\xF3 vale para esta sess\xE3o.|\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u062A\u0634\u063A\u064A\u0644 \u0645\u062A\u0627\u062D\u0629 \u062D\u062A\u0649 \u0627\u0644\u062E\u0631\u0648\u062C \u0641\u0642\u0637.|\u30D7\u30EC\u30A4\u30EA\u30B9\u30C8\u306F\u4ECA\u56DE\u306E\u307F\u6709\u52B9\u3067\u3059\u3002|\u64AD\u653E\u5217\u8868\u4EC5\u672C\u6B21\u6709\u6548\u3002
+choose|\u0412\u044B\u0431\u0435\u0440\u0438 \u0430\u0443\u0434\u0438\u043E\u0444\u0430\u0439\u043B, \u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440 MP3, WAV, FLAC \u0438\u043B\u0438 OGG.|Choose an audio file such as MP3, WAV, FLAC or OGG.|W\xE4hle eine Audiodatei wie MP3, WAV, FLAC oder OGG.|Choisis un fichier audio (MP3, WAV, FLAC ou OGG).|Elige un archivo de audio como MP3, WAV, FLAC u OGG.|Escolha um arquivo de \xE1udio como MP3, WAV, FLAC ou OGG.|\u0627\u062E\u062A\u0631 \u0645\u0644\u0641\u064B\u0627 \u0635\u0648\u062A\u064A\u064B\u0627 \u0645\u062B\u0644 MP3 \u0623\u0648 WAV \u0623\u0648 FLAC \u0623\u0648 OGG.|MP3\u3001WAV\u3001FLAC\u3001OGG \u306A\u3069\u306E\u97F3\u58F0\u30D5\u30A1\u30A4\u30EB\u3092\u9078\u3093\u3067\u304F\u3060\u3055\u3044\u3002|\u8BF7\u9009\u62E9 MP3\u3001WAV\u3001FLAC \u6216 OGG \u7B49\u97F3\u9891\u6587\u4EF6\u3002
+noSpace|\u041C\u0430\u043B\u043E \u043C\u0435\u0441\u0442\u0430. \u041D\u043E\u0432\u044B\u0435 \u0442\u0440\u0435\u043A\u0438 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B \u0434\u043E \u0432\u044B\u0445\u043E\u0434\u0430.|Low storage. New tracks are available until you quit.|Zu wenig Speicher. Neue Titel bleiben bis zum Beenden.|Stockage insuffisant. Nouveaux titres disponibles jusqu\u2019\xE0 la fermeture.|Falta espacio. Las pistas nuevas solo durar\xE1n esta sesi\xF3n.|Pouco espa\xE7o. Novas faixas s\xF3 duram at\xE9 sair.|\u0627\u0644\u0645\u0633\u0627\u062D\u0629 \u063A\u064A\u0631 \u0643\u0627\u0641\u064A\u0629. \u0627\u0644\u0645\u0642\u0627\u0637\u0639 \u0627\u0644\u062C\u062F\u064A\u062F\u0629 \u0645\u062A\u0627\u062D\u0629 \u062D\u062A\u0649 \u0627\u0644\u062E\u0631\u0648\u062C.|\u5BB9\u91CF\u4E0D\u8DB3\u306E\u305F\u3081\u3001\u65B0\u3057\u3044\u66F2\u306F\u4ECA\u56DE\u306E\u307F\u6709\u52B9\u3067\u3059\u3002|\u7A7A\u95F4\u4E0D\u8DB3\uFF0C\u65B0\u66F2\u76EE\u4EC5\u672C\u6B21\u6709\u6548\u3002
+scAdd|Добавить|Add|Hinzufügen|Ajouter|Añadir|Adicionar|إضافة|追加|添加
+scPlaceholder|Ссылка на трек или плейлист SoundCloud…|SoundCloud track or playlist URL…|SoundCloud-Track- oder Playlist-URL…|Lien d’un titre ou playlist SoundCloud…|URL de pista o playlist de SoundCloud…|URL de faixa ou playlist do SoundCloud…|رابط مقطع أو قائمة تشغيل SoundCloud…|SoundCloudの曲・プレイリストURL…|SoundCloud 曲目或歌单链接…
+scBadUrl|Вставь ссылку вида https://soundcloud.com/…|Paste a https://soundcloud.com/… link|Füge einen https://soundcloud.com/…-Link ein|Colle un lien https://soundcloud.com/…|Pega un enlace https://soundcloud.com/…|Cole um link https://soundcloud.com/…|الصق رابط https://soundcloud.com/…|https://soundcloud.com/… のリンクを貼り付けてください|请粘贴 https://soundcloud.com/… 链接
+scNote|SoundCloud играет через встроенный плеер (EQ/сабвуфер салона — только для локальных файлов).|SoundCloud plays via its embed widget (cabin EQ/subwoofer applies to local files only).|SoundCloud läuft über das Widget (Innenraum-EQ/Subwoofer nur für lokale Dateien).|SoundCloud passe par son lecteur intégré (EQ/caisson habitacle pour les fichiers locaux).|SoundCloud suena vía su widget (EQ/subwoofer del habitáculo solo para archivos locales).|SoundCloud toca pelo widget (EQ/subwoofer da cabine apenas para arquivos locais).|يعمل SoundCloud عبر المشغّل المدمج (مؤثرات المقصورة للملفات المحلية فقط).|SoundCloudは公式ウィジェットで再生（車内EQ・サブウーファーはローカル曲のみ）。|SoundCloud 通过官方播放器播放（车内音效仅适用于本地文件）。
+scOffline|Не удалось загрузить плеер SoundCloud. Проверь интернет.|Couldn’t load the SoundCloud player. Check your connection.|SoundCloud-Player konnte nicht geladen werden. Verbindung prüfen.|Impossible de charger SoundCloud. Vérifie ta connexion.|No se pudo cargar SoundCloud. Revisa tu conexión.|Não foi possível carregar o SoundCloud. Verifique a conexão.|تعذّر تحميل مشغّل SoundCloud. تحقّق من الاتصال.|SoundCloudプレーヤーを読み込めませんでした。接続を確認してください。|无法加载 SoundCloud 播放器，请检查网络连接。
+scSource|SoundCloud|SoundCloud|SoundCloud|SoundCloud|SoundCloud|SoundCloud|SoundCloud|SoundCloud|SoundCloud
+duplicate|\u042D\u0442\u0438 \u0442\u0440\u0435\u043A\u0438 \u0443\u0436\u0435 \u0432 \u043F\u043B\u0435\u0439\u043B\u0438\u0441\u0442\u0435.|These tracks are already in the playlist.|Diese Titel sind bereits in der Playlist.|Ces titres sont d\xE9j\xE0 dans la playlist.|Las pistas ya est\xE1n en la lista.|As faixas j\xE1 est\xE3o na playlist.|\u0627\u0644\u0645\u0642\u0627\u0637\u0639 \u0645\u0648\u062C\u0648\u062F\u0629 \u0628\u0627\u0644\u0641\u0639\u0644 \u0641\u064A \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u062A\u0634\u063A\u064A\u0644.|\u3053\u306E\u66F2\u306F\u8FFD\u52A0\u6E08\u307F\u3067\u3059\u3002|\u8FD9\u4E9B\u66F2\u76EE\u5DF2\u5728\u5217\u8868\u4E2D\u3002
+`;
+    for (const row of rows.trim().split("\n")) {
+      const [key, ...text] = row.split("|");
+      words[key] = Object.fromEntries(codes.map((code, i) => [code, text[i]]));
+    }
+    return (key, arg) => words[key][northLocale.langCode()].replace("{0}", () => arg);
+  })();
+  window.pioneer = (() => {
+    const host = document.createElement("div");
+    host.id = "pioneer-player";
+    const shadow = host.attachShadow({ mode: "open" });
+    shadow.innerHTML = `<style>:host{all:initial;color-scheme:dark;pointer-events:auto;font:14px "Segoe UI",sans-serif;color:#f5f2ee}
+*{box-sizing:border-box}button,input{font:inherit;color:inherit;cursor:pointer}button{background:#ffffff0d;border:1px solid #ffffff19;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 12px}
+button:disabled,input:disabled{opacity:.42;cursor:default}button:enabled:hover{background:#ffffff1a}button:active{transform:scale(.97)}
+[hidden]{display:none!important}kbd{font:12px Consolas,monospace;border:1px solid #ffffff38;border-radius:4px;padding:2px 5px}
+#open{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:1010;gap:10px;font-weight:600;letter-spacing:.03em;background:#111316df;color:#faf4ef}
+#open span{color:#fe7955;font-size:18px}#open:hover{background:#302322}
+dialog{background:linear-gradient(155deg,#262729,#111315 50%);box-shadow:0 24px 100px #000b;border:1px solid #ffffff29;color:inherit;max-height:92vh;width:min(510px,94vw);padding:0;border-radius:18px;scrollbar-width:thin}
+dialog::backdrop{background:#0304069c;backdrop-filter:blur(7px)}section{padding:18px 22px 20px}
+header,.top,#controls,label,#keys{display:flex;align-items:center;gap:10px}
+header strong{font:italic 900 23px Arial,sans-serif;letter-spacing:-1.3px;transform:scaleX(1.17);transform-origin:left;margin-right:15px}
+header small{font-size:10px;letter-spacing:.13em;color:#a6a6a7}#close{margin-left:auto;font-size:23px;background:none;border:0;color:#ddd}
+#glass{margin:14px 0;padding:16px 17px;border-radius:9px;background:linear-gradient(168deg,#15191d,#06090a 72%);box-shadow:inset 0 2px 5px #000,0 1px #ffffff24}
+.top{justify-content:space-between;color:#c0c7ca;font:12px Consolas,monospace;letter-spacing:.04em}
+#source{color:#ff805c;text-transform:uppercase}#song{font:600 21px "Segoe UI",sans-serif;margin:9px 0 14px;max-height:82px;overflow:auto;overflow-wrap:anywhere;user-select:text}
+input{accent-color:#fc6948}#seek{flex:1;min-width:0;height:5px}
+#controls{margin:0 0 14px;gap:6px}svg{width:20px;fill:currentColor}#controls button{padding:0;width:38px;height:38px;border-radius:50%}#toggle{width:48px!important;height:48px!important;background:#f96141;border-color:#fd896d;color:#190c08}#toggle:hover{background:#ff8268}
+label{margin-left:auto;color:#ccc;font-size:13px}#gain{width:100px}#gainText{min-width:36px;font-variant-numeric:tabular-nums}
+#add{width:100%;height:40px;font-weight:600}#scRow{display:flex;gap:6px;margin-top:7px}#scUrl{flex:1;min-width:0;height:36px;padding:0 10px;border-radius:8px;border:1px solid #ffffff1c;background:#0d1014;color:#f5f2ee;font:13px "Segoe UI",sans-serif;cursor:text}#scUrl:focus{outline:1px solid #fc6948;border-color:#fc6948}#scAdd{flex:none;height:36px;padding:0 12px;border-color:#ff7a3b55;color:#ffab85;font-size:13px;font-weight:600}#scWrap{margin:10px 0 6px;border-radius:8px;overflow:hidden;border:1px solid #ffffff14;background:#0a0d10}#scFrame{display:block;width:100%;height:84px;border:0}#notice,#mute{color:#ffad85;font-size:13px;margin:6px 0}#list{list-style:none;padding:0;margin:10px 0;max-height:22vh;overflow:auto;scrollbar-width:thin}
+li{display:flex;border-bottom:1px solid #ffffff0f}li button{border:0;background:none;text-align:left}li button:first-child{flex:1;justify-content:flex-start;overflow-wrap:anywhere;min-width:0;padding:9px 8px}li button:first-child:before{content:attr(data-index);font:12px Consolas;margin-right:12px;color:#999}li button:last-child{font-size:20px;color:#aaa}.active button:first-child{color:#ff8665}.active button:first-child:before{color:#ff8665}
+footer,#keys{font-size:12px;line-height:1.55;color:#aaa}#keys{margin-top:14px;gap:6px;flex-wrap:wrap;color:#ccc}#keys kbd:not(:first-child){margin-left:7px}#keys kbd+kbd{margin-left:0!important}
+@media(max-height:650px){section{padding:10px 16px}#list{max-height:15vh}#glass{padding:10px 16px;margin:6px 0}}
+header{gap:7px}header strong{margin-right:16px}#close{margin-left:2px}
+#sound{margin-left:auto;gap:7px;font-size:13px;font-weight:600;min-height:32px}
+#sound svg{width:17px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+#sound[aria-expanded=true],#sound:enabled:hover{color:#ff997d;background:#ff79461c;border-color:#ff8c633d}
+dialog.wide{width:min(948px,96vw)}
+.wide .layout{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:18px}
+.wide #glass{margin-top:0}.wide #list{max-height:min(28vh,245px)}
+.library{min-width:0}#meter{display:flex;align-items:center;gap:3px;height:12px;margin:9px 0 15px}
+#meter i{height:7px;flex:1;background:#272e32;border-radius:1px}
+#meter .lit{background:#ff8259;box-shadow:0 0 6px #ff5b241f}#meter .hold{background:#ffe5cb}
+#meter i.lit:nth-last-child(-n+4){background:#ff483e}
+#room{border-left:1px solid #ffffff20;padding-left:22px;min-width:0}
+#room h2{font-size:19px;letter-spacing:-.4px;margin:0;font-weight:600}
+#room .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#room button{font-size:13px;min-height:32px;gap:6px;padding:0 11px}
+#room #compare{color:#efefef;font-weight:500;min-width:127px}
+#room #compare[aria-pressed=true]{color:#ff9a76;border-color:#fc774780}
+#profile{display:flex;gap:7px;align-items:center;margin:14px 0 18px}
+#profile button{flex:1}#profile button[aria-pressed=true]{background:#e2e4e6;color:#111419;border-color:#e2e4e6;font-weight:600}
+#profile button:disabled{opacity:.52}#profile button[aria-pressed=false]:enabled:hover{background:#ffffff1a}
+#room .cap{color:#bbbfc3;font-size:11px;font-weight:600;letter-spacing:.11em;text-transform:uppercase}
+#bands{display:flex;justify-content:space-around;gap:3px;background:#090c0f99;border-radius:10px;border:1px solid #ffffff10;padding:10px 6px;margin:8px 0 18px;position:relative}
+#bands:before{content:'';position:absolute;inset:50% 20px auto;border-top:1px dashed #ffffff29}
+#room label{margin:0;color:#e3e5e7;font-size:13px}
+#room output{font-variant-numeric:tabular-nums;color:#ff9a78;font-size:13px;line-height:18px;text-align:right}
+#bands label{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;min-width:50px}
+#bands output{font-weight:600}
+#room input{margin:0;padding:0;accent-color:#fc7651}
+#bands input{writing-mode:vertical-lr;direction:rtl;height:clamp(74px,13vh,124px);width:22px;position:relative}
+#room .param{display:grid;grid-template-columns:104px 1fr 94px;gap:10px;align-items:center;margin:12px 0}
+#room .param input{width:100%;min-width:0}
+#room .param output{font-size:12px;color:#c5c6c8}
+#room #keep{margin-top:6px;background:#fa724f;color:#1a0d09;border:0;font-weight:650;width:100%;height:39px;font-size:14px}
+#room #keep:enabled:hover{background:#ff8869}
+#room #feedback{font-size:12px;line-height:1.4;margin-top:8px;color:#b9babc;min-height:17px}
+#room #feedback.ok{color:#ff9a78}
+@media(max-height:700px){.wide .layout{margin-top:8px}#room .param{margin:7px 0}#profile{margin:8px 0}#bands{padding:6px;margin:5px 0 10px}#bands input{height:66px}#room #keep{height:34px}}
+@media(max-width:900px){.wide .layout{gap:14px}#room{padding-left:14px}.wide section{padding:12px}#room .param{grid-template-columns:96px 1fr 83px;gap:7px}#gain{width:80px}}
+@media(max-width:760px){.wide .layout{display:flex;flex-direction:column}#room{border:0;padding:0}.wide .library>:is(#list,footer,#keys,#add){display:none}header small{display:none}#gain{width:60px}}
+
+#trunk{padding:13px 15px 3px;margin:17px 0;background:#0e1012c9;border:1px solid #ffffff13;border-radius:10px}
+#trunk h3{margin:0 0 11px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:.01em}
+#trunk svg{fill:none;width:18px;height:18px;stroke:#ff8259;stroke-width:1.65}
+#vibration{width:53px;height:7px;display:block;margin-left:auto;background:#292d31;mask:repeating-linear-gradient(90deg,black 0 5px,transparent 5px 7px)}
+#vibration i{display:block;height:100%;background:#ff895f;transform-origin:left;transform:scaleX(0)}
+#trunk .param{display:grid;grid-template-columns:104px 1fr 54px;margin:10px 0;color:#e3e5e7;font-size:13px}
+#trunk input{width:100%;min-width:0;margin:0;padding:0;accent-color:#fc7651}
+#trunk output{text-align:right;font-size:12px;color:#c5c6c8;font-variant-numeric:tabular-nums}
+#trunk .param:has(input:disabled){opacity:.58}
+#trunk .param input:disabled{opacity:.82}
+.wide #list{max-height:clamp(85px,calc(13vh - 26px),116px)}
+@media(max-height:740px){#trunk{padding:9px 10px 2px;margin:8px 0}#trunk h3{margin:0 0 6px}#trunk .param{margin:5px 0}.wide footer,.wide #keys{display:none}.wide #list{max-height:72px;margin:6px 0}.wide #meter{margin:7px 0 10px}}
+@media(max-width:900px){#trunk .param{grid-template-columns:96px 1fr 45px}}
+</style><button id="open" hidden><span>\u266B</span> Pioneer <kbd>O</kbd></button>
+<dialog aria-label="\u041C\u0430\u0433\u043D\u0438\u0442\u043E\u043B\u0430 Pioneer"><section>
+<header><strong>Pioneer</strong><small>MVH-150UB</small><button id="sound" aria-expanded="false" aria-controls="room"><svg viewBox="0 0 24 24"><path d="M5 3v8m0 5v5M2 14h6m4-11v3m0 5v10M9 8h6m4-5v10m0 5v3m-3-5h6"/></svg>\u0417\u0432\u0443\u043A</button><button title="\u0417\u0430\u043A\u0440\u044B\u0442\u044C \xB7 Esc" id="close" aria-label="\u0417\u0430\u043A\u0440\u044B\u0442\u044C">\xD7</button></header><div class="layout"><div class="library">
+<div id="glass"><div class="top"><span id="source"></span><span id="position"></span></div>
+<div id="song"></div><div id="meter" aria-hidden="true"></div><div id="scWrap" hidden><iframe id="scFrame" title="SoundCloud player" allow="autoplay; encrypted-media" scrolling="no" frameborder="no"></iframe></div><div class="top"><input id="seek" aria-label="\u041F\u0435\u0440\u0435\u043C\u043E\u0442\u043A\u0430" type="range" min="0" max="1000" value="0"><output id="clock"></output></div></div>
+<div id="controls">
+<button id="back" title="\u041F\u0440\u0435\u0434\u044B\u0434\u0443\u0449\u0438\u0439 \xB7 [" aria-label="\u041F\u0440\u0435\u0434\u044B\u0434\u0443\u0449\u0438\u0439"><svg viewBox="0 0 24 24"><path d="M5 5h2v14H5zM20 5L8 12l12 7z"/></svg></button>
+<button id="toggle"></button>
+<button id="next" title="\u0421\u043B\u0435\u0434\u0443\u044E\u0449\u0438\u0439 \xB7 ]" aria-label="\u0421\u043B\u0435\u0434\u0443\u044E\u0449\u0438\u0439"><svg viewBox="0 0 24 24"><path d="M17 5h2v14h-2zM4 5l12 7-12 7z"/></svg></button>
+<label>\u0413\u0440\u043E\u043C\u043A\u043E\u0441\u0442\u044C <input id="gain" type="range" min="0" max="100" step="1"><output id="gainText"></output></label></div>
+<div id="trunk" hidden>
+<h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="1.5" width="18" height="21" rx="3"/><circle cx="12" cy="13" r="6.3"/><circle cx="12" cy="13" r="2.4"/><path d="M7 4.5h2m6 0h2"/></svg>\u0421\u0430\u0431\u0432\u0443\u0444\u0435\u0440 \u0432 \u0431\u0430\u0433\u0430\u0436\u043D\u0438\u043A\u0435<span id="vibration" title="\u0414\u0440\u0435\u0431\u0435\u0437\u0433 \u043E\u0431\u0448\u0438\u0432\u043A\u0438" aria-hidden="true"><i></i></span></h3>
+</div><div id="mute" hidden>\u0417\u0432\u0443\u043A \u0438\u0433\u0440\u044B \u0432\u044B\u043A\u043B\u044E\u0447\u0435\u043D. \u041D\u0430\u0436\u043C\u0438 M \u043F\u043E\u0441\u043B\u0435 \u0437\u0430\u043A\u0440\u044B\u0442\u0438\u044F \u043F\u043B\u0435\u0435\u0440\u0430.</div>
+<input id="files" type="file" accept="audio/*,.mp3,.flac,.wav,.ogg,.m4a,.opus" multiple hidden>
+<button id="add">\uFF0B \u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u043C\u0443\u0437\u044B\u043A\u0443</button>
+<div id="scRow"><input id="scUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://soundcloud.com/…"><button id="scAdd" type="button">SoundCloud</button></div>
+<div id="notice" role="status"></div>
+<ol id="list"></ol><footer>\u041F\u0435\u0440\u0435\u0442\u0430\u0449\u0438 \u0444\u0430\u0439\u043B\u044B \u0432 \u0438\u0433\u0440\u0443 \u0438\u043B\u0438 \u0432\u044B\u0431\u0435\u0440\u0438 \u0438\u0445 \u043D\u0430 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435. \u041A\u043E\u043F\u0438\u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u044E\u0442\u0441\u044F \u0432 \u043F\u0440\u043E\u0444\u0438\u043B\u0435 \u043C\u043E\u0434\u0430.</footer>
+<div id="keys"><kbd>K</kbd> \u041F\u0430\u0443\u0437\u0430 <kbd>[</kbd><kbd>]</kbd> \u0422\u0440\u0435\u043A\u0438 <kbd>I</kbd> \u0423\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0439 \u0434\u043B\u044F \u043A\u0440\u0443\u043F\u043D\u043E\u0433\u043E \u043F\u043B\u0430\u043D\u0430</div>
+</div><aside id="room" hidden>
+<div class="row"><h2>\u0417\u0432\u0443\u043A \u0432 \u0441\u0430\u043B\u043E\u043D\u0435</h2><button id="compare" aria-pressed="false" title="\u0421\u0440\u0430\u0432\u043D\u0438\u0442\u044C \u0441 \u0438\u0441\u0445\u043E\u0434\u043D\u043E\u0439 \u0437\u0430\u043F\u0438\u0441\u044C\u044E">\u0411\u0435\u0437 \u043E\u0431\u0440\u0430\u0431\u043E\u0442\u043A\u0438</button></div>
+<div id="profile"><button id="defaultCab">\u041C\u0435\u0441\u0442\u043E \u0432\u043E\u0434\u0438\u0442\u0435\u043B\u044F</button><button id="customCab">\u041C\u043E\u0439 \u043F\u0440\u0435\u0441\u0435\u0442</button></div>
+<div class="row cap"><span>\u042D\u043A\u0432\u0430\u043B\u0430\u0439\u0437\u0435\u0440</span><span>\u0434\u0411</span></div>
+<div id="bands"></div>
+<div class="cap">\u0410\u043A\u0443\u0441\u0442\u0438\u043A\u0430 \u0441\u0430\u043B\u043E\u043D\u0430</div>
+<div id="parameters"></div>
+<button id="keep">\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043A\u0430\u043A \u043C\u043E\u0439 \u043F\u0440\u0435\u0441\u0435\u0442</button>
+<div id="feedback" aria-live="polite"></div>
+</aside></div></section></dialog>`;
+    const $ = (s) => shadow.querySelector(s), audio = new window.Audio(), dialog = $("dialog");
+    const layout = document.createElement("style");
+    layout.textContent = `
+    :host{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    #open:active{transform:translateX(-50%) scale(.97)}
+    @media(max-height:700px) {
+      :host([data-panel]) #open {left:auto;right:16px;transform:none}
+    }
+    @media(max-width:840px) and (max-height:700px) {
+      :host([data-panel]) #open {right:8px;font-size:0;gap:0;padding:0 10px}
+      :host([data-panel]) #open kbd{display:none}
+    }
+    #controls,.top,#meter,#list,#bands,#gainText,#clock,#position,#vibration,kbd{direction:ltr}
+    #song,li button:first-child{unicode-bidi:plaintext}
+    #toggle,#back,#next,#close{flex:none}
+    #source{unicode-bidi:plaintext;text-transform:none}
+    #close:focus-visible,#add:focus-visible{outline:2px solid #ff966d;outline-offset:1px}
+    header{direction:ltr}
+    #controls label{min-width:0}
+    #gain{min-width:48px}
+    #trunk h3{direction:ltr;overflow-wrap:anywhere}
+    #room .param>span,#trunk .param>span{overflow-wrap:anywhere}
+    dialog{overflow:auto;overscroll-behavior:contain}
+    #room:dir(rtl) .param input,#trunk:dir(rtl) input{direction:ltr}
+    dialog[dir=rtl] #room{border-left:0;border-right:1px solid #ffffff20;padding-left:0;padding-right:16px}
+    dialog[dir=rtl] #room .cap{letter-spacing:normal}
+    #keys{direction:ltr}
+    #keys span{display:inline-flex;align-items:center;gap:6px;max-width:100%}
+    #list{text-align:start}
+    :host([data-touch]) #open,:host([data-touch]) #open:active{top:var(--edgeT,12px);left:var(--edgeL,12px);bottom:auto;right:auto;transform:none;height:44px;min-width:44px;gap:6px;padding:0 12px;background:#0a0c11af;border-color:#ffffff69}
+    :host([data-touch]) #open kbd,:host([data-touch]) #keys{display:none}
+    :host([data-touch]) dialog{
+      --margin-x:max(var(--edgeL,12px),var(--edgeR,12px));
+      --margin-y:max(var(--edgeT,12px),var(--edgeB,12px));
+      max-width:calc(100vw - 2 * var(--margin-x));max-height:calc(100dvh - 2 * var(--margin-y));
+      touch-action:pan-y;-webkit-overflow-scrolling:touch;
+    }
+    :host([data-touch]) section{padding:0 14px 14px}
+    :host([data-touch]) header{position:sticky;top:0;z-index:3;background:#212224;padding:6px 12px;margin:0 -14px;min-height:54px}
+    :host([data-touch]) button,:host([data-touch]) #sound,:host([data-touch]) #room button{min-height:42px;touch-action:pan-y}
+    :host([data-touch]) #controls button{width:42px}
+    :host([data-touch]) #seek,:host([data-touch]) #gain{height:28px}
+    :host([data-touch]) input[type=range]{touch-action:none}
+    :host([data-touch]) #room .param input,:host([data-touch]) #trunk .param input{height:26px}
+    :host([data-touch]) #room .param,:host([data-touch]) #trunk .param{margin:4px 0}
+    :host([data-touch]) #bands input{width:32px;height:92px}
+    :host([data-touch]) #list{max-height:clamp(100px,28dvh,238px)}
+    @media(max-width:760px){
+      dialog[dir=rtl] #room{padding:0;border:0}
+      .wide .library #add{display:inline-flex}
+      #room .row h2{font-size:16px}
+      #room #compare{min-width:0;max-width:48%}
+      #room .param{grid-template-columns:29% 1fr 25%}
+      #trunk .param{grid-template-columns:30% 1fr 18%}
+      #bands label{min-width:0;font-size:11px}
+      #bands{padding-inline:3px}
+      #song{font-size:18px}
+      #gain{width:82px}
+    }
+    @media(max-width:490px) {
+      #controls{flex-wrap:wrap;justify-content:center;gap:8px}
+      #controls label{margin:0;flex:0 0 100%}
+      #controls #gain{flex:1}
+      #glass{padding:10px 12px;margin:8px 0}
+      #sound{padding-inline:8px}
+      #close{padding:0;width:40px}
+      #vibration{width:34px;flex-shrink:0}
+      .top{font-size:11px;gap:4px;letter-spacing:0}
+    }
+    @media(max-width:375px) {
+      :host([data-touch]) #open {font-size:0;gap:0}
+      #sound svg{display:none}
+      #bands label{font-size:10px}
+    }
+  `;
+    shadow.append(layout);
+    const t = pioneerCopy;
+    const touch = document.documentElement.classList.contains("handheld");
+    host.toggleAttribute("data-touch", touch);
+    let currentLanguage = "", pauseButton;
+    const unitDB = () => northLocale.langCode() === "ru" ? "\u0434\u0411" : "dB";
+    function labels() {
+      const code = northLocale.langCode(), ru = code === "ru";
+      const key = (en, cyr) => ru ? en + " / " + cyr : en;
+      const hint = (id, shortcut) => t(id) + (touch ? "" : " \xB7 " + shortcut);
+      const set = (selector, text) => {
+        const node = Array.from($(selector).childNodes).find((n) => n.nodeType === 3 && n.data.trim());
+        if (node) node.data = text;
+      };
+      currentLanguage = code;
+      dialog.dir = code === "ar" ? "rtl" : "ltr";
+      dialog.setAttribute("aria-label", t("radio"));
+      $("#open").title = hint("open", key("O", "\u0429"));
+      $("#open").setAttribute("aria-label", $("#open").title);
+      if (pauseButton) pauseButton.setAttribute("aria-label", t("radio"));
+      for (const [id, title2, shortcut] of [["close", "close", "Esc"], ["back", "prev", key("[", "\u0425")], ["next", "next", key("]", "\u042A")]]) {
+        const el = $("#" + id);
+        el.title = hint(title2, shortcut);
+        el.setAttribute("aria-label", t(title2));
+      }
+      $("#seek").setAttribute("aria-label", t("seek"));
+      $("#vibration").title = t("rattle");
+      $("#compare").title = t("compare");
+      set("#sound", t("sound"));
+      set("#controls label", t("volume"));
+      set("#trunk h3", t("trunk"));
+      $("#mute").textContent = t("mute");
+      $("#add").textContent = "\uFF0B " + t("add");
+      $("#scUrl").placeholder = t("scPlaceholder");
+      $("#scUrl").setAttribute("aria-label", t("scPlaceholder"));
+      $("#scAdd").textContent = "SoundCloud";
+      $("#scAdd").title = t("scAdd");
+      $("footer").textContent = (touch ? "" : t("drop") + " ") + t("storage");
+      const keys = $("#keys");
+      keys.replaceChildren();
+      for (const [id, ...caps] of [["playPause", key("K", "\u041B")], ["tracks", key("[", "\u0425"), key("]", "\u042A")], ["zoom", key("I", "\u0428")]]) {
+        const group = document.createElement("span");
+        for (const cap of caps) {
+          const kbd = document.createElement("kbd");
+          kbd.textContent = cap;
+          group.append(kbd);
+        }
+        group.append(t(id));
+        keys.append(group);
+      }
+      $("#room h2").textContent = t("cabin");
+      $("#defaultCab").textContent = t("driver");
+      $("#customCab").textContent = t("mine");
+      $("#room .row.cap span:first-child").textContent = t("eq");
+      $("#room .row.cap span:last-child").textContent = unitDB();
+      $("#room .cap:not(.row)").textContent = t("acoustics");
+      $("#keep").textContent = t("save");
+      for (const { id, range, name, help } of slots) {
+        const hz = bands.find((x) => x[0] === id)?.[1];
+        name.textContent = hz ? hz < 1e3 ? hz + (ru ? " \u0413\u0446" : " Hz") : northLocale.localNumber(hz / 1e3) + (ru ? " \u043A\u0413\u0446" : " kHz") : t(id);
+        range.parentElement.title = ru ? help : name.textContent;
+        range.setAttribute("aria-label", range.parentElement.title);
+      }
+      warn2("");
+      applyTuning();
+      rows();
+    }
+    function bindButtons() {
+      if (touch) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.id = "pioneerPause";
+        button.setAttribute("aria-haspopup", "dialog");
+        button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l12-2v12m-12 2a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0m12-2a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0"/></svg><span>Pioneer</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+        button.onclick = show;
+        pauseButton = button;
+        document.getElementById("openAudio")?.after(button);
+      }
+      labels();
+    }
+    let list = [], idx = -1, url = "", dirty = () => {
+    }, mode = () => "", busy = () => true, pauseGame = () => {
+    }, focus = false;
+    let muted = false, master = 0.8, ctx, lcd, oldFrame = "", seq = 0, broken = false, toggleMaster = () => {
+    }, fullscreen = () => {
+    };
+    const read = (k, d) => {
+      try {
+        return localStorage.getItem("mvh." + k) ?? d;
+      } catch {
+        return d;
+      }
+    };
+    const save = (k, v) => {
+      try {
+        localStorage.setItem("mvh." + k, v);
+      } catch {
+      }
+    };
+    const items = () => list[idx];
+    const isSC = (item = items()) => item?.kind === "soundcloud";
+    let scWidget = null, scApiPromise = null, scReady = false, scPlaying = false, scPosMs = 0, scDurMs = 0, scLoadedUrl = "", scPendingPlay = false;
+    const playing = () => isSC() ? scPlaying : (!audio.paused && !audio.ended);
+    const pad = (x) => String(x).padStart(2, "0"), duration = (t2) => Number.isFinite(t2) ? Math.floor(t2 / 60) + ":" + pad(Math.floor(t2 % 60)) : "0:00";
+    const warn2 = (t2) => {
+      $("#notice").textContent = t2;
+    };
+    const factory = { bass: 2, low: 0.5, mid: 0.5, voice: 1, air: -1, body: 45, space: 32, rear: 24, pan: 0, sub: 35, rattle: 24, threshold: 50 };
+    const bands = [["bass", 80, "lowshelf"], ["low", 250, "peaking"], ["mid", 1e3, "peaking"], ["voice", 3150, "peaking"], ["air", 1e4, "highshelf"]];
+    function createCabin(ac, source) {
+      const sampleRate = ac.sampleRate;
+      const gain = (v = 1) => {
+        const a = ac.createGain();
+        a.gain.value = v;
+        return a;
+      };
+      const filter = (type, hz, q = 0.85) => {
+        const a = ac.createBiquadFilter();
+        a.type = type;
+        a.frequency.value = Math.min(hz, sampleRate * 0.46);
+        a.Q.value = q;
+        return a;
+      };
+      const delay = (ms) => {
+        const a = ac.createDelay(0.05);
+        a.delayTime.value = ms / 1e3;
+        return a;
+      };
+      const wire = (...nodes) => {
+        for (let i = 1; i < nodes.length; i++) nodes[i - 1].connect(nodes[i]);
+        return nodes.at(-1);
+      };
+      const set = (param, v, instant = false) => {
+        if (instant) param.value = v;
+        else param.setTargetAtTime(v, ac.currentTime, 0.018);
+      };
+      const stereo = gain();
+      stereo.channelCount = 2;
+      stereo.channelCountMode = "explicit";
+      const eq = bands.map(([, hz, type]) => filter(type, hz, 1.05));
+      const box = filter("peaking", 116, 1.14);
+      const equalized = wire(stereo, ...eq);
+      const cabin = wire(equalized, filter("highpass", 42, -1), box, filter("lowpass", 15300, -1));
+      const sides = ac.createChannelSplitter(2), pair = ac.createChannelMerger(2);
+      cabin.connect(sides);
+      const front = [], rear = [];
+      for (let i = 0; i < 2; i++) {
+        const channel = gain();
+        sides.connect(channel, i);
+        const near = wire(channel, delay((i ? 1.32 : 0.87 + 0.24) / 0.343), gain());
+        const back = wire(channel, filter("lowpass", 5500, -2), delay((i ? 1.76 : 1.43) / 0.343), gain());
+        front.push(near);
+        rear.push(back);
+        for (const path of [near, back]) {
+          path.connect(pair, 0, i);
+          wire(path, filter("lowpass", 2450, -2), delay(0.41), gain(0.13)).connect(pair, 0, 1 - i);
+        }
+      }
+      const impulse = ac.createBuffer(2, Math.ceil(sampleRate * 0.105), sampleRate);
+      for (let i = 0; i < 2; i++) {
+        const b = impulse.getChannelData(i);
+        const taps = i ? [[2.6, 0.47], [4.8, -0.35], [7.1, 0.29], [11.3, 0.19], [16, -0.12]] : [[1.8, 0.46], [4.1, -0.38], [6.5, 0.27], [9.2, 0.22], [14.5, -0.13]];
+        for (const [ms, v] of taps) b[Math.round(sampleRate * ms / 1e3)] = v;
+        let seed = 2147 + i;
+        for (let j = Math.ceil(sampleRate * 9e-3); j < b.length; j++) {
+          seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
+          b[j] += (seed / 2147483648 - 1) * 0.025 * Math.sqrt(48e3 / sampleRate) * Math.exp(-(j / sampleRate - 9e-3) * 62);
+        }
+      }
+      const ir = ac.createConvolver();
+      ir.normalize = false;
+      ir.buffer = impulse;
+      const reflection = wire(pair, filter("highpass", 155, -2), filter("lowpass", 5400, -3), ir, gain(0));
+      const spatial = gain(), dry = gain(0), bus = gain(), split = ac.createChannelSplitter(2), join = ac.createChannelMerger(2);
+      wire(pair, spatial, bus);
+      reflection.connect(spatial);
+      const mono = gain();
+      mono.channelCount = 1;
+      mono.channelCountMode = "explicit";
+      const woofer = wire(
+        equalized,
+        mono,
+        filter("highpass", 24, -3),
+        filter("lowpass", 84, -3),
+        filter("lowpass", 84, -3),
+        delay(1.86 / 0.343),
+        gain(0)
+      );
+      woofer.connect(spatial);
+      const contact = ac.createWaveShaper();
+      contact.oversample = "2x";
+      contact.curve = Float32Array.from({ length: 4097 }, (_, i) => {
+        const x = i / 2048 - 1, d = Math.abs(x) - (x > 0 ? 0.19 : 0.24);
+        if (d <= 0) return 0;
+        const hit = 1 - Math.exp(-d * 36);
+        return Math.sign(x) * hit * hit * (0.36 + 0.64 * Math.exp(-d * 11));
+      });
+      const sensitivity = gain(0), pressure = gain(0), trim = gain(0);
+      const vibrations = wire(woofer, pressure, sensitivity, contact, filter("highpass", 204, -4), trim);
+      const shelf = ac.createChannelMerger(2);
+      for (let i = 0; i < 2; i++) {
+        const side = wire(vibrations, delay(i ? 2.45 : 1.55));
+        wire(side, filter("bandpass", i ? 324 : 261, 4.7), gain(0.8)).connect(shelf, 0, i);
+        wire(side, filter("bandpass", i ? 673 : 557, 7.3), gain(0.59)).connect(shelf, 0, i);
+        wire(side, filter("bandpass", i ? 1250 : 1090, 9), gain(0.34)).connect(shelf, 0, i);
+      }
+      const shake = ac.createAnalyser();
+      shake.fftSize = 1024;
+      vibrations.connect(shake);
+      shelf.connect(spatial);
+      const impactData = new Float32Array(shake.fftSize);
+      let impact = 0;
+      function impactLevel() {
+        shake.getFloatTimeDomainData(impactData);
+        let max = 0;
+        for (let i = 0; i < impactData.length; i++) max = Math.max(max, Math.abs(impactData[i]));
+        impact = Math.max(impact * 0.65, Math.min(1, max * 10));
+        return impact;
+      }
+      wire(stereo, dry, bus);
+      bus.connect(split);
+      const balance = [gain(), gain()];
+      balance.forEach((g, i) => {
+        split.connect(g, i);
+        g.connect(join, 0, i);
+      });
+      const ceiling = ac.createWaveShaper();
+      ceiling.curve = Float32Array.from({ length: 8193 }, (_, i) => {
+        const x = i / 2048 - 2, a = Math.abs(x);
+        return a < 0.78 ? x : Math.sign(x) * (0.78 + 0.2 * Math.tanh((a - 0.78) / 0.2));
+      });
+      const output = gain(0), channels = ac.createChannelSplitter(2), dest = ac.createChannelMerger(2);
+      wire(join, output, ceiling, channels);
+      const probes = [ac.createAnalyser(), ac.createAnalyser()];
+      for (let i = 0; i < 2; i++) {
+        const a = probes[i];
+        a.fftSize = 2048;
+        channels.connect(a, i);
+        a.connect(dest, 0, i);
+      }
+      dest.connect(ac.destination);
+      source.connect(stereo);
+      const samples = new Float32Array(2048);
+      let envelope = 0, stamp = 0, peakHold = 0, holdUntil = 0;
+      function level(now, active) {
+        if (!active || ac.state !== "running") {
+          envelope = peakHold = holdUntil = 0;
+          stamp = now;
+          return [0, 0];
+        }
+        let energy = 0, peak = 0;
+        for (const a of probes) {
+          a.getFloatTimeDomainData(samples);
+          for (let i = 0; i < samples.length; i++) {
+            const x = samples[i];
+            energy += x * x;
+            peak = Math.max(peak, Math.abs(x));
+          }
+        }
+        const rms = Math.sqrt(energy / (2 * samples.length)), amp = 0.68 * rms + 0.32 * peak;
+        const dt = Math.max(1e-3, Math.min(0.1, (now - stamp) / 1e3));
+        stamp = now;
+        const goal = amp < 5e-4 ? 0 : Math.min(1, Math.pow(amp / 0.37, 0.54));
+        envelope += (goal - envelope) * (1 - Math.exp(-dt / (goal > envelope ? 0.017 : 0.098)));
+        if (envelope > peakHold) {
+          peakHold = envelope;
+          holdUntil = now + 120;
+        } else if (now > holdUntil) peakHold = Math.max(envelope, peakHold - dt * 1.35);
+        return [Math.round(envelope * 28), Math.round(peakHold * 28)];
+      }
+      return {
+        ac,
+        level,
+        impactLevel,
+        volume(value, instant = false) {
+          set(output.gain, value * 0.5, instant);
+          set(pressure.gain, value, instant);
+        },
+        tune(p, bypass, instant = false) {
+          eq.forEach((node, i) => set(node.gain, p[bands[i][0]], instant));
+          set(box.gain, p.body * 0.055, instant);
+          set(woofer.gain, -1.69 * p.sub / 100, instant);
+          set(sensitivity.gain, 2.52 * Math.pow(6, (50 - p.threshold) / 100), instant);
+          set(trim.gain, p.rattle * 0.0175, instant);
+          const fade = p.rear * 0.01;
+          for (let i = 0; i < 2; i++) {
+            set(front[i].gain, (i ? 0.91 : 0.98) * Math.cos(fade * Math.PI / 2), instant);
+            set(rear[i].gain, (i ? 0.87 : 0.94) * Math.sin(fade * Math.PI / 2) * (0.54 + 0.46 * fade), instant);
+            const cut = Math.max(0, (i ? -p.pan : p.pan) / 100);
+            set(balance[i].gain, bypass ? 1 : Math.cos(cut * Math.PI / 2), instant);
+          }
+          set(reflection.gain, p.space * 85e-4, instant);
+          set(spatial.gain, bypass ? 0 : 0.977, instant);
+          set(dry.gain, bypass ? 1 : 0, instant);
+        }
+      };
+    }
+    let engine = null, settings = { ...factory }, unprocessed = false, volume = 0.36;
+    function enableAudio() {
+      if (!engine) {
+        const ac = new window.AudioContext({ latencyHint: "interactive" });
+        const input = ac.createGain();
+        try {
+          const graph = createCabin(ac, input);
+          graph.tune(settings, unprocessed, true);
+          graph.volume(muted ? 0 : volume, true);
+          ac.createMediaElementSource(audio).connect(input);
+          engine = graph;
+          audio.volume = 1;
+          audio.muted = false;
+        } catch (err) {
+          ac.close();
+          throw err;
+        }
+      }
+      if (engine.ac.state === "suspended") engine.ac.resume().catch(() => warn2(t("resume")));
+    }
+    const bar = { value: 0 }, crest = { value: 0 };
+    let timer = 0;
+    function refreshLevel() {
+      timer = 0;
+      const [n, h] = engine ? engine.level(performance.now(), playing() && !muted && volume > 0) : [0, 0];
+      if (dialog.open && !$("#trunk").hidden) {
+        const shake = engine && playing() && !muted && !unprocessed && volume > 0 && settings.sub && settings.rattle ? engine.impactLevel() : 0;
+        $("#vibration i").style.transform = "scaleX(" + shake.toFixed(2) + ")";
+      }
+      if (n !== bar.value || h !== crest.value) {
+        bar.value = n;
+        crest.value = h;
+        if (mode() === "run") dirty();
+        if (dialog.open) showLevel(n, h);
+      }
+      if (playing() && !document.hidden) timer = setTimeout(refreshLevel, 33);
+    }
+    function wakeLevel() {
+      clearTimeout(timer);
+      refreshLevel();
+    }
+    audio.addEventListener("playing", wakeLevel);
+    audio.addEventListener("pause", wakeLevel);
+    document.addEventListener("visibilitychange", wakeLevel);
+    function linkLevel(material) {
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.uVUMain = bar;
+        shader.uniforms.uVUHold = crest;
+        const marker = "#include <emissivemap_fragment>";
+        shader.fragmentShader = "uniform float uVUMain;\nuniform float uVUHold;\n" + shader.fragmentShader.replace(marker, marker + "\nvec2 mvh=vec2(vEmissiveMapUv.x*1344.,(1.-vEmissiveMapUv.y)*320.);\nfloat strip=mvh.x-180.+.14*(mvh.y-202.);\nif(mvh.y>28. && mvh.y<81. && strip>=-2. && strip<448.){\nfloat segment=floor((strip+2.)/16.)+1.;\nif(segment>uVUMain && abs(segment-uVUHold)>.4)totalEmissiveRadiance=max(totalEmissiveRadiance*.044,vec3(.0036,.005,.0075));\n}\n");
+      };
+      material.customProgramCacheKey = () => "mvh-level-v1";
+    }
+    const lights = Array.from({ length: 28 }, () => $("#meter").appendChild(document.createElement("i")));
+    function showLevel(n, h) {
+      for (let i = 0; i < lights.length; i++) {
+        const c = i < n ? "lit" : i + 1 === h ? "hold" : "";
+        if (lights[i].className !== c) lights[i].className = c;
+      }
+    }
+    const slots = [], presetKey = "mvh.sound.driver.v1";
+    let saved = null;
+    function slider(id, title2, lower, upper, step2, format, vertical, help) {
+      const row = document.createElement("label"), name = document.createElement("span"), range = document.createElement("input"), out = document.createElement("output");
+      row.className = vertical ? "band" : "param";
+      row.title = help;
+      name.textContent = title2;
+      Object.assign(range, { id: "tune-" + id, type: "range", min: lower, max: upper, step: step2 });
+      range.setAttribute("aria-label", help);
+      if (vertical) range.setAttribute("aria-orientation", "vertical");
+      row.append(...vertical ? [out, range, name] : [name, range, out]);
+      $(vertical ? "#bands" : ["sub", "rattle", "threshold"].includes(id) ? "#trunk" : "#parameters").append(row);
+      slots.push({ id, range, out, format, lower, upper, name, help });
+      range.oninput = () => {
+        settings[id] = Number(range.value);
+        unprocessed = false;
+        applyTuning();
+      };
+      range.ondblclick = () => {
+        settings[id] = vertical ? 0 : factory[id];
+        unprocessed = false;
+        applyTuning();
+      };
+    }
+    const tones = ["\u0413\u043B\u0443\u0431\u043E\u043A\u0438\u0439 \u0431\u0430\u0441", "\u0422\u0435\u043F\u043B\u043E\u0442\u0430 \u0438 \u043D\u0438\u0436\u043D\u044F\u044F \u0441\u0435\u0440\u0435\u0434\u0438\u043D\u0430", "\u0421\u0435\u0440\u0435\u0434\u0438\u043D\u0430", "\u0420\u0430\u0437\u0431\u043E\u0440\u0447\u0438\u0432\u043E\u0441\u0442\u044C \u0432\u043E\u043A\u0430\u043B\u0430", "\u0412\u0435\u0440\u0445\u043D\u0438\u0435 \u0447\u0430\u0441\u0442\u043E\u0442\u044B"];
+    bands.forEach(([id, hz], i) => {
+      const label = hz < 1e3 ? hz + " \u0413\u0446" : (hz / 1e3).toLocaleString("ru-RU") + " \u043A\u0413\u0446";
+      slider(id, label, -9, 9, 0.5, (n) => (n > 0 ? "+" : "") + northLocale.localNumber(n), true, label + " \xB7 " + tones[i]);
+    });
+    slider("body", "\u0420\u0435\u0437\u043E\u043D\u0430\u043D\u0441", 0, 100, 1, (x) => x + "%", false, "\u0423\u0441\u0438\u043B\u0435\u043D\u0438\u0435 \u043D\u0438\u0437\u043A\u0438\u0445 \u0447\u0430\u0441\u0442\u043E\u0442 \u0432 \u0441\u0430\u043B\u043E\u043D\u0435");
+    slider("space", "\u041E\u0442\u0440\u0430\u0436\u0435\u043D\u0438\u044F", 0, 100, 1, (x) => x + "%", false, "\u041A\u043E\u0440\u043E\u0442\u043A\u0438\u0435 \u043E\u0442\u0440\u0430\u0436\u0435\u043D\u0438\u044F \u043E\u0442 \u0441\u0442\u0451\u043A\u043E\u043B, \u0434\u0432\u0435\u0440\u0435\u0439 \u0438 \u043A\u0440\u044B\u0448\u0438");
+    slider("rear", "\u041F\u0435\u0440\u0435\u0434 / \u0437\u0430\u0434", 0, 100, 1, (x) => 100 - x + " / " + x, false, "\u0421\u043B\u0435\u0432\u0430 \u043F\u0435\u0440\u0435\u0434\u043D\u0438\u0435 \u0434\u0438\u043D\u0430\u043C\u0438\u043A\u0438, \u0441\u043F\u0440\u0430\u0432\u0430 \u0437\u0430\u0434\u043D\u0438\u0435");
+    slider("pan", "\u0411\u0430\u043B\u0430\u043D\u0441", -100, 100, 1, (x) => x ? t(x < 0 ? "left" : "right") + " " + Math.abs(x) : t("center"), false, "\u0411\u0430\u043B\u0430\u043D\u0441 \u043C\u0435\u0436\u0434\u0443 \u043B\u0435\u0432\u043E\u0439 \u0438 \u043F\u0440\u0430\u0432\u043E\u0439 \u0441\u0442\u043E\u0440\u043E\u043D\u043E\u0439");
+    slider("sub", "\u041C\u043E\u0449\u043D\u043E\u0441\u0442\u044C", 0, 100, 1, (x) => x ? x + "%" : t("off"), false, "\u0413\u0440\u043E\u043C\u043A\u043E\u0441\u0442\u044C \u0441\u0430\u0431\u0432\u0443\u0444\u0435\u0440\u0430 \u0432 \u0431\u0430\u0433\u0430\u0436\u043D\u0438\u043A\u0435. \u041D\u043E\u043B\u044C \u043E\u0442\u043A\u043B\u044E\u0447\u0430\u0435\u0442 \u0438 \u0434\u0440\u0435\u0431\u0435\u0437\u0433.");
+    slider("rattle", "\u0414\u0440\u0435\u0431\u0435\u0437\u0433", 0, 100, 1, (x) => x ? x + "%" : t("off"), false, "\u0414\u0440\u0435\u0431\u0435\u0437\u0433 \u043E\u0431\u0448\u0438\u0432\u043A\u0438 \u0438 \u0437\u0430\u0434\u043D\u0435\u0439 \u043F\u043E\u043B\u043A\u0438 \u043D\u0430 \u0441\u0438\u043B\u044C\u043D\u044B\u0445 \u0431\u0430\u0441\u0430\u0445");
+    slider("threshold", "\u041F\u043E\u0440\u043E\u0433", 0, 100, 1, (x) => x + "%", false, "\u0427\u0435\u043C \u0432\u044B\u0448\u0435 \u043F\u043E\u0440\u043E\u0433, \u0442\u0435\u043C \u0441\u0438\u043B\u044C\u043D\u0435\u0435 \u0434\u043E\u043B\u0436\u0435\u043D \u0431\u044B\u0442\u044C \u0431\u0430\u0441 \u0434\u043B\u044F \u0434\u0440\u0435\u0431\u0435\u0437\u0433\u0430");
+    const same = (p) => p && slots.every(({ id }) => p[id] === settings[id]);
+    function applyTuning(message = "") {
+      for (const { id, range, out, format } of slots) {
+        range.value = settings[id];
+        out.textContent = format(settings[id]);
+        range.setAttribute("aria-valuetext", out.textContent + (range.parentElement.className === "band" ? " " + unitDB() : ""));
+      }
+      $("#tune-rattle").disabled = settings.sub === 0;
+      $("#tune-threshold").disabled = !settings.sub || !settings.rattle;
+      if (!settings.sub || !settings.rattle || unprocessed) $("#vibration i").style.transform = "scaleX(0)";
+      engine?.tune(settings, unprocessed);
+      const mine = !!same(saved), base = Boolean(same(factory));
+      $("#defaultCab").setAttribute("aria-pressed", String(base && !mine && !unprocessed));
+      $("#customCab").disabled = !saved;
+      $("#customCab").setAttribute("aria-pressed", String(mine && !unprocessed));
+      $("#compare").setAttribute("aria-pressed", String(unprocessed));
+      $("#compare").textContent = t(unprocessed ? "restore" : "compare");
+      $("#keep").disabled = unprocessed;
+      const hint = $("#feedback");
+      hint.classList.toggle("ok", mine && !unprocessed);
+      hint.textContent = message || t(unprocessed ? "original" : mine ? "active" : !saved && base ? "live" : "keep");
+    }
+    try {
+      const candidate = JSON.parse(localStorage.getItem(presetKey));
+      if (candidate) for (const id of ["sub", "rattle", "threshold"]) candidate[id] ??= factory[id];
+      if (candidate && slots.every(({ id, lower, upper }) => Number.isFinite(candidate[id]) && candidate[id] >= lower && candidate[id] <= upper)) {
+        saved = { ...candidate };
+        settings = { ...saved };
+      }
+    } catch {
+    }
+    $("#defaultCab").onclick = () => {
+      settings = { ...factory };
+      unprocessed = false;
+      applyTuning();
+    };
+    $("#customCab").onclick = () => {
+      if (saved) {
+        settings = { ...saved };
+        unprocessed = false;
+        applyTuning();
+      }
+    };
+    $("#compare").onclick = () => {
+      unprocessed = !unprocessed;
+      applyTuning();
+    };
+    $("#keep").onclick = () => {
+      try {
+        const data = JSON.stringify(settings);
+        localStorage.setItem(presetKey, data);
+        if (localStorage.getItem(presetKey) !== data) throw Error("Preset storage failed");
+        saved = { ...settings };
+        applyTuning(t("saved"));
+      } catch {
+        applyTuning(t("temporary"));
+      }
+    };
+    $("#sound").onclick = () => {
+      const expand = $("#room").hidden;
+      $("#trunk").hidden = !expand;
+      $("#room").hidden = !expand;
+      dialog.classList.toggle("wide", expand);
+      $("#sound").setAttribute("aria-expanded", String(expand));
+      dialog.scrollTop = 0;
+      if (!expand && unprocessed) {
+        unprocessed = false;
+        applyTuning();
+      }
+    };
+    dialog.addEventListener("close", () => {
+      if (unprocessed) {
+        unprocessed = false;
+        applyTuning();
+      }
+    });
+    applyTuning();
+    $("#gain").value = read("volume", "45");
+    function mix(m, v) {
+      const prev = muted ? 0 : volume;
+      muted = !!m;
+      master = Math.max(0, Math.min(1, Number(v || 0) / 100));
+      volume = master * Number($("#gain").value) / 100;
+      if (engine) {
+        if (prev !== (muted ? 0 : volume)) engine.volume(muted ? 0 : volume);
+      } else {
+        audio.muted = muted;
+        audio.volume = volume;
+      }
+      if (scWidget && scReady) {
+        try { scWidget.setVolume(muted ? 0 : Math.round(volume * 100)); } catch {}
+      }
+      const pct = $("#gain").value + "%";
+      if ($("#gainText").textContent !== pct) $("#gainText").textContent = pct;
+      if ($("#mute").hidden !== (!muted && master !== 0)) $("#mute").hidden = !muted && master !== 0;
+    }
+    $("#gain").oninput = () => {
+      save("volume", $("#gain").value);
+      mix(muted, master * 100);
+    };
+    const db = new Promise((resolve) => {
+      try {
+        const req = indexedDB.open("PioneerLocal", 1);
+        req.onupgradeneeded = () => req.result.createObjectStore("tracks", { keyPath: "id" });
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = req.onblocked = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+    async function storage(op, value) {
+      const base = await db;
+      if (!base) throw Error("Storage unavailable");
+      return new Promise((ok, no) => {
+        const tx = base.transaction("tracks", op === "getAll" ? "readonly" : "readwrite");
+        const table = tx.objectStore("tracks"), req = op === "getAll" ? table.getAll() : table[op](value);
+        tx.oncomplete = () => ok(req.result);
+        tx.onabort = tx.onerror = () => no(tx.error);
+      });
+    }
+    async function title(file) {
+      const fallback = file.name.replace(/\.[^.]+$/, "").replace(/_/g, " ").trim() || file.name;
+      if (!/\.mp3$/i.test(file.name)) return fallback;
+      try {
+        const b = new Uint8Array(await file.slice(0, 524288).arrayBuffer()), n = (at, count = 4, sync = false) => {
+          let x = 0;
+          for (let i = 0; i < count; i++) x = x * (sync ? 128 : 256) + b[at + i];
+          return x;
+        };
+        if (n(0, 3) !== 4801587 || ![3, 4].includes(b[3])) return fallback;
+        let p = 10, limit = Math.min(n(6, 4, true) + 10, b.length), fields = {};
+        if (b[5] & 64) p += n(p, 4, b[3] === 4) + (b[3] === 3 ? 4 : 0);
+        while (p + 10 <= limit && b[p]) {
+          const id = String.fromCharCode(...b.slice(p, p + 4)), len = n(p + 4, 4, b[3] === 4);
+          p += 10;
+          if (!len || p + len > limit) break;
+          if ((id === "TIT2" || id === "TPE1") && len < 8192) {
+            const codec = ["windows-1252", b[p + 1] === 254 ? "utf-16be" : "utf-16le", "utf-16be", "utf-8"][b[p]];
+            fields[id] = new TextDecoder(codec).decode(b.slice(p + 1, p + len)).split("\0")[0].trim();
+          }
+          p += len;
+        }
+        return fields.TIT2 ? [fields.TPE1, fields.TIT2].filter(Boolean).join(" \u2014 ").slice(0, 250) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+    function loadSCWidgetAPI() {
+      if (window.SC?.Widget) return Promise.resolve(window.SC.Widget);
+      if (scApiPromise) return scApiPromise;
+      scApiPromise = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "https://w.soundcloud.com/player/api.js";
+        s.async = true;
+        const timerId = setTimeout(() => reject(new Error("SC timeout")), 10000);
+        s.onload = () => {
+          clearTimeout(timerId);
+          if (window.SC?.Widget) resolve(window.SC.Widget);
+          else reject(new Error("SC Widget unavailable"));
+        };
+        s.onerror = () => {
+          clearTimeout(timerId);
+          scApiPromise = null;
+          reject(new Error("SC load failed"));
+        };
+        document.head.append(s);
+      });
+      return scApiPromise;
+    }
+    function buildSCEmbedSrc(trackUrl, autoPlay = false) {
+      const params = new URLSearchParams({
+        url: trackUrl,
+        color: "#fc6948",
+        auto_play: autoPlay ? "true" : "false",
+        hide_related: "true",
+        show_comments: "false",
+        show_user: "true",
+        show_reposts: "false",
+        show_teaser: "false",
+        visual: "false"
+      });
+      return "https://w.soundcloud.com/player/?" + params.toString();
+    }
+    function bindSCWidget(Widget) {
+      if (scWidget) return scWidget;
+      const frame = $("#scFrame");
+      const w = Widget(frame);
+      scWidget = w;
+      w.bind(Widget.Events.READY, () => {
+        scReady = true;
+        try { w.setVolume(muted ? 0 : Math.round(volume * 100)); } catch {}
+        w.getDuration((d) => { scDurMs = Number(d) || 0; progress(); });
+        w.getCurrentSound((sound) => {
+          const cur = items();
+          if (isSC(cur) && sound?.title) {
+            const label = sound.user?.username && !sound.title.includes(sound.user.username)
+              ? sound.user.username + " \u2014 " + sound.title
+              : sound.title;
+            if (cur.name !== label) {
+              cur.name = label;
+              storage("put", cur).catch(() => {});
+              rows();
+            }
+          }
+        });
+        if (scPendingPlay) {
+          scPendingPlay = false;
+          try { w.play(); } catch {}
+        }
+      });
+      w.bind(Widget.Events.PLAY, () => {
+        scPlaying = true;
+        window.pioneer.stopEntry?.();
+        w.getDuration((d) => { if (d) scDurMs = Number(d); });
+        w.getCurrentSound((sound) => {
+          const cur = items();
+          if (isSC(cur) && sound?.title) {
+            const label = sound.user?.username && !sound.title.includes(sound.user.username)
+              ? sound.user.username + " \u2014 " + sound.title
+              : sound.title;
+            if (cur.name !== label) {
+              cur.name = label;
+              storage("put", cur).catch(() => {});
+              rows();
+            }
+          }
+        });
+        status();
+      });
+      w.bind(Widget.Events.PAUSE, () => { scPlaying = false; status(); });
+      w.bind(Widget.Events.FINISH, () => { scPlaying = false; step(1); });
+      w.bind(Widget.Events.PLAY_PROGRESS, (ev) => {
+        scPosMs = Number(ev?.currentPosition) || 0;
+        progress();
+      });
+      w.bind(Widget.Events.ERROR, () => {
+        scPlaying = false;
+        fail();
+      });
+      return w;
+    }
+    async function mountSCTrack(trackUrl, go) {
+      const ticket = seq;
+      $("#scWrap").hidden = false;
+      $("#meter").hidden = true;
+      scPlaying = false;
+      scPosMs = 0;
+      scDurMs = 0;
+      scPendingPlay = !!go;
+      try {
+        const Widget = await loadSCWidgetAPI();
+        if (ticket !== seq || !isSC()) return;
+        const frame = $("#scFrame");
+        if (!scWidget) {
+          frame.src = buildSCEmbedSrc(trackUrl, go);
+          scLoadedUrl = trackUrl;
+          scReady = false;
+          bindSCWidget(Widget);
+        } else if (scLoadedUrl !== trackUrl) {
+          scLoadedUrl = trackUrl;
+          scReady = false;
+          scWidget.load(trackUrl, {
+            color: "#fc6948",
+            auto_play: !!go,
+            hide_related: true,
+            show_comments: false,
+            show_user: true,
+            show_reposts: false,
+            show_teaser: false,
+            visual: false
+          });
+        } else if (go) {
+          scPendingPlay = false;
+          scWidget.play();
+        }
+      } catch {
+        if (ticket === seq) {
+          broken = true;
+          warn2(t("scOffline"));
+          status();
+        }
+      }
+    }
+    function progress() {
+      const t2 = isSC() ? scPosMs / 1e3 : audio.currentTime;
+      const len = isSC() ? scDurMs / 1e3 : audio.duration;
+      $("#clock").textContent = duration(t2) + " / " + duration(len);
+      $("#seek").disabled = !(len > 0);
+      $("#seek").value = len ? Math.round(t2 / len * 1e3) : 0;
+    }
+    function status() {
+      $("#song").textContent = items()?.name || t("empty");
+      $("#position").textContent = items() ? pad(idx + 1) + " / " + pad(list.length) : "USB";
+      $("#toggle").innerHTML = playing() ? '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg>';
+      $("#toggle").title = t(playing() ? "pause" : "play") + (touch ? "" : " \xB7 K");
+      $("#toggle").setAttribute("aria-label", $("#toggle").title);
+      $("#back").disabled = $("#next").disabled = !items();
+      $("#source").textContent = t(broken ? "error" : isSC() ? "scSource" : playing() ? "playing" : items() ? "pause" : "library");
+      $("#scWrap").hidden = !isSC();
+      $("#meter").hidden = isSC();
+      $("#list").querySelectorAll("li").forEach((el, i) => el.classList.toggle("active", i === idx));
+      progress();
+      oldFrame = "";
+      draw();
+    }
+    function rows() {
+      const target = $("#list");
+      target.replaceChildren();
+      list.forEach((track, i) => {
+        const row = document.createElement("li"), song = document.createElement("button"), remove = document.createElement("button");
+        song.textContent = track.name;
+        song.title = track.name;
+        song.dataset.index = pad(i + 1);
+        song.onclick = () => i === idx ? toggle() : select(i, true);
+        remove.textContent = "\xD7";
+        remove.title = t("remove");
+        remove.setAttribute("aria-label", remove.title + " \u2014 " + track.name);
+        remove.onclick = () => {
+          const was = playing();
+          list.splice(i, 1);
+          if (i === idx) select(Math.min(i, list.length - 1), was);
+          else if (i < idx) idx--;
+          rows();
+          storage("delete", track.id).catch(() => warn2(t("playlistError")));
+        };
+        row.append(song, remove);
+        target.append(row);
+      });
+      status();
+    }
+    function fail() {
+      if (!items()) return;
+      broken = true;
+      warn2(t("badFile", items().name));
+      status();
+    }
+    async function play() {
+      if (!items()) return $("#files").click();
+      if (isSC()) {
+        window.pioneer.stopEntry?.();
+        if (scWidget && scLoadedUrl === items().url) {
+          try { scWidget.play(); } catch {}
+        } else {
+          await mountSCTrack(items().url, true);
+        }
+        return;
+      }
+      const ticket = seq;
+      try {
+        enableAudio();
+      } catch (err) {
+        console.error("Pioneer audio", err);
+        warn2(t("fallback"));
+      }
+      try {
+        window.pioneer.stopEntry?.();
+        await audio.play();
+      } catch (e) {
+        if (ticket === seq && e.name !== "AbortError") fail();
+      }
+    }
+    function select(i, go) {
+      seq++;
+      audio.pause();
+      if (scWidget && scReady) {
+        try { scWidget.pause(); } catch {}
+      }
+      scPlaying = false;
+      scPendingPlay = false;
+      broken = false;
+      warn2("");
+      if (url) {
+        URL.revokeObjectURL(url);
+        url = "";
+      }
+      idx = i;
+      const cur = items();
+      if (cur && isSC(cur)) {
+        audio.removeAttribute("src");
+        audio.load();
+        save("current", cur.id);
+        warn2(t("scNote"));
+        mountSCTrack(cur.url, go);
+      } else if (cur) {
+        url = URL.createObjectURL(cur.file);
+        audio.src = url;
+        save("current", cur.id);
+        if (go) play();
+      } else {
+        audio.removeAttribute("src");
+        audio.load();
+      }
+      status();
+    }
+    function toggle() {
+      if (isSC()) {
+        if (scPlaying && scWidget) {
+          try { scWidget.pause(); } catch {}
+        } else if (broken) {
+          select(idx, true);
+        } else {
+          play();
+        }
+        return;
+      }
+      if (playing()) audio.pause();
+      else if (broken) select(idx, true);
+      else play();
+    }
+    function step(delta) {
+      if (list.length) select((idx + delta + list.length) % list.length, true);
+    }
+    audio.onended = () => step(1);
+    audio.onplay = audio.onpause = audio.onloadedmetadata = status;
+    audio.onerror = () => {
+      if (url && audio.src === url) fail();
+    };
+    audio.ontimeupdate = progress;
+    $("#seek").oninput = () => {
+      if (isSC()) {
+        if (scWidget && scDurMs > 0) scWidget.seekTo(Math.round(scDurMs * $("#seek").value / 1e3));
+        progress();
+        return;
+      }
+      if (audio.duration) audio.currentTime = audio.duration * $("#seek").value / 1e3;
+      progress();
+    };
+    function parseSCUrl(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return "";
+      try {
+        const u = new URL(s.startsWith("http") ? s : "https://" + s);
+        if (!/(^|\.)soundcloud\.com$/i.test(u.hostname)) return "";
+        if (!u.pathname || u.pathname === "/") return "";
+        const tok = u.searchParams.get("secret_token");
+        return u.origin + u.pathname + (tok ? "?secret_token=" + encodeURIComponent(tok) : "");
+      } catch {
+        return "";
+      }
+    }
+    async function addSoundCloud(raw) {
+      await ready;
+      const cleanUrl = parseSCUrl(raw);
+      if (!cleanUrl) return warn2(t("scBadUrl"));
+      const id = "sc:" + cleanUrl;
+      const existing = list.findIndex((x) => x.id === id);
+      if (existing >= 0) {
+        select(existing, true);
+        $("#scUrl").value = "";
+        return;
+      }
+      const fallbackName = decodeURIComponent(cleanUrl.split("/").filter(Boolean).slice(-2).join(" \u2014 ")).replace(/[-_]+/g, " ");
+      let name = fallbackName || "SoundCloud";
+      $("#scAdd").disabled = true;
+      try {
+        const res = await fetch("https://soundcloud.com/oembed?format=json&url=" + encodeURIComponent(cleanUrl));
+        if (res.ok) {
+          const meta = await res.json();
+          if (meta?.title) name = String(meta.title).slice(0, 200);
+        }
+      } catch {}
+      const item = { id, kind: "soundcloud", url: cleanUrl, name, order: Math.max(Date.now(), (list.at(-1)?.order || 0) + 1) };
+      list.push(item);
+      $("#scUrl").value = "";
+      rows();
+      select(list.length - 1, true);
+      try {
+        await storage("put", item);
+      } catch {
+        warn2(t("noSpace"));
+      }
+      $("#scAdd").disabled = false;
+    }
+    $("#scAdd").onclick = () => addSoundCloud($("#scUrl").value);
+    $("#scUrl").onkeydown = (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addSoundCloud($("#scUrl").value);
+      }
+    };
+    $("#toggle").onclick = toggle;
+    $("#next").onclick = () => step(1);
+    $("#back").onclick = () => step(-1);
+    $("#add").onclick = () => $("#files").click();
+    const ready = storage("getAll").then((saved2) => {
+      list = saved2.sort((a, b) => a.order - b.order);
+      if (list.length) select(Math.max(0, list.findIndex((t2) => t2.id === read("current", ""))), false);
+      rows();
+    }).catch(() => {
+      rows();
+      warn2(t("session"));
+    });
+    async function add(files) {
+      await ready;
+      const valid = Array.from(files).filter((f) => f.size > 0 && (/\.(mp3|wav|flac|m4a|ogg|opus|aac|webm|oga)$/i.test(f.name) || f.type.startsWith("audio/")));
+      if (!valid.length) return warn2(t("choose"));
+      let first = -1, lost = false;
+      $("#add").disabled = true;
+      for (const file of valid) {
+        const id = file.name + "|" + file.size + "|" + file.lastModified;
+        if (list.some((x) => x.id === id)) continue;
+        const item = { id, name: await title(file), file, order: Math.max(Date.now(), (list.at(-1)?.order || 0) + 1) };
+        list.push(item);
+        if (first === -1) {
+          first = list.length - 1;
+          rows();
+          if (!playing()) select(first, true);
+        }
+        try {
+          await storage("put", item);
+        } catch {
+          lost = true;
+        }
+      }
+      rows();
+      $("#add").disabled = false;
+      if (lost) warn2(t("noSpace"));
+      else if (first < 0) warn2(t("duplicate"));
+    }
+    $("#files").onchange = (e) => {
+      const files = Array.from(e.target.files);
+      e.target.value = "";
+      if (files.length) add(files);
+    };
+    for (const type of ["dragover", "drop"]) window.addEventListener(type, (e) => {
+      e.preventDefault();
+      if (type === "drop" && e.dataTransfer.files.length) {
+        if (!dialog.open) show();
+        if (dialog.open) add(e.dataTransfer.files);
+      }
+    });
+    const glyphs = {
+      " ": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "-": [0, 0, 0, 0, 31, 0, 0, 0, 0],
+      "0": [14, 17, 17, 19, 21, 25, 17, 17, 14],
+      "1": [4, 12, 4, 4, 4, 4, 4, 4, 14],
+      "2": [14, 17, 1, 1, 2, 4, 8, 16, 31],
+      "3": [30, 1, 1, 1, 14, 1, 1, 1, 30],
+      "4": [2, 6, 10, 18, 18, 31, 2, 2, 2],
+      "5": [31, 16, 16, 16, 30, 1, 1, 1, 30],
+      "6": [14, 16, 16, 16, 30, 17, 17, 17, 14],
+      "7": [31, 1, 1, 2, 2, 4, 4, 8, 8],
+      "8": [14, 17, 17, 17, 14, 17, 17, 17, 14],
+      "9": [14, 17, 17, 17, 15, 1, 1, 1, 14],
+      A: [14, 17, 17, 17, 31, 17, 17, 17, 17],
+      B: [30, 9, 9, 9, 14, 9, 9, 9, 30],
+      C: [15, 16, 16, 16, 16, 16, 16, 16, 15],
+      D: [30, 9, 9, 9, 9, 9, 9, 9, 30],
+      E: [15, 16, 16, 16, 31, 16, 16, 16, 15],
+      F: [15, 16, 16, 16, 31, 16, 16, 16, 16],
+      G: [15, 16, 16, 16, 23, 17, 17, 17, 15],
+      H: [17, 17, 17, 17, 31, 17, 17, 17, 17],
+      I: [14, 4, 4, 4, 4, 4, 4, 4, 14],
+      J: [7, 2, 2, 2, 2, 2, 2, 18, 12],
+      K: [17, 17, 18, 20, 24, 20, 18, 17, 17],
+      L: [16, 16, 16, 16, 16, 16, 16, 16, 15],
+      M: [17, 27, 27, 21, 21, 17, 17, 17, 17],
+      N: [17, 25, 25, 21, 21, 19, 19, 17, 17],
+      O: [14, 17, 17, 17, 17, 17, 17, 17, 14],
+      P: [30, 17, 17, 17, 30, 16, 16, 16, 16],
+      Q: [14, 17, 17, 17, 17, 17, 21, 18, 13],
+      R: [30, 17, 17, 17, 30, 18, 18, 17, 17],
+      S: [15, 16, 16, 16, 14, 1, 1, 1, 30],
+      T: [31, 4, 4, 4, 4, 4, 4, 4, 4],
+      U: [17, 17, 17, 17, 17, 17, 17, 17, 14],
+      V: [17, 17, 17, 17, 17, 10, 10, 4, 4],
+      W: [17, 17, 17, 17, 21, 21, 21, 27, 17],
+      X: [17, 17, 10, 10, 4, 10, 10, 17, 17],
+      Y: [17, 17, 17, 10, 4, 4, 4, 4, 4],
+      Z: [31, 1, 1, 2, 4, 8, 16, 16, 31],
+      \u0411: [31, 16, 16, 16, 30, 17, 17, 17, 30],
+      \u0412: [30, 17, 17, 17, 30, 17, 17, 17, 30],
+      \u0413: [31, 16, 16, 16, 16, 16, 16, 16, 16],
+      \u0414: [7, 9, 9, 9, 9, 9, 9, 31, 17],
+      \u0401: [10, 0, 31, 16, 30, 16, 16, 16, 31],
+      \u0416: [21, 21, 21, 14, 4, 14, 21, 21, 21],
+      \u0417: [30, 1, 1, 1, 14, 1, 1, 1, 30],
+      \u0418: [17, 17, 19, 19, 21, 25, 25, 17, 17],
+      \u0419: [10, 4, 17, 19, 19, 21, 25, 25, 17],
+      \u041B: [7, 9, 9, 9, 9, 9, 9, 9, 17],
+      \u041F: [31, 17, 17, 17, 17, 17, 17, 17, 17],
+      \u0423: [17, 17, 17, 17, 15, 1, 1, 1, 30],
+      \u0424: [4, 14, 21, 21, 21, 21, 14, 4, 4],
+      \u0426: [18, 18, 18, 18, 18, 18, 18, 31, 1],
+      \u0427: [17, 17, 17, 17, 15, 1, 1, 1, 1],
+      \u0428: [21, 21, 21, 21, 21, 21, 21, 21, 31],
+      \u0429: [21, 21, 21, 21, 21, 21, 21, 31, 1],
+      \u042A: [24, 8, 8, 8, 14, 9, 9, 9, 14],
+      \u042B: [17, 17, 17, 17, 25, 21, 21, 21, 25],
+      \u042C: [16, 16, 16, 16, 30, 17, 17, 17, 30],
+      \u042D: [30, 1, 1, 1, 15, 1, 1, 1, 30],
+      \u042E: [18, 21, 21, 21, 29, 21, 21, 21, 18],
+      \u042F: [15, 17, 17, 17, 15, 5, 9, 17, 17],
+      ".": [0, 0, 0, 0, 0, 0, 0, 0, 4],
+      ",": [0, 0, 0, 0, 0, 0, 0, 4, 8],
+      ":": [0, 0, 4, 0, 0, 0, 4, 0, 0],
+      "/": [1, 1, 2, 2, 4, 8, 8, 16, 16],
+      "!": [4, 4, 4, 4, 4, 4, 0, 0, 4],
+      "?": [14, 17, 1, 2, 4, 4, 0, 0, 4],
+      "+": [0, 0, 4, 4, 31, 4, 4, 0, 0],
+      "&": [12, 18, 18, 12, 8, 21, 18, 18, 13],
+      "'": [4, 4, 8, 0, 0, 0, 0, 0, 0],
+      "(": [2, 4, 8, 8, 8, 8, 8, 4, 2],
+      ")": [8, 4, 2, 2, 2, 2, 2, 4, 8],
+      "_": [0, 0, 0, 0, 0, 0, 0, 0, 31],
+      "#": [0, 10, 10, 31, 10, 31, 10, 10, 0],
+      '"': [10, 10, 10, 0, 0, 0, 0, 0, 0]
+    };
+    for (const [a, b] of Object.entries({ \u0410: "A", \u0415: "E", \u041A: "K", \u041C: "M", \u041D: "H", \u041E: "O", \u0420: "P", \u0421: "C", \u0422: "T", \u0425: "X", \u0406: "I", "[": "(", "]": ")", "\u2014": "-", "\u2013": "-", "\u2019": "'", "\xB7": "." })) glyphs[a] = glyphs[b];
+    let start = 0, lastText = "", letters = [], movieFace = null, seekRevision = 0;
+    audio.addEventListener("seeking", () => seekRevision++);
+    const onColor = "#e1ecf5";
+    function draw() {
+      if (!ctx) return;
+      const message = movieFace?.message ?? (broken ? "FILE ERROR" : items()?.name?.toUpperCase() || "--FRONT  USB--");
+      const on = movieFace?.on ?? playing(), off = movieFace?.off ?? muted;
+      const now = performance.now();
+      if (lastText !== message) {
+        lastText = message;
+        start = now;
+        letters = Array.from(message.normalize("NFC")).map((c) => glyphs[c] || glyphs[c.normalize("NFD")[0]] || glyphs["?"]);
+      }
+      const wide = letters.length > 14;
+      const cycle = (letters.length + 3) * 340 + 1450;
+      const offset = movieFace?.offset ?? (wide ? Math.floor(Math.max(0, (now - start) % cycle - 1450) / 340) : 0);
+      const key = [message, offset, on, off].join("|");
+      if (key === oldFrame) return;
+      oldFrame = key;
+      ctx.fillStyle = "#0c1015";
+      ctx.fillRect(0, 0, 1344, 320);
+      ctx.save();
+      ctx.translate(672, 202);
+      ctx.transform(1, 0, -0.14, 1, 0, 0);
+      ctx.fillStyle = onColor;
+      ctx.beginPath();
+      for (let i = 0; i < Math.min(14, letters.length); i++) {
+        const rows2 = letters[(offset + i) % (letters.length + 3)];
+        if (!rows2) continue;
+        const pos = (i - (Math.min(14, letters.length) - 1) / 2) * 91;
+        for (let y = 0; y < 9; y++) for (let x = 0; x < 5; x++) {
+          if (!(rows2[y] & 16 >> x)) continue;
+          const u = pos + (x - 2) * 15.2, v = (y - 4) * 19.5;
+          const h = 4.8, k = 6.05;
+          ctx.moveTo(u - h + 1, v - k);
+          ctx.lineTo(u + h, v - k);
+          ctx.lineTo(u + h, v + k - 1.6);
+          ctx.lineTo(u + h - 1.6, v + k);
+          ctx.lineTo(u - h, v + k);
+          ctx.lineTo(u - h, v - k + 1);
+          ctx.closePath();
+        }
+      }
+      ctx.fill();
+      ctx.translate(0, -146);
+      for (let y = 0; y < 3; y++) for (let x = 0; x < 26 + y; x++) {
+        ctx.fillStyle = onColor;
+        ctx.fillRect(-492 + x * 16, y * 16 - 23, 10.5, 10.5);
+      }
+      ctx.fillStyle = onColor;
+      if ((movieFace?.loaded ?? !!items()) && !on) {
+        ctx.fillRect(-598, -17, 13, 35);
+        ctx.fillRect(-574, -17, 13, 35);
+      } else if (on) {
+        ctx.beginPath();
+        ctx.moveTo(-596, -18);
+        ctx.lineTo(-559, 0);
+        ctx.lineTo(-596, 18);
+        ctx.fill();
+      }
+      ctx.fillRect(222, -19, 141, 42);
+      ctx.fillStyle = "#000";
+      ctx.font = "900 41px Arial";
+      ctx.textBaseline = "middle";
+      ctx.fillText(off ? "MUTE" : "S.Rtrv", 228, 4, 126);
+      ctx.strokeStyle = onColor;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(449, -12);
+      ctx.lineTo(502, -12);
+      ctx.lineTo(492, -22);
+      ctx.moveTo(506, 9);
+      ctx.lineTo(453, 9);
+      ctx.lineTo(463, 19);
+      ctx.stroke();
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.moveTo(530, -17);
+      ctx.lineTo(545, -17);
+      ctx.lineTo(574, 15);
+      ctx.lineTo(588, 15);
+      ctx.moveTo(530, 15);
+      ctx.lineTo(545, 15);
+      ctx.lineTo(574, -17);
+      ctx.lineTo(588, -17);
+      ctx.stroke();
+      ctx.restore();
+      lcd.needsUpdate = true;
+      if (mode() === "run" || focus) dirty();
+    }
+    function release() {
+      if (focus) {
+        focus = false;
+        dirty();
+      }
+    }
+    function show() {
+      if (dialog.open) {
+        dialog.close();
+        return;
+      }
+      if (busy()) return;
+      if (currentLanguage !== northLocale.langCode()) labels();
+      release();
+      pauseGame();
+      dialog.showModal();
+      showLevel(bar.value, crest.value);
+      $(touch ? "#close" : "#add").focus({ preventScroll: true });
+      dialog.scrollTop = 0;
+      status();
+    }
+    $("#open").onclick = $("#close").onclick = show;
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      $("#open").blur();
+      window.focus();
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      const code = e.code;
+      if (dialog.open) {
+        const innerTarget = e.composedPath?.()[0] || e.target;
+        const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(innerTarget?.tagName) || innerTarget?.isContentEditable;
+        e.stopImmediatePropagation();
+        if (code === "Escape") {
+          e.preventDefault();
+          if (!e.repeat) show();
+          return;
+        }
+        if (typing) return;
+        if (code === "KeyL" && !e.shiftKey && !e.isComposing) {
+          e.preventDefault();
+          if (!e.repeat) fullscreen();
+          return;
+        }
+        if (code === "KeyM") {
+          e.preventDefault();
+          if (!e.repeat) toggleMaster();
+          return;
+        }
+        if (code === "KeyO") {
+          e.preventDefault();
+          if (!e.repeat) show();
+          return;
+        }
+        if (!["KeyK", "BracketLeft", "BracketRight"].includes(code)) return;
+      } else if (busy() || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+      if (!["KeyO", "KeyK", "BracketLeft", "BracketRight", "KeyI"].includes(code)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.repeat) return;
+      if (code === "KeyI") {
+        if (mode() === "run") {
+          focus = true;
+          dirty();
+        }
+        return;
+      }
+      if (code === "KeyO" || !list.length && !dialog.open) show();
+      else if (code === "KeyK") toggle();
+      else step(code === "BracketLeft" ? -1 : 1);
+    }, true);
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "KeyI") release();
+    }, true);
+    window.addEventListener("blur", release);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        audio.pause();
+        if (scWidget && scReady) {
+          try { scWidget.pause(); } catch {}
+        }
+      }
+    });
+    let lastUiKey = "", uiTick = 0;
+    const pioneerTick = () => {
+      if (document.hidden || document.body.classList.contains("photoActive")) return;
+      const m = mode();
+      if (m !== "run") release();
+      const panelOn = m === "pause" || m === "done";
+      const isBusy = !!busy();
+      const openHidden = isBusy || (touch ? m !== "ready" : !["ready", "pause", "done"].includes(m)) || dialog.open;
+      const langNow = northLocale.langCode();
+      const uiKey = (panelOn ? 1 : 0) + "|" + (openHidden ? 1 : 0) + "|" + (isBusy ? 1 : 0) + "|" + langNow;
+      if (uiKey !== lastUiKey) {
+        lastUiKey = uiKey;
+        host.toggleAttribute("data-panel", panelOn);
+        if (currentLanguage !== langNow) labels();
+        $("#open").hidden = openHidden;
+        if (pauseButton) pauseButton.disabled = isBusy;
+      }
+      // Redraw LCD at full 10 Hz only while music is actively playing or scrolling; idle check ~4 Hz
+      const activeAudio = playing() && !muted && letters.length > 14;
+      if (activeAudio || (++uiTick % 3 === 0)) draw();
+    };
+    setInterval(pioneerTick, 100);
+    return {
+      bind(refresh, pause, getMode, blocked, masterSwitch, screen) {
+        toggleMaster = masterSwitch;
+        fullscreen = screen;
+        dirty = refresh;
+        mode = getMode;
+        busy = blocked;
+        pauseGame = pause;
+        document.body.append(host);
+        $("#open").hidden = busy() || mode() !== "ready";
+        release();
+        bindButtons();
+      },
+      attach(canvas, texture) {
+        ctx = canvas.getContext("2d", { alpha: false });
+        lcd = texture;
+        lastText = oldFrame = "";
+        draw();
+      },
+      cabinForMovie: createCabin,
+      captureMusic() {
+        const item = items(), on = playing();
+        const elapsed = performance.now() - start, cycle = (letters.length + 3) * 340 + 1450;
+        const offset = letters.length > 14 ? Math.floor(Math.max(0, elapsed % cycle - 1450) / 340) : 0;
+        return {
+          audible: !!item && !isSC(item) && on && !muted && volume > 0 && !broken && !audio.seeking && audio.readyState >= 2,
+          file: item?.file,
+          position: isSC(item) ? scPosMs / 1e3 : audio.currentTime,
+          volume,
+          settings,
+          processed: !!engine && !unprocessed,
+          revision: seq + ":" + seekRevision,
+          display: { message: lastText, loaded: !!item, on, off: muted, level: bar.value, peak: crest.value, focus, offset }
+        };
+      },
+      playback(face) {
+        movieFace = face;
+        if (face) {
+          bar.value = face.level;
+          crest.value = face.peak;
+        } else {
+          oldFrame = "";
+          wakeLevel();
+        }
+        draw();
+      },
+      get focus() {
+        return movieFace?.focus ?? focus;
+      },
+      get playing() {
+        return playing();
+      },
+      get open() {
+        return dialog.open;
+      },
+      mix,
+      linkLevel,
+      state() {
+        return { idx, count: list.length, title: lastText, playing: playing(), time: audio.currentTime, volume, level: bar.value, peak: crest.value, graph: engine?.ac.state, preset: settings, bypass: unprocessed, muted, focus, mode: mode(), busy: busy(), error: audio.error?.message };
+      }
+    };
+  })();
+
+  return window.pioneer;
+}

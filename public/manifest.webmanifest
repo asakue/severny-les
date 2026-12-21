@@ -1,0 +1,26 @@
+{
+  "name": "−34° · Северный лес",
+  "short_name": "−34°",
+  "description": "Зимнее ралли и спринт от первого лица в ночном северном лесу. WebGL2 HDR, процедурный звук рядной шестёрки, призраки, погода и фоторежим.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#020304",
+  "theme_color": "#020304",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["games", "racing"]
+}

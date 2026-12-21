@@ -1,3 +1,5 @@
+import { PRESET_STATIONS, parseMediaUrl } from "./radioStations.js";
+
 export function initPioneer() {
   if (window.pioneer) return window.pioneer;
 const pioneerCopy = (() => {
@@ -60,8 +62,8 @@ session|\u041F\u043B\u0435\u0439\u043B\u0438\u0441\u0442 \u0434\u043E\u0441\u044
 choose|\u0412\u044B\u0431\u0435\u0440\u0438 \u0430\u0443\u0434\u0438\u043E\u0444\u0430\u0439\u043B, \u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440 MP3, WAV, FLAC \u0438\u043B\u0438 OGG.|Choose an audio file such as MP3, WAV, FLAC or OGG.|W\xE4hle eine Audiodatei wie MP3, WAV, FLAC oder OGG.|Choisis un fichier audio (MP3, WAV, FLAC ou OGG).|Elige un archivo de audio como MP3, WAV, FLAC u OGG.|Escolha um arquivo de \xE1udio como MP3, WAV, FLAC ou OGG.|\u0627\u062E\u062A\u0631 \u0645\u0644\u0641\u064B\u0627 \u0635\u0648\u062A\u064A\u064B\u0627 \u0645\u062B\u0644 MP3 \u0623\u0648 WAV \u0623\u0648 FLAC \u0623\u0648 OGG.|MP3\u3001WAV\u3001FLAC\u3001OGG \u306A\u3069\u306E\u97F3\u58F0\u30D5\u30A1\u30A4\u30EB\u3092\u9078\u3093\u3067\u304F\u3060\u3055\u3044\u3002|\u8BF7\u9009\u62E9 MP3\u3001WAV\u3001FLAC \u6216 OGG \u7B49\u97F3\u9891\u6587\u4EF6\u3002
 noSpace|\u041C\u0430\u043B\u043E \u043C\u0435\u0441\u0442\u0430. \u041D\u043E\u0432\u044B\u0435 \u0442\u0440\u0435\u043A\u0438 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B \u0434\u043E \u0432\u044B\u0445\u043E\u0434\u0430.|Low storage. New tracks are available until you quit.|Zu wenig Speicher. Neue Titel bleiben bis zum Beenden.|Stockage insuffisant. Nouveaux titres disponibles jusqu\u2019\xE0 la fermeture.|Falta espacio. Las pistas nuevas solo durar\xE1n esta sesi\xF3n.|Pouco espa\xE7o. Novas faixas s\xF3 duram at\xE9 sair.|\u0627\u0644\u0645\u0633\u0627\u062D\u0629 \u063A\u064A\u0631 \u0643\u0627\u0641\u064A\u0629. \u0627\u0644\u0645\u0642\u0627\u0637\u0639 \u0627\u0644\u062C\u062F\u064A\u062F\u0629 \u0645\u062A\u0627\u062D\u0629 \u062D\u062A\u0649 \u0627\u0644\u062E\u0631\u0648\u062C.|\u5BB9\u91CF\u4E0D\u8DB3\u306E\u305F\u3081\u3001\u65B0\u3057\u3044\u66F2\u306F\u4ECA\u56DE\u306E\u307F\u6709\u52B9\u3067\u3059\u3002|\u7A7A\u95F4\u4E0D\u8DB3\uFF0C\u65B0\u66F2\u76EE\u4EC5\u672C\u6B21\u6709\u6548\u3002
 scAdd|Добавить|Add|Hinzufügen|Ajouter|Añadir|Adicionar|إضافة|追加|添加
-scPlaceholder|Ссылка на трек или плейлист SoundCloud…|SoundCloud track or playlist URL…|SoundCloud-Track- oder Playlist-URL…|Lien d’un titre ou playlist SoundCloud…|URL de pista o playlist de SoundCloud…|URL de faixa ou playlist do SoundCloud…|رابط مقطع أو قائمة تشغيل SoundCloud…|SoundCloudの曲・プレイリストURL…|SoundCloud 曲目或歌单链接…
-scBadUrl|Вставь ссылку вида https://soundcloud.com/…|Paste a https://soundcloud.com/… link|Füge einen https://soundcloud.com/…-Link ein|Colle un lien https://soundcloud.com/…|Pega un enlace https://soundcloud.com/…|Cole um link https://soundcloud.com/…|الصق رابط https://soundcloud.com/…|https://soundcloud.com/… のリンクを貼り付けてください|请粘贴 https://soundcloud.com/… 链接
+scPlaceholder|Ссылка: SoundCloud, Spotify, Яндекс Музыка или радио…|Link: SoundCloud, Spotify, Yandex Music or stream…|Link: SoundCloud, Spotify, Yandex Music oder Stream…|Lien : SoundCloud, Spotify, Yandex Music ou radio…|Enlace: SoundCloud, Spotify, Yandex Music o radio…|Link: SoundCloud, Spotify, Yandex Music ou rádio…|رابط SoundCloud أو Spotify أو Yandex أو بث…|SoundCloud / Spotify / Yandex / ストリームURL…|SoundCloud / Spotify / Yandex / 电台链接…
+scBadUrl|Вставь ссылку SoundCloud, Spotify, Яндекс Музыки или прямой поток (.mp3/.aac).|Paste a SoundCloud, Spotify, Yandex Music, or direct stream URL (.mp3/.aac).|Füge einen SoundCloud-, Spotify-, Yandex- oder Stream-Link ein.|Colle un lien SoundCloud, Spotify, Yandex Music ou un flux audio.|Pega un enlace de SoundCloud, Spotify, Yandex Music o radio.|Cole um link SoundCloud, Spotify, Yandex Music ou rádio.|الصق رابط SoundCloud أو Spotify أو Yandex أو بث صوتي.|SoundCloud / Spotify / Yandex / 音声ストリームのURLを入力してください。|请粘贴 SoundCloud、Spotify、Yandex 或直链电台地址。
 scNote|Браузер не пускает звук из чужого плеера напрямую — подтверди общий доступ к звуку вкладки один раз, чтобы работали EQ и сабвуфер.|Browsers block direct audio access to embedded players — allow tab audio once to route SoundCloud through the cabin EQ & subwoofer.|Browser blockieren direkten Audiozugriff auf Widgets — erlaube Tab-Audio einmalig für EQ & Subwoofer.|Le navigateur bloque l’accès direct au lecteur — autorise l’audio de l’onglet une fois pour l’EQ et le caisson.|El navegador bloquea el audio directo del widget: permite el audio de la pestaña una vez para el EQ y subwoofer.|O navegador bloquea o áudio direto do widget — permita o áudio da aba uma vez para usar EQ e subwoofer.|يمنع المتصفح قراءة صوت المشغّل مباشرة — اسمح بصوت التبويب مرة واحدة لتشغيل EQ ومضخم الجهير.|ブラウザの制限により直接処理できません。タブ音声を一度共有すると車内EQ・サブが有効になります。|浏览器限制直接读取外部播放器音频 — 授权一次标签页音频即可启用车内 EQ 与低音炮。
 scCap|Саб/EQ (вкладка)|Sub/EQ (tab)|Sub/EQ (Tab)|Sub/EQ (onglet)|Sub/EQ (pestaña)|Sub/EQ (aba)|Sub/EQ (تبويب)|Sub/EQ (タブ)|Sub/EQ (标签页)
 scCapStop|Стоп захвата EQ|Stop EQ capture|EQ-Aufnahme stoppen|Arrêter capture EQ|Detener captura EQ|Parar captura EQ|إيقاف التقاط EQ|EQ共有を停止|停止 EQ 捕获
@@ -75,6 +77,10 @@ scCapUnsupported|Захват аудио вкладки не поддержив�
 scTapPlay|Если звук не стартовал автоматически — нажми Play прямо в плеере SoundCloud ниже.|If playback didn’t start automatically, click Play directly in the SoundCloud player below.|Falls die Wiedergabe nicht startet, klicke unten im SoundCloud-Player auf Play.|Si la lecture ne démarre pas, clique sur Play dans le lecteur SoundCloud ci-dessous.|Si no empieza solo, pulsa Play en el reproductor de SoundCloud abajo.|Se não iniciar sozinho, clique em Play no player SoundCloud abaixo.|إذا لم يبدأ التشغيل تلقائياً، اضغط Play داخل مشغّل SoundCloud أدناه.|自動再生されない場合は下のSoundCloudプレーヤーのPlayを押してください。|若未自动播放，请直接点击下方 SoundCloud 播放器中的播放按钮。
 scOffline|Не удалось загрузить плеер SoundCloud. Проверь интернет.|Couldn’t load the SoundCloud player. Check your connection.|SoundCloud-Player konnte nicht geladen werden. Verbindung prüfen.|Impossible de charger SoundCloud. Vérifie ta connexion.|No se pudo cargar SoundCloud. Revisa tu conexión.|Não foi possível carregar o SoundCloud. Verifique a conexão.|تعذّر تحميل مشغّل SoundCloud. تحقّق من الاتصال.|SoundCloudプレーヤーを読み込めませんでした。接続を確認してください。|无法加载 SoundCloud 播放器，请检查网络连接。
 scSource|SoundCloud|SoundCloud|SoundCloud|SoundCloud|SoundCloud|SoundCloud|SoundCloud|SoundCloud|SoundCloud
+radioSource|FM РАДИО · LIVE|FM RADIO · LIVE|FM-RADIO · LIVE|RADIO FM · LIVE|RADIO FM · LIVE|RÁDIO FM · LIVE|راديو FM · مباشر|FMラジオ · LIVE|FM 电台 · LIVE
+spotifySource|Spotify|Spotify|Spotify|Spotify|Spotify|Spotify|Spotify|Spotify|Spotify
+yandexSource|Яндекс Музыка|Yandex Music|Yandex Music|Yandex Music|Yandex Music|Yandex Music|ياندكس ميوزيك|Yandex Music|Yandex Music
+radioError|Не удалось подключиться к радиопотоку ({0}). Попробуй другую станцию.|Couldn’t connect to radio stream ({0}). Try another station.|Radiostream nicht erreichbar ({0}). Anderen Sender wählen.|Flux radio indisponible ({0}). Essaie une autre station.|No se pudo conectar a la radio ({0}). Prueba otra estación.|Não foi possível conectar à rádio ({0}). Tente outra estação.|تعذر الاتصال بالبث ({0}). جرّب محطة أخرى.|ラジオに接続できませんでした ({0})。別の局をお試しください。|无法连接电台流 ({0})，请尝试其他电台。
 duplicate|\u042D\u0442\u0438 \u0442\u0440\u0435\u043A\u0438 \u0443\u0436\u0435 \u0432 \u043F\u043B\u0435\u0439\u043B\u0438\u0441\u0442\u0435.|These tracks are already in the playlist.|Diese Titel sind bereits in der Playlist.|Ces titres sont d\xE9j\xE0 dans la playlist.|Las pistas ya est\xE1n en la lista.|As faixas j\xE1 est\xE3o na playlist.|\u0627\u0644\u0645\u0642\u0627\u0637\u0639 \u0645\u0648\u062C\u0648\u062F\u0629 \u0628\u0627\u0644\u0641\u0639\u0644 \u0641\u064A \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u062A\u0634\u063A\u064A\u0644.|\u3053\u306E\u66F2\u306F\u8FFD\u52A0\u6E08\u307F\u3067\u3059\u3002|\u8FD9\u4E9B\u66F2\u76EE\u5DF2\u5728\u5217\u8868\u4E2D\u3002
 `;
     for (const row of rows.trim().split("\n")) {
@@ -104,7 +110,29 @@ header small{font-size:10px;letter-spacing:.13em;color:#a6a6a7}#close{margin-lef
 input{accent-color:#fc6948}#seek{flex:1;min-width:0;height:5px}
 #controls{margin:0 0 14px;gap:6px}svg{width:20px;fill:currentColor}#controls button{padding:0;width:38px;height:38px;border-radius:50%}#toggle{width:48px!important;height:48px!important;background:#f96141;border-color:#fd896d;color:#190c08}#toggle:hover{background:#ff8268}
 label{margin-left:auto;color:#ccc;font-size:13px}#gain{width:100px}#gainText{min-width:36px;font-variant-numeric:tabular-nums}
-#add{width:100%;height:38px;font-weight:600}#scRow{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}#scUrl{flex:1 1 180px;min-width:0;height:34px;padding:0 10px;border-radius:8px;border:1px solid #ffffff1c;background:#0d1014;color:#f5f2ee;font:13px "Segoe UI",sans-serif;cursor:text}#scUrl:focus{outline:1px solid #fc6948;border-color:#fc6948}#scAdd{flex:none;height:34px;padding:0 12px;border-color:#ff7a3b55;color:#ffab85;font-size:13px;font-weight:600}#scCap{flex:1 0 100%;height:34px;gap:7px;font-size:12.5px;font-weight:600;border-color:#ff7a3b66;color:#ffd0bc;background:#f9614114}#scCap[aria-pressed=true]{background:#22c55e22;border-color:#22c55e99;color:#bbf7d0}#scCap:before{content:"";width:7px;height:7px;border-radius:50%;background:#f59e0b}#scCap[aria-pressed=true]:before{background:#22c55e;box-shadow:0 0 8px #22c55e}#scDspBanner{margin:10px 0 6px;padding:10px 12px;border-radius:10px;border:1px solid #f59e0b66;background:#f59e0b14;display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:1.4;color:#fde6c4}#scDspBanner.on{border-color:#22c55e66;background:#22c55e14;color:#dcfce7;flex-direction:row;align-items:center;justify-content:space-between}#scDspBtn{align-self:flex-start;min-height:30px;padding:0 12px;font-size:12.5px;font-weight:650;background:#f96141;color:#1a0d09;border:0}#scDspBanner.on #scDspBtn{background:#ffffff14;color:#e5e7eb;border:1px solid #ffffff29;align-self:center;flex:none}#room[data-dsp=off] :is(#bands,#parameters),#trunk[data-dsp=off] .param{opacity:.48;transition:opacity .2s}#scWrap{margin:8px 0 6px;border-radius:8px;overflow:hidden;border:1px solid #ffffff14;background:#0a0d10}#scFrame{display:block;width:100%;height:108px;border:0}#notice,#mute{color:#ffad85;font-size:12.5px;line-height:1.35;margin:6px 0}#list{list-style:none;padding:0;margin:8px 0;max-height:20vh;overflow:auto;scrollbar-width:thin}
+#add{width:100%;height:36px;font-weight:600;border-color:#ffffff2e}
+#srcTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:8px 0 9px;padding:3px;border-radius:10px;background:#090b0f;border:1px solid #ffffff14}
+#srcTabs button{height:30px;border:0;border-radius:7px;background:none;color:#9da5ac;font-size:12px;font-weight:650;letter-spacing:.01em;transition:all .16s}
+#srcTabs button:hover{color:#fff;background:#ffffff0d}
+#srcTabs button[aria-selected=true]{background:linear-gradient(135deg,#fc6948,#e04c2b);color:#1a0c08;box-shadow:0 2px 10px #f9614140}
+.srcPane[hidden]{display:none!important}
+#fmGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:178px;overflow:auto;scrollbar-width:thin;padding-right:2px}
+.fmCard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:7px 9px;border-radius:9px;border:1px solid #ffffff16;background:linear-gradient(160deg,#181c21,#0c0f13);color:#e8eaec;text-align:left;cursor:pointer;transition:all .15s;min-width:0;position:relative}
+.fmCard:hover{border-color:#ffffff44;background:linear-gradient(160deg,#22262d,#11151b)}
+.fmCard.active{border-color:#ff7e52;background:linear-gradient(145deg,#2b1812,#120d0c);box-shadow:inset 0 0 0 1px #ff7e5240,0 0 12px #f9614122}
+.fmTop{display:flex;align-items:center;justify-content:space-between;width:100%;gap:6px}
+.fmFreq{font:700 12px/1 Consolas,monospace;color:#ff9b71;letter-spacing:.04em}
+.fmTag{font:700 9px/1 Consolas,monospace;padding:2px 4px;border-radius:4px;background:#22c55e1e;color:#86efac;border:1px solid #22c55e44;text-transform:uppercase}
+.fmCard.active .fmTag{background:#f9614130;color:#ffd0bc;border-color:#ff805c80}
+.fmName{font:650 12px/1.2 "Segoe UI",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+.fmGenre{font:400 10.5px/1.15 "Segoe UI",sans-serif;color:#98a0a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+.svcPills{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px}
+.svcPill{font:650 10.5px/1 "Segoe UI",sans-serif;padding:4px 7px;border-radius:999px;border:1px solid #ffffff1c;background:#0d1015;color:#cbd5e1;letter-spacing:.02em}
+.svcPill.sc{border-color:#ff6a2b55;color:#ffad85;background:#ff6a2b14}
+.svcPill.sp{border-color:#1db95455;color:#86efac;background:#1db95414}
+.svcPill.ym{border-color:#ffcc0055;color:#fde68a;background:#ffcc0014}
+.svcPill.fm{border-color:#38bdf855;color:#7dd3fc;background:#38bdf814}
+#scRow{display:flex;gap:6px;flex-wrap:wrap}#scUrl{flex:1 1 180px;min-width:0;height:35px;padding:0 10px;border-radius:8px;border:1px solid #ffffff22;background:#0b0e12;color:#f5f2ee;font:12.5px "Segoe UI",sans-serif;cursor:text}#scUrl:focus{outline:1px solid #fc6948;border-color:#fc6948}#scAdd{flex:none;height:35px;padding:0 13px;border-color:#ff7a3b66;background:#f9614122;color:#ffd0bc;font-size:12.5px;font-weight:650}#scAdd:hover{background:#f9614140}#scCap{flex:1 0 100%;height:33px;gap:7px;font-size:12px;font-weight:600;border-color:#ff7a3b66;color:#ffd0bc;background:#f9614114}#scCap[aria-pressed=true]{background:#22c55e22;border-color:#22c55e99;color:#bbf7d0}#scCap:before{content:"";width:7px;height:7px;border-radius:50%;background:#f59e0b}#scCap[aria-pressed=true]:before{background:#22c55e;box-shadow:0 0 8px #22c55e}#scDspBanner{margin:10px 0 6px;padding:10px 12px;border-radius:10px;border:1px solid #f59e0b66;background:#f59e0b14;display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:1.4;color:#fde6c4}#scDspBanner.on{border-color:#22c55e66;background:#22c55e14;color:#dcfce7;flex-direction:row;align-items:center;justify-content:space-between}#scDspBtn{align-self:flex-start;min-height:30px;padding:0 12px;font-size:12.5px;font-weight:650;background:#f96141;color:#1a0d09;border:0}#scDspBanner.on #scDspBtn{background:#ffffff14;color:#e5e7eb;border:1px solid #ffffff29;align-self:center;flex:none}#room[data-dsp=off] :is(#bands,#parameters),#trunk[data-dsp=off] .param{opacity:.48;transition:opacity .2s}#scWrap,#embedWrap{margin:8px 0 6px;border-radius:9px;overflow:hidden;border:1px solid #ffffff1a;background:#090b0f}#scFrame,#embedFrame{display:block;width:100%;height:112px;border:0;background:#090b0f}.liveDot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e;margin-right:5px;animation:pioPulse 1.4s ease-in-out infinite}@keyframes pioPulse{50%{opacity:.35}}.srcBadge{display:inline-block;font:700 9px/1 Consolas,monospace;padding:2px 4px;border-radius:3px;margin-right:6px;vertical-align:middle;text-transform:uppercase}.srcBadge.fm{background:#38bdf824;color:#7dd3fc}.srcBadge.sc{background:#ff6a2b28;color:#ffad85}.srcBadge.sp{background:#1db95428;color:#86efac}.srcBadge.ym{background:#ffcc0028;color:#fde68a}.srcBadge.local{background:#ffffff16;color:#cbd5e1}#notice,#mute{color:#ffad85;font-size:12px;line-height:1.35;margin:6px 0}#list{list-style:none;padding:0;margin:6px 0;max-height:16vh;overflow:auto;scrollbar-width:thin}
 li{display:flex;border-bottom:1px solid #ffffff0f}li button{border:0;background:none;text-align:left}li button:first-child{flex:1;justify-content:flex-start;overflow-wrap:anywhere;min-width:0;padding:9px 8px}li button:first-child:before{content:attr(data-index);font:12px Consolas;margin-right:12px;color:#999}li button:last-child{font-size:20px;color:#aaa}.active button:first-child{color:#ff8665}.active button:first-child:before{color:#ff8665}
 footer,#keys{font-size:12px;line-height:1.55;color:#aaa}#keys{margin-top:14px;gap:6px;flex-wrap:wrap;color:#ccc}#keys kbd:not(:first-child){margin-left:7px}#keys kbd+kbd{margin-left:0!important}
 @media(max-height:650px){section{padding:10px 16px}#list{max-height:15vh}#glass{padding:10px 16px;margin:6px 0}}
@@ -166,7 +194,7 @@ dialog.wide{width:min(960px,96vw)}
 <dialog aria-label="\u041C\u0430\u0433\u043D\u0438\u0442\u043E\u043B\u0430 Pioneer"><section>
 <header><strong>Pioneer</strong><small>MVH-150UB</small><button id="sound" aria-expanded="false" aria-controls="room"><svg viewBox="0 0 24 24"><path d="M5 3v8m0 5v5M2 14h6m4-11v3m0 5v10M9 8h6m4-5v10m0 5v3m-3-5h6"/></svg>\u0417\u0432\u0443\u043A</button><button title="\u0417\u0430\u043A\u0440\u044B\u0442\u044C \xB7 Esc" id="close" aria-label="\u0417\u0430\u043A\u0440\u044B\u0442\u044C">\xD7</button></header><div class="layout"><div class="library">
 <div id="glass"><div class="top"><span id="source"></span><span id="position"></span></div>
-<div id="song"></div><div id="meter" aria-hidden="true"></div><div id="scWrap" hidden><iframe id="scFrame" title="SoundCloud player" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" scrolling="no" frameborder="no"></iframe></div><div class="top"><input id="seek" aria-label="\u041F\u0435\u0440\u0435\u043C\u043E\u0442\u043A\u0430" type="range" min="0" max="1000" value="0"><output id="clock"></output></div></div>
+<div id="song"></div><div id="meter" aria-hidden="true"></div><div id="scWrap" hidden><iframe id="scFrame" title="SoundCloud player" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" scrolling="no" frameborder="no"></iframe></div><div id="embedWrap" hidden><iframe id="embedFrame" title="Streaming player" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" scrolling="no" frameborder="no"></iframe></div><div class="top"><input id="seek" aria-label="\u041F\u0435\u0440\u0435\u043C\u043E\u0442\u043A\u0430" type="range" min="0" max="1000" value="0"><output id="clock"></output></div></div>
 <div id="controls">
 <button id="back" title="\u041F\u0440\u0435\u0434\u044B\u0434\u0443\u0449\u0438\u0439 \xB7 [" aria-label="\u041F\u0440\u0435\u0434\u044B\u0434\u0443\u0449\u0438\u0439"><svg viewBox="0 0 24 24"><path d="M5 5h2v14H5zM20 5L8 12l12 7z"/></svg></button>
 <button id="toggle"></button>
@@ -176,8 +204,22 @@ dialog.wide{width:min(960px,96vw)}
 <h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="1.5" width="18" height="21" rx="3"/><circle cx="12" cy="13" r="6.3"/><circle cx="12" cy="13" r="2.4"/><path d="M7 4.5h2m6 0h2"/></svg>\u0421\u0430\u0431\u0432\u0443\u0444\u0435\u0440 \u0432 \u0431\u0430\u0433\u0430\u0436\u043D\u0438\u043A\u0435<span id="vibration" title="\u0414\u0440\u0435\u0431\u0435\u0437\u0433 \u043E\u0431\u0448\u0438\u0432\u043A\u0438" aria-hidden="true"><i></i></span></h3>
 </div><div id="mute" hidden>\u0417\u0432\u0443\u043A \u0438\u0433\u0440\u044B \u0432\u044B\u043A\u043B\u044E\u0447\u0435\u043D. \u041D\u0430\u0436\u043C\u0438 M \u043F\u043E\u0441\u043B\u0435 \u0437\u0430\u043A\u0440\u044B\u0442\u0438\u044F \u043F\u043B\u0435\u0435\u0440\u0430.</div>
 <input id="files" type="file" accept="audio/*,.mp3,.flac,.wav,.ogg,.m4a,.opus" multiple hidden>
-<button id="add">\uFF0B \u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u043C\u0443\u0437\u044B\u043A\u0443</button>
-<div id="scRow"><input id="scUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://soundcloud.com/…"><button id="scAdd" type="button">SoundCloud</button><button id="scCap" type="button" aria-pressed="false" hidden>Sub/EQ (tab)</button></div>
+<div id="srcTabs" role="tablist" aria-label="Источники звука">
+  <button type="button" role="tab" data-tab="radio" aria-selected="true">Радио FM</button>
+  <button type="button" role="tab" data-tab="stream" aria-selected="false">Стриминг</button>
+  <button type="button" role="tab" data-tab="files" aria-selected="false">Файлы</button>
+</div>
+<div id="paneRadio" class="srcPane"><div id="fmGrid"></div></div>
+<div id="paneStream" class="srcPane" hidden>
+  <div class="svcPills">
+    <span class="svcPill sc">SoundCloud · плейлисты</span>
+    <span class="svcPill sp">Spotify</span>
+    <span class="svcPill ym">Яндекс Музыка</span>
+    <span class="svcPill fm">MP3/AAC поток</span>
+  </div>
+  <div id="scRow"><input id="scUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://soundcloud.com/… · open.spotify.com/… · music.yandex.ru/…"><button id="scAdd" type="button">Добавить</button><button id="scCap" type="button" aria-pressed="false" hidden>Sub/EQ (tab)</button></div>
+</div>
+<div id="paneFiles" class="srcPane" hidden><button id="add">\uFF0B \u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u043C\u0443\u0437\u044B\u043A\u0443</button></div>
 <div id="notice" role="status"></div>
 <ol id="list"></ol><footer>\u041F\u0435\u0440\u0435\u0442\u0430\u0449\u0438 \u0444\u0430\u0439\u043B\u044B \u0432 \u0438\u0433\u0440\u0443 \u0438\u043B\u0438 \u0432\u044B\u0431\u0435\u0440\u0438 \u0438\u0445 \u043D\u0430 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435. \u041A\u043E\u043F\u0438\u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u044E\u0442\u0441\u044F \u0432 \u043F\u0440\u043E\u0444\u0438\u043B\u0435 \u043C\u043E\u0434\u0430.</footer>
 <div id="keys"><kbd>K</kbd> \u041F\u0430\u0443\u0437\u0430 <kbd>[</kbd><kbd>]</kbd> \u0422\u0440\u0435\u043A\u0438 <kbd>I</kbd> \u0423\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0439 \u0434\u043B\u044F \u043A\u0440\u0443\u043F\u043D\u043E\u0433\u043E \u043F\u043B\u0430\u043D\u0430</div>
@@ -193,6 +235,7 @@ dialog.wide{width:min(960px,96vw)}
 <div id="feedback" aria-live="polite"></div>
 </aside></div></section></dialog>`;
     const $ = (s) => shadow.querySelector(s), audio = new window.Audio(), dialog = $("dialog");
+    audio.crossOrigin = "anonymous";
     const layout = document.createElement("style");
     layout.textContent = `
     :host{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -302,7 +345,7 @@ dialog.wide{width:min(960px,96vw)}
       $("#add").textContent = "\uFF0B " + t("add");
       $("#scUrl").placeholder = t("scPlaceholder");
       $("#scUrl").setAttribute("aria-label", t("scPlaceholder"));
-      $("#scAdd").textContent = "SoundCloud";
+      $("#scAdd").textContent = "Добавить";
       $("#scAdd").title = t("scAdd");
       syncCapBtn();
       $("footer").textContent = (touch ? "" : t("drop") + " ") + t("storage");
@@ -369,9 +412,17 @@ dialog.wide{width:min(960px,96vw)}
     };
     const items = () => list[idx];
     const isSC = (item = items()) => item?.kind === "soundcloud";
+    const isSpotify = (item = items()) => item?.kind === "spotify";
+    const isYandex = (item = items()) => item?.kind === "yandex";
+    const isRadio = (item = items()) => item?.kind === "radio";
+    const isEmbed = (item = items()) => isSC(item) || isSpotify(item) || isYandex(item);
     let scWidget = null, scApiPromise = null, scReady = false, scPlaying = false, scPosMs = 0, scDurMs = 0, scLoadedUrl = "", scPendingPlay = false, scPlayTimer = 0;
+    let scSoundCount = 1, scSoundIndex = 0, scTrackTitle = "", scAdvanceTimer = 0;
+    let spController = null, spApiPromise = null, spPlaying = false, spPosMs = 0, spDurMs = 0, spLoadedUri = "";
+    let embedLoadedUrl = "";
+    let radioCorsFallbackTried = false;
     let tabStream = null, tabSource = null, tabCapturing = false, tabDeclined = false, tabPrompting = false, tabCapError = "";
-    const playing = () => tabCapturing || (isSC() ? scPlaying : (!audio.paused && !audio.ended));
+    const playing = () => tabCapturing || (isSC() ? scPlaying : isSpotify() ? spPlaying : isYandex() ? false : (!audio.paused && !audio.ended));
     const pad = (x) => String(x).padStart(2, "0"), duration = (t2) => Number.isFinite(t2) ? Math.floor(t2 / 60) + ":" + pad(Math.floor(t2 % 60)) : "0:00";
     const warn2 = (t2) => {
       $("#notice").textContent = t2;
@@ -590,7 +641,7 @@ dialog.wide{width:min(960px,96vw)}
     }
     function syncCapBtn() {
       const btn = $("#scCap");
-      const showSc = isSC() || tabCapturing;
+      const showSc = isEmbed() || tabCapturing;
       if (btn) {
         btn.hidden = !showSc;
         btn.setAttribute("aria-pressed", String(tabCapturing));
@@ -641,7 +692,7 @@ dialog.wide{width:min(960px,96vw)}
         try { scWidget.setVolume(muted ? 0 : Math.round(volume * 100)); } catch {}
       }
       if (!silent) {
-        warn2(isSC() ? t("scNote") : "");
+        warn2(isEmbed() ? t("scNote") : "");
         status();
       }
       wakeLevel();
@@ -1006,28 +1057,50 @@ dialog.wide{width:min(960px,96vw)}
       });
       return "https://w.soundcloud.com/player/?" + params.toString();
     }
+    function updateSCFrameHeight() {
+      const frame = $("#scFrame");
+      const cur = items();
+      const playlist = scSoundCount > 1 || !!(cur && /\/sets\/|\/playlists\//i.test(cur.url || ""));
+      if (frame) frame.style.height = playlist ? "152px" : "108px";
+    }
     function bindSCWidget(Widget) {
       if (scWidget) return scWidget;
       const frame = $("#scFrame");
       const w = Widget(frame);
       scWidget = w;
-      w.bind(Widget.Events.READY, () => {
-        scReady = true;
-        try { w.setVolume(tabCapturing ? 100 : (muted ? 0 : Math.round(volume * 100))); } catch {}
-        w.getDuration((d) => { scDurMs = Number(d) || 0; progress(); });
+      const syncSCSoundInfo = () => {
+        w.getSounds((arr) => {
+          scSoundCount = Array.isArray(arr) && arr.length ? arr.length : 1;
+          updateSCFrameHeight();
+          status();
+        });
+        w.getCurrentSoundIndex((i) => {
+          const ni = Number(i);
+          if (Number.isFinite(ni) && ni >= 0) scSoundIndex = ni;
+          status();
+        });
         w.getCurrentSound((sound) => {
           const cur = items();
           if (isSC(cur) && sound?.title) {
             const label = sound.user?.username && !sound.title.includes(sound.user.username)
               ? sound.user.username + " \u2014 " + sound.title
               : sound.title;
-            if (cur.name !== label) {
+            scTrackTitle = label;
+            if (scSoundCount <= 1 && cur.name !== label) {
               cur.name = label;
               storage("put", cur).catch(() => {});
               rows();
+            } else {
+              status();
             }
           }
         });
+      };
+      w.bind(Widget.Events.READY, () => {
+        scReady = true;
+        try { w.setVolume(tabCapturing ? 100 : (muted ? 0 : Math.round(volume * 100))); } catch {}
+        w.getDuration((d) => { scDurMs = Number(d) || 0; progress(); });
+        syncSCSoundInfo();
         if (scPendingPlay) {
           scPendingPlay = false;
           try { w.play(); } catch {}
@@ -1039,30 +1112,41 @@ dialog.wide{width:min(960px,96vw)}
       });
       w.bind(Widget.Events.PLAY, () => {
         clearTimeout(scPlayTimer);
+        clearTimeout(scAdvanceTimer);
         scPlaying = true;
         scPendingPlay = false;
         broken = false;
         window.pioneer.stopEntry?.();
         if (!tabCapturing) warn2(t("scNote"));
         w.getDuration((d) => { if (d) scDurMs = Number(d); });
-        w.getCurrentSound((sound) => {
-          const cur = items();
-          if (isSC(cur) && sound?.title) {
-            const label = sound.user?.username && !sound.title.includes(sound.user.username)
-              ? sound.user.username + " \u2014 " + sound.title
-              : sound.title;
-            if (cur.name !== label) {
-              cur.name = label;
-              storage("put", cur).catch(() => {});
-              rows();
-            }
-          }
-        });
+        syncSCSoundInfo();
         status();
         wakeLevel();
       });
       w.bind(Widget.Events.PAUSE, () => { scPlaying = false; status(); });
-      w.bind(Widget.Events.FINISH, () => { scPlaying = false; step(1); });
+      w.bind(Widget.Events.FINISH, () => {
+        scPlaying = false;
+        clearTimeout(scAdvanceTimer);
+        w.getSounds((arr) => {
+          const count = Array.isArray(arr) && arr.length ? arr.length : scSoundCount;
+          scSoundCount = count;
+          w.getCurrentSoundIndex((ci) => {
+            const curIdx = Number.isFinite(Number(ci)) ? Number(ci) : scSoundIndex;
+            scSoundIndex = curIdx;
+            if (count > 1 && curIdx < count - 1) {
+              scAdvanceTimer = setTimeout(() => {
+                if (isSC() && !scPlaying && scWidget && scReady) {
+                  try { scWidget.skip(curIdx + 1); scWidget.play(); } catch {}
+                }
+              }, 700);
+            } else if (count > 1 && list.length <= 1) {
+              try { scWidget.skip(0); scWidget.play(); } catch {}
+            } else {
+              step(1);
+            }
+          });
+        });
+      });
       w.bind(Widget.Events.PLAY_PROGRESS, (ev) => {
         scPosMs = Number(ev?.currentPosition) || 0;
         if (ev?.relativePosition > 0 && scDurMs <= 0) scDurMs = scPosMs / ev.relativePosition;
@@ -1070,10 +1154,101 @@ dialog.wide{width:min(960px,96vw)}
       });
       w.bind(Widget.Events.ERROR, () => {
         clearTimeout(scPlayTimer);
+        clearTimeout(scAdvanceTimer);
         scPlaying = false;
         fail();
       });
       return w;
+    }
+    function loadSpotifyAPI() {
+      if (window.SpotifyIframeApi) return Promise.resolve(window.SpotifyIframeApi);
+      if (spApiPromise) return spApiPromise;
+      spApiPromise = new Promise((resolve, reject) => {
+        const timerId = setTimeout(() => reject(new Error("Spotify timeout")), 10000);
+        window.onSpotifyIframeApiReady = (IFrameAPI) => {
+          clearTimeout(timerId);
+          window.SpotifyIframeApi = IFrameAPI;
+          resolve(IFrameAPI);
+        };
+        const s = document.createElement("script");
+        s.src = "https://open.spotify.com/embed/iframe-api/v1";
+        s.async = true;
+        s.onerror = () => {
+          clearTimeout(timerId);
+          spApiPromise = null;
+          reject(new Error("Spotify API failed"));
+        };
+        document.head.append(s);
+      });
+      return spApiPromise;
+    }
+    function mountEmbedTrack(cur, go) {
+      const wrap = $("#embedWrap");
+      const frame = $("#embedFrame");
+      wrap.hidden = false;
+      frame.style.height = (cur.height || 160) + "px";
+      spPlaying = false;
+      spPosMs = 0;
+      spDurMs = 0;
+      if (isSpotify(cur)) {
+        if (spController && cur.spotifyUri) {
+          if (spLoadedUri !== cur.spotifyUri) {
+            spLoadedUri = cur.spotifyUri;
+            try { spController.loadUri(cur.spotifyUri); } catch {}
+          }
+          if (go) { try { spController.play(); } catch {} }
+        } else {
+          if (embedLoadedUrl !== cur.embedUrl) {
+            frame.src = cur.embedUrl;
+            embedLoadedUrl = cur.embedUrl;
+          }
+          if (cur.spotifyUri) {
+            loadSpotifyAPI().then((API) => {
+              if (!isSpotify() || items() !== cur || spController) return;
+              API.createController(frame, { uri: cur.spotifyUri, width: "100%", height: cur.height || 160, theme: "dark" }, (ctrl) => {
+                spController = ctrl;
+                spLoadedUri = cur.spotifyUri;
+                ctrl.addListener("playback_update", (e) => {
+                  const d = e?.data;
+                  if (!d) return;
+                  spPlaying = !d.isPaused && !d.isBuffering;
+                  spPosMs = Number(d.position) || 0;
+                  spDurMs = Number(d.duration) || 0;
+                  if (spPlaying) window.pioneer.stopEntry?.();
+                  progress();
+                  status();
+                });
+                if (go) { try { ctrl.play(); } catch {} }
+              });
+            }).catch(() => {});
+          }
+        }
+      } else {
+        if (spController) {
+          try { spController.pause(); } catch {}
+          spController = null;
+          spLoadedUri = "";
+        }
+        if (embedLoadedUrl !== cur.embedUrl) {
+          frame.src = cur.embedUrl;
+          embedLoadedUrl = cur.embedUrl;
+        }
+      }
+      if (go && !tabCapturing) warn2(t("scNote"));
+    }
+    function clearOtherEmbed() {
+      if (spController) {
+        try { spController.pause(); } catch {}
+      }
+      spPlaying = false;
+      const frame = $("#embedFrame");
+      if (frame && embedLoadedUrl) {
+        frame.src = "about:blank";
+        embedLoadedUrl = "";
+        spController = null;
+        spLoadedUri = "";
+      }
+      $("#embedWrap").hidden = true;
     }
     function mountSCTrack(trackUrl, go) {
       const ticket = seq;
@@ -1137,23 +1312,44 @@ dialog.wide{width:min(960px,96vw)}
       });
     }
     function progress() {
-      const t2 = isSC() ? scPosMs / 1e3 : audio.currentTime;
-      const len = isSC() ? scDurMs / 1e3 : audio.duration;
+      if (isRadio()) {
+        $("#clock").innerHTML = playing() ? '<span class="liveDot"></span>LIVE · FM' : "FM";
+        $("#seek").disabled = true;
+        $("#seek").value = playing() ? 1e3 : 0;
+        return;
+      }
+      const t2 = isSC() ? scPosMs / 1e3 : isSpotify() ? spPosMs / 1e3 : audio.currentTime;
+      const len = isSC() ? scDurMs / 1e3 : isSpotify() ? spDurMs / 1e3 : audio.duration;
       $("#clock").textContent = duration(t2) + " / " + duration(len);
       $("#seek").disabled = !(len > 0);
       $("#seek").value = len ? Math.round(t2 / len * 1e3) : 0;
     }
+    function syncFMGrid() {
+      const cur = items();
+      shadow.querySelectorAll(".fmCard").forEach((el) => {
+        el.classList.toggle("active", !!(cur && isRadio(cur) && cur.url === el.dataset.url));
+      });
+    }
     function status() {
-      $("#song").textContent = items()?.name || t("empty");
-      $("#position").textContent = items() ? pad(idx + 1) + " / " + pad(list.length) : "USB";
+      const cur = items();
+      const scDisplay = cur && isSC(cur) && scSoundCount > 1 && scTrackTitle
+        ? `[${scSoundIndex + 1}/${scSoundCount}] ${scTrackTitle}`
+        : cur?.name || t("empty");
+      $("#song").textContent = cur && isRadio(cur) && cur.freq ? `FM ${cur.freq} · ${cur.name}` : scDisplay;
+      $("#position").textContent = cur
+        ? (isSC(cur) && scSoundCount > 1 ? `PL ${scSoundIndex + 1}/${scSoundCount}` : pad(idx + 1) + " / " + pad(list.length))
+        : "FM / USB";
       $("#toggle").innerHTML = playing() ? '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg>';
       $("#toggle").title = t(playing() ? "pause" : "play") + (touch ? "" : " \xB7 K");
       $("#toggle").setAttribute("aria-label", $("#toggle").title);
-      $("#back").disabled = $("#next").disabled = !items();
-      $("#source").textContent = t(broken ? "error" : isSC() ? "scSource" : playing() ? "playing" : items() ? "pause" : "library");
-      $("#scWrap").hidden = !isSC();
-      $("#meter").hidden = isSC() && !tabCapturing;
+      $("#back").disabled = $("#next").disabled = !cur;
+      const srcKey = broken ? "error" : isRadio(cur) ? "radioSource" : isSC(cur) ? "scSource" : isSpotify(cur) ? "spotifySource" : isYandex(cur) ? "yandexSource" : playing() ? "playing" : cur ? "pause" : "library";
+      $("#source").textContent = t(srcKey);
+      $("#scWrap").hidden = !isSC(cur);
+      $("#embedWrap").hidden = !(isSpotify(cur) || isYandex(cur));
+      $("#meter").hidden = isEmbed(cur) && !tabCapturing;
       syncCapBtn();
+      syncFMGrid();
       $("#list").querySelectorAll("li").forEach((el, i) => el.classList.toggle("active", i === idx));
       progress();
       oldFrame = "";
@@ -1164,14 +1360,18 @@ dialog.wide{width:min(960px,96vw)}
       target.replaceChildren();
       list.forEach((track, i) => {
         const row = document.createElement("li"), song = document.createElement("button"), remove = document.createElement("button");
-        song.textContent = track.name;
+        const badge = document.createElement("span");
+        const bCls = isRadio(track) ? "fm" : isSC(track) ? "sc" : isSpotify(track) ? "sp" : isYandex(track) ? "ym" : "local";
+        badge.className = "srcBadge " + bCls;
+        badge.textContent = bCls === "fm" ? "FM" : bCls === "sc" ? "SC" : bCls === "sp" ? "SP" : bCls === "ym" ? "ЯМ" : "MP3";
+        song.append(badge, document.createTextNode(track.name));
         song.title = track.name;
         song.dataset.index = pad(i + 1);
         song.onclick = () => {
           if (i === idx) toggle();
           else {
             select(i, true);
-            if (isSC(track)) maybeAutoCapture();
+            if (isEmbed(track)) maybeAutoCapture();
           }
         };
         remove.textContent = "\xD7";
@@ -1197,7 +1397,7 @@ dialog.wide{width:min(960px,96vw)}
       status();
     }
     async function play() {
-      if (!items()) return $("#files").click();
+      if (!items()) return switchTab("radio");
       if (isSC()) {
         window.pioneer.stopEntry?.();
         const cur = items();
@@ -1211,6 +1411,22 @@ dialog.wide{width:min(960px,96vw)}
         } else {
           mountSCTrack(targetUrl, true);
         }
+        maybeAutoCapture();
+        return;
+      }
+      if (isSpotify()) {
+        window.pioneer.stopEntry?.();
+        if (spController) {
+          try { spController.togglePlay(); } catch {}
+        } else {
+          mountEmbedTrack(items(), true);
+        }
+        maybeAutoCapture();
+        return;
+      }
+      if (isYandex()) {
+        window.pioneer.stopEntry?.();
+        mountEmbedTrack(items(), true);
         maybeAutoCapture();
         return;
       }
@@ -1230,12 +1446,17 @@ dialog.wide{width:min(960px,96vw)}
     }
     function select(i, go) {
       seq++;
+      clearTimeout(scAdvanceTimer);
       audio.pause();
       if (scWidget && scReady) {
         try { scWidget.pause(); } catch {}
       }
       scPlaying = false;
       scPendingPlay = false;
+      scSoundCount = 1;
+      scSoundIndex = 0;
+      scTrackTitle = "";
+      radioCorsFallbackTried = false;
       broken = false;
       warn2("");
       if (url) {
@@ -1245,18 +1466,36 @@ dialog.wide{width:min(960px,96vw)}
       idx = i;
       const cur = items();
       if (cur && isSC(cur)) {
+        clearOtherEmbed();
         audio.removeAttribute("src");
         audio.load();
         save("current", cur.id);
         warn2(tabCapturing ? t("scCapOn") : t("scNote"));
+        updateSCFrameHeight();
         mountSCTrack(cur.embedUrl || cur.url, go);
-      } else if (cur) {
+      } else if (cur && (isSpotify(cur) || isYandex(cur))) {
+        audio.removeAttribute("src");
+        audio.load();
+        save("current", cur.id);
+        warn2(tabCapturing ? t("scCapOn") : t("scNote"));
+        mountEmbedTrack(cur, go);
+      } else if (cur && isRadio(cur)) {
+        clearOtherEmbed();
         if (tabCapturing) stopTabCapture(true);
+        audio.crossOrigin = "anonymous";
+        audio.src = cur.url;
+        save("current", cur.id);
+        if (go) play();
+      } else if (cur) {
+        clearOtherEmbed();
+        if (tabCapturing) stopTabCapture(true);
+        audio.crossOrigin = "anonymous";
         url = URL.createObjectURL(cur.file);
         audio.src = url;
         save("current", cur.id);
         if (go) play();
       } else {
+        clearOtherEmbed();
         if (tabCapturing) stopTabCapture(true);
         audio.removeAttribute("src");
         audio.load();
@@ -1274,42 +1513,74 @@ dialog.wide{width:min(960px,96vw)}
         }
         return;
       }
+      if (isSpotify()) {
+        play();
+        return;
+      }
+      if (isYandex()) {
+        warn2(t("scTapPlay"));
+        return;
+      }
       if (playing()) audio.pause();
       else if (broken) select(idx, true);
       else play();
     }
     function step(delta) {
+      if (isSC() && scWidget && scReady && scSoundCount > 1) {
+        if (delta > 0 && scSoundIndex < scSoundCount - 1) {
+          scSoundIndex++;
+          try { scWidget.next(); } catch {}
+          status();
+          return;
+        }
+        if (delta < 0 && scSoundIndex > 0) {
+          scSoundIndex--;
+          try { scWidget.prev(); } catch {}
+          status();
+          return;
+        }
+      }
       if (list.length) select((idx + delta + list.length) % list.length, true);
     }
     audio.onended = () => step(1);
     audio.onplay = audio.onpause = audio.onloadedmetadata = status;
     audio.onerror = () => {
+      const cur = items();
+      if (cur && isRadio(cur) && audio.src === cur.url) {
+        if (!radioCorsFallbackTried && !engine && audio.crossOrigin === "anonymous") {
+          radioCorsFallbackTried = true;
+          audio.removeAttribute("crossorigin");
+          audio.src = cur.url;
+          audio.play().catch(() => {
+            broken = true;
+            warn2(t("radioError", cur.name));
+            status();
+          });
+          return;
+        }
+        broken = true;
+        warn2(t("radioError", cur.name));
+        status();
+        return;
+      }
       if (url && audio.src === url) fail();
     };
     audio.ontimeupdate = progress;
     $("#seek").oninput = () => {
+      if (isRadio()) return;
       if (isSC()) {
         if (scWidget && scDurMs > 0) scWidget.seekTo(Math.round(scDurMs * $("#seek").value / 1e3));
+        progress();
+        return;
+      }
+      if (isSpotify()) {
+        if (spController && spDurMs > 0) spController.seek(Math.round(spDurMs * $("#seek").value / 1e3 / 1e3));
         progress();
         return;
       }
       if (audio.duration) audio.currentTime = audio.duration * $("#seek").value / 1e3;
       progress();
     };
-    function parseSCUrl(raw) {
-      const s = String(raw || "").trim();
-      if (!s) return "";
-      try {
-        const u = new URL(s.startsWith("http") ? s : "https://" + s);
-        if (!/(^|\.)soundcloud\.com$/i.test(u.hostname)) return "";
-        if (!u.pathname || u.pathname === "/") return "";
-        const host = u.hostname.toLowerCase() === "m.soundcloud.com" ? "https://soundcloud.com" : u.origin;
-        const tok = u.searchParams.get("secret_token");
-        return host + u.pathname + (tok ? "?secret_token=" + encodeURIComponent(tok) : "");
-      } catch {
-        return "";
-      }
-    }
     function extractCanonicalSCUrl(html) {
       if (!html) return "";
       const m = String(html).match(/src="[^"]*?[?&]url=([^"&]+)/i);
@@ -1321,48 +1592,101 @@ dialog.wide{width:min(960px,96vw)}
         return "";
       }
     }
-    async function addSoundCloud(raw) {
-      const cleanUrl = parseSCUrl(raw);
-      if (!cleanUrl) return warn2(t("scBadUrl"));
-      const id = "sc:" + cleanUrl;
+    function switchTab(tab) {
+      shadow.querySelectorAll("#srcTabs button").forEach((b) => {
+        b.setAttribute("aria-selected", String(b.dataset.tab === tab));
+      });
+      $("#paneRadio").hidden = tab !== "radio";
+      $("#paneStream").hidden = tab !== "stream";
+      $("#paneFiles").hidden = tab !== "files";
+    }
+    shadow.querySelectorAll("#srcTabs button").forEach((b) => {
+      b.onclick = () => switchTab(b.dataset.tab);
+    });
+    function buildFMGrid() {
+      const grid = $("#fmGrid");
+      grid.replaceChildren();
+      PRESET_STATIONS.forEach((st) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "fmCard";
+        btn.dataset.url = st.url;
+        btn.innerHTML = `<span class="fmTop"><span class="fmFreq" style="color:${st.accent}">FM ${st.freq}</span><span class="fmTag">EQ</span></span><span class="fmName">${st.name}</span><span class="fmGenre">${st.genre}</span>`;
+        btn.onclick = () => tuneStation(st);
+        grid.append(btn);
+      });
+    }
+    async function tuneStation(st) {
+      if (!readyDone) await ready;
+      const existing = list.findIndex((x) => x.kind === "radio" && x.url === st.url);
+      if (existing >= 0) {
+        if (existing === idx && playing()) toggle();
+        else select(existing, true);
+        return;
+      }
+      const item = {
+        id: "fm:" + st.id,
+        kind: "radio",
+        url: st.url,
+        freq: st.freq,
+        name: st.name,
+        order: Math.max(Date.now(), (list.at(-1)?.order || 0) + 1)
+      };
+      list.push(item);
+      rows();
+      select(list.length - 1, true);
+      storage("put", item).catch(() => {});
+    }
+    buildFMGrid();
+    async function addMediaUrl(raw) {
+      const parsed = parseMediaUrl(raw);
+      if (!parsed) return warn2(t("scBadUrl"));
+      const id = parsed.kind + ":" + parsed.url;
       if (!readyDone) await ready;
       const existing = list.findIndex((x) => x.id === id);
       if (existing >= 0) {
         select(existing, true);
-        maybeAutoCapture();
+        if (isEmbed(list[existing])) maybeAutoCapture();
         $("#scUrl").value = "";
         return;
       }
-      const fallbackName = decodeURIComponent(cleanUrl.split("/").filter(Boolean).slice(-2).join(" \u2014 ")).replace(/[-_]+/g, " ");
-      let name = fallbackName || "SoundCloud";
-      let embedUrl = /^https:\/\/api\.soundcloud\.com\//i.test(cleanUrl) ? cleanUrl : "";
       $("#scAdd").disabled = true;
-      const item = { id, kind: "soundcloud", url: cleanUrl, embedUrl: embedUrl || cleanUrl, name, order: Math.max(Date.now(), (list.at(-1)?.order || 0) + 1) };
+      const item = {
+        id,
+        kind: parsed.kind,
+        url: parsed.url,
+        embedUrl: parsed.embedUrl,
+        spotifyUri: parsed.spotifyUri || "",
+        height: parsed.height || 0,
+        isPlaylist: !!parsed.isPlaylist,
+        name: parsed.name,
+        order: Math.max(Date.now(), (list.at(-1)?.order || 0) + 1)
+      };
       list.push(item);
       $("#scUrl").value = "";
       rows();
-      // For standard permalinks (not on.soundcloud.com shortlinks), mount right away inside the click gesture
-      const isShortlink = /^https:\/\/on\.soundcloud\.com\//i.test(cleanUrl);
+      const isShortlink = parsed.kind === "soundcloud" && /^https:\/\/on\.soundcloud\.com\//i.test(parsed.url);
       if (!isShortlink) select(list.length - 1, true);
-      // Prompt once for current-tab audio sharing inside the click gesture so EQ/subwoofer work automatically
-      maybeAutoCapture();
-      try {
-        const res = await fetch("https://soundcloud.com/oembed?format=json&url=" + encodeURIComponent(cleanUrl));
-        if (res.ok) {
-          const meta = await res.json();
-          if (meta?.title) item.name = String(meta.title).slice(0, 200);
-          const canonical = extractCanonicalSCUrl(meta?.html);
-          if (canonical) item.embedUrl = canonical;
-          rows();
-          if (isShortlink || (broken && canonical && items() === item)) {
-            const at = list.indexOf(item);
-            if (at >= 0) select(at, true);
+      if (parsed.kind !== "radio") maybeAutoCapture();
+      if (parsed.kind === "soundcloud") {
+        try {
+          const res = await fetch("https://soundcloud.com/oembed?format=json&url=" + encodeURIComponent(parsed.url));
+          if (res.ok) {
+            const meta = await res.json();
+            if (meta?.title) item.name = String(meta.title).slice(0, 200);
+            const canonical = extractCanonicalSCUrl(meta?.html);
+            if (canonical) item.embedUrl = canonical;
+            rows();
+            if (isShortlink || (broken && canonical && items() === item)) {
+              const at = list.indexOf(item);
+              if (at >= 0) select(at, true);
+            }
+          } else if (isShortlink) {
+            select(list.indexOf(item), true);
           }
-        } else if (isShortlink) {
-          select(list.indexOf(item), true);
+        } catch {
+          if (isShortlink) select(list.indexOf(item), true);
         }
-      } catch {
-        if (isShortlink) select(list.indexOf(item), true);
       }
       try {
         await storage("put", item);
@@ -1371,7 +1695,7 @@ dialog.wide{width:min(960px,96vw)}
       }
       $("#scAdd").disabled = false;
     }
-    $("#scAdd").onclick = () => addSoundCloud($("#scUrl").value);
+    $("#scAdd").onclick = () => addMediaUrl($("#scUrl").value);
     $("#scCap").onclick = $("#scDspBtn").onclick = () => {
       tabDeclined = false;
       toggleTabCapture(false);
@@ -1379,7 +1703,7 @@ dialog.wide{width:min(960px,96vw)}
     $("#scUrl").onkeydown = (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
-        addSoundCloud($("#scUrl").value);
+        addMediaUrl($("#scUrl").value);
       }
     };
     $("#toggle").onclick = toggle;
@@ -1708,6 +2032,7 @@ dialog.wide{width:min(960px,96vw)}
         $("#open").hidden = openHidden;
         if (pauseButton) pauseButton.disabled = isBusy;
       }
+      if (!dialog.open && !playing() && !movieFace) return;
       // Redraw LCD at full 10 Hz only while music is actively playing or scrolling; idle check ~4 Hz
       const activeAudio = playing() && !muted && letters.length > 14;
       if (activeAudio || (++uiTick % 3 === 0)) draw();
@@ -1738,9 +2063,9 @@ dialog.wide{width:min(960px,96vw)}
         const elapsed = performance.now() - start, cycle = (letters.length + 3) * 340 + 1450;
         const offset = letters.length > 14 ? Math.floor(Math.max(0, elapsed % cycle - 1450) / 340) : 0;
         return {
-          audible: !!item && !isSC(item) && on && !muted && volume > 0 && !broken && !audio.seeking && audio.readyState >= 2,
+          audible: !!item && !isEmbed(item) && !isRadio(item) && on && !muted && volume > 0 && !broken && !audio.seeking && audio.readyState >= 2,
           file: item?.file,
-          position: isSC(item) ? scPosMs / 1e3 : audio.currentTime,
+          position: isSC(item) ? scPosMs / 1e3 : isSpotify(item) ? spPosMs / 1e3 : audio.currentTime,
           volume,
           settings,
           processed: !!engine && !unprocessed,

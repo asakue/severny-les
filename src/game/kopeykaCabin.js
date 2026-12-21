@@ -830,6 +830,7 @@ export function buildKopeykaInterior(ctx) {
   const shellQ = new T.Quaternion();
   const toLocal = new T.Quaternion();
   const shellAxes = new T.Euler();
+  const tmpLocal = V();
   const mirrorArm = V(0.35, 1.186, -0.663).sub(cockpitMassCentre);
 
   function poseDriver(state) {
@@ -881,9 +882,9 @@ export function buildKopeykaInterior(ctx) {
         L.shadow.autoUpdate = !L.shadow.map;
         continue;
       }
-      const local = V(lp.x - x, lp.y - 1 - state.roadY, lp.z + s).applyQuaternion(toLocal);
-      const d = local.length();
-      L.position.copy(local.normalize().multiplyScalar(5)).add(L.target.position);
+      tmpLocal.set(lp.x - x, lp.y - 1 - state.roadY, lp.z + s).applyQuaternion(toLocal);
+      const d = tmpLocal.length();
+      L.position.copy(tmpLocal.normalize().multiplyScalar(5)).add(L.target.position);
       L.color.copy(lp.w >= 3 ? lanternColors[lp.w - 3] : lp.w === 2 ? roseLampColor : lp.w ? warm : cold);
       L.intensity = (312 / (d * d + 6)) * (1 - T.MathUtils.smoothstep(d, 23, 37));
       if (detail.mobileDrive) L.intensity *= 1 - T.MathUtils.smoothstep(d, 28, 32);

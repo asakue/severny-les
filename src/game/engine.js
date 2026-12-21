@@ -128,6 +128,11 @@ export function mountDrive(launch = null, options = {}) {
   let activeVehicle = getVehicle(getSavedVehicleId());
   let cabinStyleCtrl = null;
   const odoKey = "minus34.odometer.v1";
+  const transKey = "minus34.transmission.v1";
+  let transmissionMode = "auto";
+  try {
+    if (localStorage.getItem(transKey) === "manual") transmissionMode = "manual";
+  } catch {}
   let lifetimeMeters = 2298000, odoDirty = false, odoLastSaved = 2298000, gearRequest = 0;
   try {
     const storedOdo = Number(localStorage.getItem(odoKey));
@@ -5543,19 +5548,28 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         }
       }
       const rpmF = activeVehicle.rpmFactor || 30.15;
+      const isManual = transmissionMode === "manual";
       if (input.manualGear) {
         const to = c.gear + input.manualGear;
         const topG = gearRatios.length - 1;
         if (c.gear >= 1 && !c.crashing && !c.crashed && c.shift < 0 && to >= 1 && to <= topG) {
           const proj = spd * rpmF * gearRatios[to];
-          if (!(input.manualGear < 0 && proj > 6100) && !(input.manualGear > 0 && proj < 1050)) {
+          if (isManual) {
+            if (!(input.manualGear < 0 && proj > 6650)) {
+              shiftTo(c, to);
+              c.wait = 0;
+              c.manualHold = false;
+            }
+          } else if (!(input.manualGear < 0 && proj > 6100) && !(input.manualGear > 0 && proj < 1050)) {
             shiftTo(c, to);
             c.wait = 3.59;
             c.manualHold = true;
           }
         }
       }
-      if (c.manualHold && c.shift < 0) {
+      if (isManual) {
+        c.manualHold = false;
+      } else if (c.manualHold && c.shift < 0) {
         const pred = spd * rpmF * gearRatios[c.gear];
         if (!c.wait || c.gear < 1 || pred > 6050 || pred < 850) { c.wait = 0; c.manualHold = false; }
       }
@@ -5563,7 +5577,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         c.shift += h2 / 0.59;
         if (c.shift >= 0.5) c.gear = c.nextGear;
         if (c.shift >= 1) c.shift = -1;
-      } else if (c.gear > 0 && !c.wait) {
+      } else if (!isManual && c.gear > 0 && !c.wait) {
         const topG = gearRatios.length - 1;
         if (c.gear < topG && spd * rpmF * gearRatios[c.gear] > upshiftRpm[c.gear]) shiftTo(c, c.gear + 1);
         else if (c.gear > 1 && spd * rpmF * gearRatios[c.gear - 1] < 3560) shiftTo(c, c.gear - 1);
@@ -7755,7 +7769,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
           anchorY: y,
           r,
           side,
-          dryAt: 6.56 + f * 0.55 + min(0.58, r * 30),
+          dryAt: 22 + f * 4 + min(3, r * 120),
           ice: pane ? 0 : 1,
           vx: 0,
           vy: 0,
@@ -7792,7 +7806,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
             }
           }
         }
-        if (!Number.isFinite(autoAt)) autoAt = t + 4.38;
+        if (!Number.isFinite(autoAt)) autoAt = Infinity;
       }
       function impact(st) {
         for (let i = 0; i < 2; i++) {
@@ -7913,7 +7927,15 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
     const sweepAngle = blades.map((b) => b.sweep);
     const glassDropLimit = 2048, glassTrailLimit = 6144;
     let glassSolver = null;
+    let wipersOn = false;
+    let onWipeStroke = null;
+    function setWipersEnabled(on) {
+      wipersOn = !!on;
+      const b = document.getElementById("wipe");
+      if (b) b.setAttribute("aria-pressed", String(wipersOn));
+    }
     function resetGlass() {
+      setWipersEnabled(false);
       glassSolver?.reset();
     }
     function wipeNow(t) {
@@ -7935,7 +7957,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       const drops = Array.from({ length: glassDropLimit }, () => ({})), trails = Array.from({ length: glassTrailLimit }, () => ({}));
       const grid = new Int32Array(180 * 63);
       const sweepWindow = blades.map(() => ({ nx: 0, ny: 0, halfSpan: 0 }));
-      let seed, airCarry, sprayCarry, dirty, driving, revision = 0;
+      let seed, airCarry, sprayCarry, dirty, driving, grime = 0, revision = 0;
       const rand = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
       const smooth = (x) => {
         x = sat(x);
@@ -7955,6 +7977,9 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         wipe,
         advance,
         checkpoint,
+        get grime() {
+          return grime;
+        },
         get revision() {
           return revision;
         }
@@ -7963,10 +7988,10 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       const snow = state.snow = makeGlassSnow(rubber, collected);
       function checkpoint() {
         const { count, threads, start, previous, left, right, strokeIndex } = state;
-        const saved = structuredClone({ seed, airCarry, sprayCarry, dirty, driving, collected, drops, trails });
+        const saved = structuredClone({ seed, airCarry, sprayCarry, dirty, driving, grime, collected, drops, trails });
         const restoreRubber = rubber.checkpoint(), restoreSnow = snow.checkpoint();
         return () => {
-          ({ seed, airCarry, sprayCarry, dirty, driving } = saved);
+          ({ seed, airCarry, sprayCarry, dirty, driving, grime } = saved);
           Object.assign(state, { count, threads, start, previous, left, right, strokeIndex });
           Object.assign(collected, saved.collected);
           for (let i = 0; i < drops.length; i++) drops[i] = { ...saved.drops[i] };
@@ -7997,7 +8022,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       }
       function reset() {
         seed = 285193;
-        airCarry = sprayCarry = driving = dirty = 0;
+        airCarry = sprayCarry = driving = dirty = grime = 0;
         state.strokeIndex = 0;
         state.start = state.previous = -Infinity;
         state.count = state.threads = 0;
@@ -8023,6 +8048,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         rubber.begin(t - state.previous - strokeTime);
         snow.swept();
         dirty = driving = 0;
+        grime = max(0, grime * 0.08 - 0.05);
         collected[0] = collected[1] = 0;
         revision++;
         return true;
@@ -8091,12 +8117,19 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         const base = 0.18 + 0.104 * v;
         state.left = sat(state.left + dt * ((base - state.left) * 0.22 + left * (1 - state.left) * 2.65));
         state.right = sat(state.right + dt * ((base - state.right) * 0.22 + right * (1 - state.right) * 2.65));
-        if (speed > 2.4 && !st.titleShot) {
-          driving += dt * (0.4 + 0.6 * v);
-          const autoInterval = activeWeather.autoWipe > 0.5 ? 3.8 : 6.8;
-          const autoDirty = activeWeather.autoWipe > 0.5 ? 0.58 : 0.86;
-          const due = Number.isFinite(snow.nextWipe) ? t >= snow.nextWipe : driving >= autoInterval || dirty >= autoDirty;
-          if (t - state.start > (activeWeather.autoWipe > 0.5 ? 1.85 : 2.4) && due) wipe(t);
+        if (st.titleShot) {
+          if (speed > 2.4) {
+            driving += dt * (0.4 + 0.6 * v);
+            if (t - state.start > 5.5 && dirty >= 0.7) wipe(t);
+          }
+        } else {
+          if (speed > 1.5) {
+            const grimeRate = (0.014 + 0.022 * v + 0.045 * spray) * (0.65 + 0.55 * activeWeather.wetRate);
+            grime = min(1, grime + dt * grimeRate);
+          }
+          if (wipersOn && t - state.start >= strokeTime + 0.32) {
+            if (wipe(t)) onWipeStroke?.();
+          }
         }
         const cycle = t - state.start;
         const wiping = cycle >= 0 && cycle < strokeTime + dt;
@@ -8126,7 +8159,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         n = 0;
         for (let i = 0; i < state.count; i++) {
           const p = drops[i], age = t - p.start;
-          if (age > 4.8) continue;
+          if (age > 24) continue;
           p.ice = age - 0.035 >= p.freeze ? 0 : p.snow * (1 - smooth((age - 0.035) / p.freeze));
           const liquid = 1 - p.ice;
           if (p.r > 162e-5 || p.vy > 5e-5 || p.vy < -5e-5) {
@@ -9977,7 +10010,7 @@ vec4 wipeMarks(vec2 p){
       const gateX = (g2) => g2 === 1 || g2 === 2 ? -0.028 : g2 === 5 || g2 === -1 ? 0.028 : 0;
       const gateZ = (g2) => g2 === 0 ? 0 : g2 === 1 || g2 === 3 || g2 === 5 ? -0.023 : 0.023;
       const backAim = new T.Quaternion().setFromEuler(new T.Euler(-0.112, PI, 0, "YXZ"));
-      const shellQ = new T.Quaternion(), toLocal = new T.Quaternion(), shellAxes = new T.Euler();
+      const shellQ = new T.Quaternion(), toLocal = new T.Quaternion(), shellAxes = new T.Euler(), tmpLocal = V();
       const mirrorArm = V(0.35, 1.186, -0.663).sub(cockpitMassCentre);
       function poseDriver(state) {
         driverSeat.position.set(driverAxisX, 0.01 * driverCamera.y, -0.01 * driverCamera.forward);
@@ -10038,9 +10071,9 @@ vec4 wipeMarks(vec2 p){
             L.shadow.autoUpdate = !L.shadow.map;
             continue;
           }
-          const local = V(lp.x - x, lp.y - 1 - state.roadY, lp.z + s).applyQuaternion(toLocal);
-          const d = local.length();
-          L.position.copy(local.normalize().multiplyScalar(5)).add(L.target.position);
+          tmpLocal.set(lp.x - x, lp.y - 1 - state.roadY, lp.z + s).applyQuaternion(toLocal);
+          const d = tmpLocal.length();
+          L.position.copy(tmpLocal.normalize().multiplyScalar(5)).add(L.target.position);
           L.color.copy(lp.w >= 3 ? lanternColors[lp.w - 3] : lp.w === 2 ? roseLampColor : lp.w ? warm : cold);
           L.intensity = 312 / (d * d + 6) * (1 - T.MathUtils.smoothstep(d, 23, 37));
           if (detail.mobileDrive) L.intensity *= 1 - T.MathUtils.smoothstep(d, 28, 32);
@@ -10784,7 +10817,7 @@ uniform vec4 readRows;
 vec2 readUV(vec2 p){return vec2(p.x,p.y*readRows.x+readRows.y);}
 vec4 sceneRead(sampler2D t,vec2 p){return texture2D(t,readUV(p));}
 
-uniform float tick,view,peek,actionLens,directFinish,rallyFlash,eyelids,frostEdge,dashGlow;
+uniform float tick,view,peek,actionLens,directFinish,rallyFlash,eyelids,frostEdge,dashGlow,glassGrime;
 uniform vec2 spray,sideWet;
 uniform sampler2D slushMap;
 uniform vec2 filmSize, slushSize;
@@ -10937,6 +10970,13 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
      outside+=behind*(.063*marks.x+.14*marks.y+.125*marks.z);
      vec3 frostColor=min(vec3(1.65),mix(softened,nearRoad,.44)*vec3(.95,.986,1.02));
      outside=mix(outside,frostColor,state.b*.52);
+     if(glassGrime>.005){
+       float saltN=valueNoise(glass*42.)*.58+valueNoise(glass*115.+vec2(5.1,2.7))*.42;
+       float edgeSalt=clamp((1.-smoothstep(.04,.44,glass.y))*.55+smoothstep(.18,.68,abs(glass.x-.28))*.45+.24,0.,1.);
+       float grimeMask=clamp(glassGrime*(.28+.72*saltN)*edgeSalt*.78,0.,.72);
+       vec3 saltTint=mix(softened,vec3(.34,.38,.43),.42);
+       outside=mix(outside,saltTint,grimeMask);
+     }
      ${phoneLayout ? "" : "outside+=wetLight(wp,dir,slope,drops,state,marks.y+marks.x,grit);"}
    }
    if(dot(slush,vec4(1.))>.001){
@@ -12189,6 +12229,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
     u.eyelids = { value: 0 };
     u.frostEdge = { value: activeWeather.frost };
     u.dashGlow = { value: activeWeather.dashGlow };
+    u.glassGrime = { value: 0 };
     volFogMat.uniforms.readRows = u.readRows;
     let outputRect = null;
     function sizeDrive(width, height = width * 9 / 16) {
@@ -12454,6 +12495,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       u.rallyFlash.value = st.recoverableHit ? smoothEdge(0, 0.15, st.crashAge) * (1 - smoothEdge(0.23, 0.94, st.crashAge)) * (reducedMotion.matches ? 0.4 : 1) : 0;
       u.eyelids.value = st.recoverableHit ? smoothEdge(2, 3.9, st.crashAge) : st.wakeAge < 1.32 ? 1 - smoothEdge(0.14, 1.32, st.wakeAge) : 0;
       u.spray.value.set(st.sprayL, st.sprayR);
+      u.glassGrime.value = st.titleShot ? 0 : (glassSolver?.grime ?? 0);
       belowDash.quaternion.copy(wc.quaternion).multiply(rotationInv.copy(cam.quaternion).invert());
       belowDash.position.copy(wc.position).sub(offsetEye.copy(cam.position).applyQuaternion(belowDash.quaternion));
       belowDash.visible = !peek;
@@ -14805,7 +14847,14 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       }, driverWipe = function() {
         if (mode === "ready" || mode === "pause" && returnMode === "ready") return;
         if (mode === "pause") setMode(returnMode);
-        if (mode === "run" && wipeNow(car.t)) movie.wiped();
+        if (mode !== "run") return;
+        setWipersEnabled(!wipersOn);
+        if (wipersOn) {
+          if (wipeNow(car.t)) movie.wiped();
+          flash(tr("Дворники вкл. (E)"));
+        } else {
+          flash(tr("Дворники выкл. (E)"));
+        }
       }, selectHUD = function() {
         closeDriveHints();
         showHUD = !showHUD;
@@ -15732,9 +15781,12 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         if (hudPrev.kmh !== kmhStr) { hudPrev.kmh = kmhStr; hudRefs.kmh.textContent = kmhStr; }
         const changingGear = car.shift >= 0 && car.gear > 0;
         const gearPos = car.gear < 0 ? "R" : changingGear ? car.fromGear + " → " + car.nextGear : String(car.gear);
-        const gearStr = car.manualHold ? gearPos + (changingGear ? " · ВРУЧНУЮ" : " · АВТО " + Math.ceil(car.wait) + " С") : gearPos;
+        const isManual = transmissionMode === "manual";
+        const gearStr = isManual
+          ? gearPos + " · МКПП"
+          : car.manualHold ? gearPos + (changingGear ? " · ВРУЧНУЮ" : " · АВТО " + Math.ceil(car.wait) + " С") : gearPos;
         if (hudPrev.gear !== gearStr) { hudPrev.gear = gearStr; hudRefs.gear.textContent = gearStr; }
-        const manHold = !!car.manualHold;
+        const manHold = isManual || !!car.manualHold;
         if (hudPrev.manualHold !== manHold) { hudPrev.manualHold = manHold; hudRefs.gear.classList.toggle("manual", manHold); }
         if (revArc) updateDial();
         const elapsedStr = display(car.t);
@@ -16817,8 +16869,9 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           const topG = gearRatios.length - 1;
           if (target < 1 || target > topG) { flash(target > topG ? "Высшая передача" : "Уже первая"); return; }
           const rpmProj = car.speed * (activeVehicle.rpmFactor || 30.15) * gearRatios[target];
-          if (delta < 0 && rpmProj > 6100) { flash("Слишком высокие обороты"); return; }
-          if (delta > 0 && rpmProj < 1050) { flash("Наберите скорость"); return; }
+          const isManual = transmissionMode === "manual";
+          if (delta < 0 && rpmProj > (isManual ? 6650 : 6100)) { flash("Слишком высокие обороты"); return; }
+          if (!isManual && delta > 0 && rpmProj < 1050) { flash("Наберите скорость"); return; }
           gearRequest = delta;
           return;
         }
@@ -17063,6 +17116,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         checkpoint: takeSnapshot,
         replay: replayRide
       });
+      onWipeStroke = () => movie.wiped();
       let shotCar = null, shotClock = 0, lastShot = null, shotLens = null, shotReady = false, renderTimer = 0, waterClock = 0;
       let frameLimit = 0, frameDeadline = null, exportingMovie = false;
       let qualityTip = null;
@@ -17220,6 +17274,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             <div class="extraRow"><span>LOD деревьев</span><button type="button" id="toggleTreeLOD" class="extraToggle"></button></div>
             <div class="extraRow"><span>Погода</span><select id="selectWeather" class="extraSelect"></select></div>
             <div class="extraRow"><span>Автомобиль</span><select id="selectVehicle" class="extraSelect"></select></div>
+            <div class="extraRow"><span>Коробка передач</span><button type="button" id="toggleTransmission" class="extraToggle"></button></div>
             <div class="extraRow"><span>Призрак (рекорд)</span><button type="button" id="toggleGhost" class="extraToggle"></button></div>
             <div class="extraRow"><span>Штурман (голос · C)</span><button type="button" id="toggleCoDriver" class="extraToggle"></button></div>
             <div class="extraRow"><span>Вибрация / руль</span><button type="button" id="toggleHaptics" class="extraToggle"></button></div>
@@ -17227,7 +17282,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             <div class="extraRow"><span>Деревни и АЗС</span><button type="button" id="toggleKarelia" class="extraToggle"></button></div>
             <div class="extraRow"><span>Пробег (одометр)</span><span id="odometerValue" class="extraOdo"></span></div>
             <div class="extraRow"><span>Ралли дня</span><button type="button" id="openDailyBoard" class="extraToggle">Таблица</button></div>
-            <div class="extraCredit">КПП: <kbd>Ctrl</kbd> / <kbd>Shift</kbd> · ВАЗ-2101 (салон, звук, физика), деревни, АЗС и одометр: <a href="https://github.com/GitPolyakoff/severny-les/tree/mod/kopeyka" target="_blank" rel="noopener noreferrer">GitPolyakoff/severny-les</a> (<a href="https://github.com/imperatoranton/severny-les/pull/2" target="_blank" rel="noopener noreferrer">PR #2</a>) · Poly Haven CC0</div>
+            <div class="extraCredit">КПП: <kbd>Ctrl</kbd> / <kbd>Shift</kbd> · Дворники: <kbd>E</kbd> (вкл/выкл) · ВАЗ-2101 (салон, звук, физика), деревни, АЗС и одометр: <a href="https://github.com/GitPolyakoff/severny-les/tree/mod/kopeyka" target="_blank" rel="noopener noreferrer">GitPolyakoff/severny-les</a> (<a href="https://github.com/imperatoranton/severny-les/pull/2" target="_blank" rel="noopener noreferrer">PR #2</a>) · Poly Haven CC0</div>
           `;
           qBox.append(wrap);
           const sw = wrap.querySelector("#selectWeather");
@@ -17236,6 +17291,14 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           const sv = wrap.querySelector("#selectVehicle");
           for (const vi of VEHICLE_LIST) sv.add(new Option(vi.name + " · " + vi.drivetrain, vi.id));
           sv.onchange = () => { applyVehiclePreset(sv.value, true); syncExtraUI(); };
+          wrap.querySelector("#toggleTransmission").onclick = () => {
+            transmissionMode = transmissionMode === "manual" ? "auto" : "manual";
+            try { localStorage.setItem(transKey, transmissionMode); } catch {}
+            if (car) { car.manualHold = false; car.wait = 0; }
+            if (typeof refresh === "function" && car) refresh();
+            flash(transmissionMode === "manual" ? "МКПП (Ctrl ↓ / Shift ↑)" : "АКПП (автомат)");
+            syncExtraUI();
+          };
           wrap.querySelector("#toggleDRS").onclick = () => { drs.setEnabled(!drs.enabled); drs.reset(desktopPercent); syncExtraUI(); };
           wrap.querySelector("#toggleTreeLOD").onclick = () => {
             detail.trees = !detail.trees;
@@ -17278,6 +17341,12 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           t("toggleCoDriver", coDriver.enabled);
           t("toggleHaptics", haptics.enabled);
           t("toggleKarelia", kareliaWorld.enabled);
+          const trBtn = get("toggleTransmission");
+          if (trBtn) {
+            const isM = transmissionMode === "manual";
+            trBtn.setAttribute("aria-pressed", String(isM));
+            trBtn.textContent = isM ? "Механика" : "Автомат";
+          }
           const odoEl = get("odometerValue");
           if (odoEl) odoEl.textContent = (lifetimeMeters / 1000).toLocaleString(langCode() === "ru" ? "ru-RU" : "en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " км";
           const sw = get("selectWeather"); if (sw) sw.value = activeWeather.id;

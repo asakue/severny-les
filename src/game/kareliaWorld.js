@@ -237,6 +237,7 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
     let seed = (k + 4321) * 137;
     const rand = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
 
+    const tmpObj = new T.Object3D();
     function frame(s, off) {
       const X = roadX(s) + off;
       const Y = roadSurface(s, off).worldHeight;
@@ -244,12 +245,11 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
       const co = Math.cos(A);
       const si = Math.sin(A);
       return (x, y, z, w, h, d, c, style = 0, tilt = 0, turn = 0) => {
-        const o = new T.Object3D();
-        o.position.set(X + co * x + si * z, Y + y, -s - si * x + co * z);
-        o.rotation.set(tilt, A + turn, 0, "YXZ");
-        o.scale.set(w, h, d);
-        o.updateMatrix();
-        rows.push([o.matrix, c, style, lamp]);
+        tmpObj.position.set(X + co * x + si * z, Y + y, -s - si * x + co * z);
+        tmpObj.rotation.set(tilt, A + turn, 0, "YXZ");
+        tmpObj.scale.set(w, h, d);
+        tmpObj.updateMatrix();
+        rows.push([tmpObj.matrix.clone(), c, style, lamp]);
       };
     }
 

@@ -1,4 +1,5 @@
 import { PRESET_STATIONS, parseMediaUrl } from "./radioStations.js";
+import { setPanelVisible, isPanelOpen, openDialogAnimated, closeDialogAnimated, isDialogActive, playTabReveal } from "../game/uiMotion.js";
 
 export function initPioneer() {
   if (window.pioneer) return window.pioneer;
@@ -323,7 +324,27 @@ dialog.wide{width:min(1160px,96vw)}
 @media(max-height:660px){#room .param{margin:3px 0}#bands input{height:54px}#trunk{padding:6px 10px 2px;margin:5px 0}.fmGenre{display:none}}
 @media(max-width:960px){.wide .layout{gap:14px}#room{padding-left:14px}#fmGrid{grid-template-columns:repeat(3,minmax(0,1fr))}#themes{grid-template-columns:repeat(2,minmax(0,1fr))}#room .param{grid-template-columns:92px 1fr 74px;gap:7px}#trunk .param{grid-template-columns:92px 1fr 44px}#gain{width:76px}}
 @media(max-width:760px){.wide .layout{display:flex;flex-direction:column}#fmGrid,.wide #fmGrid{grid-template-columns:repeat(2,minmax(0,1fr))}#volKnob{width:38px;height:38px;flex-basis:38px}#room{border:0;box-shadow:none;padding:10px 0 0;border-top:1px solid rgba(255,255,255,.1)}.wide .library>:is(#list,footer,#keys,#add){display:none}header small{display:none}#gain{width:62px}}
-@media(prefers-reduced-motion:reduce){button,#controls button,#srcTabs button,.fmCard,#volKnob i{transition:none!important}}
+/* Modal, Drawer & Tab Transitions */
+#open.ui-anim{transition:opacity .18s cubic-bezier(.16,1,.3,1),transform .2s cubic-bezier(.16,1,.3,1)}
+#open.ui-anim:not([data-ui=open]){opacity:0;transform:translate(-50%,8px) scale(.96)}
+#open.ui-anim[data-ui=open]{opacity:1;transform:translate(-50%,0) scale(1)}
+
+dialog.ui-dialog{transition:opacity .2s cubic-bezier(.16,1,.3,1),transform .22s cubic-bezier(.16,1,.3,1)}
+dialog.ui-dialog::backdrop{transition:opacity .2s cubic-bezier(.16,1,.3,1)}
+dialog.ui-dialog:not([data-ui=open]){opacity:0;transform:translateY(12px) scale(.965)}
+dialog.ui-dialog:not([data-ui=open])::backdrop{opacity:0}
+dialog.ui-dialog[data-ui=open]{opacity:1;transform:translateY(0) scale(1)}
+dialog.ui-dialog[data-ui=open]::backdrop{opacity:1}
+
+#room.ui-anim,#trunk.ui-anim{transition:opacity .18s cubic-bezier(.16,1,.3,1),transform .2s cubic-bezier(.16,1,.3,1)}
+#room.ui-anim:not([data-ui=open]){opacity:0;transform:translateX(12px)}
+#trunk.ui-anim:not([data-ui=open]){opacity:0;transform:translateY(6px)}
+#room.ui-anim[data-ui=open],#trunk.ui-anim[data-ui=open]{opacity:1;transform:none}
+
+@keyframes pioTabEnter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.pio-tab-enter{animation:pioTabEnter .18s cubic-bezier(.16,1,.3,1) both}
+
+@media(prefers-reduced-motion:reduce){button,#controls button,#srcTabs button,.fmCard,#volKnob i,#open.ui-anim,dialog.ui-dialog,dialog.ui-dialog::backdrop,#room.ui-anim,#trunk.ui-anim{transition:none!important}.pio-tab-enter{animation:none!important}}
 </style><button id="open" hidden><span>&#9835;</span> Pioneer <kbd>O</kbd></button>
 <dialog aria-label="\u041C\u0430\u0433\u043D\u0438\u0442\u043E\u043B\u0430 Pioneer"><section>
 <header><strong>Pioneer</strong><small>MVH-150UB</small><button id="sound" aria-expanded="false" aria-controls="room"><svg viewBox="0 0 24 24"><path d="M5 3v8m0 5v5M2 14h6m4-11v3m0 5v10M9 8h6m4-5v10m0 5v3m-3-5h6"/></svg>\u0417\u0432\u0443\u043A</button><button title="\u0417\u0430\u043A\u0440\u044B\u0442\u044C \xB7 Esc" id="close" aria-label="\u0417\u0430\u043A\u0440\u044B\u0442\u044C">\xD7</button></header><div class="layout"><div class="library">
@@ -958,7 +979,7 @@ dialog.wide{width:min(1160px,96vw)}
           try { scWidget.setVolume(100); } catch {}
         }
         // Automatically open the Sound & Trunk Subwoofer panel so sliders + rattle meter are visible
-        if ($("#room").hidden) $("#sound").click();
+        if (!isPanelOpen($("#room"))) $("#sound").click();
         warn2(t("scCapOn"));
         syncCapBtn();
         status();
@@ -1127,10 +1148,18 @@ dialog.wide{width:min(1160px,96vw)}
       }
     };
     $("#sound").onclick = () => {
-      const expand = $("#room").hidden;
-      $("#trunk").hidden = !expand;
-      $("#room").hidden = !expand;
-      dialog.classList.toggle("wide", expand);
+      const expand = !isPanelOpen($("#room"));
+      if (expand) {
+        dialog.classList.add("wide");
+        setPanelVisible($("#trunk"), true, { duration: 180 });
+        setPanelVisible($("#room"), true, { duration: 200 });
+      } else {
+        setPanelVisible($("#trunk"), false, { duration: 160 });
+        setPanelVisible($("#room"), false, {
+          duration: 180,
+          onHidden: () => dialog.classList.remove("wide")
+        });
+      }
       $("#sound").setAttribute("aria-expanded", String(expand));
       dialog.scrollTop = 0;
       if (!expand && unprocessed) {
@@ -1852,6 +1881,8 @@ dialog.wide{width:min(1160px,96vw)}
       $("#paneRadio").hidden = tab !== "radio";
       $("#paneStream").hidden = tab !== "stream";
       $("#paneFiles").hidden = tab !== "files";
+      const activePane = tab === "radio" ? $("#paneRadio") : tab === "stream" ? $("#paneStream") : $("#paneFiles");
+      playTabReveal(activePane, "pio-tab-enter");
     }
     shadow.querySelectorAll("#srcTabs button").forEach((b) => {
       b.onclick = () => switchTab(b.dataset.tab);
@@ -2010,8 +2041,8 @@ dialog.wide{width:min(1160px,96vw)}
     for (const type of ["dragover", "drop"]) window.addEventListener(type, (e) => {
       e.preventDefault();
       if (type === "drop" && e.dataTransfer.files.length) {
-        if (!dialog.open) show();
-        if (dialog.open) add(e.dataTransfer.files);
+        if (!isDialogActive(dialog)) show();
+        if (isDialogActive(dialog)) add(e.dataTransfer.files);
       }
     });
     const glyphs = {
@@ -2195,8 +2226,8 @@ dialog.wide{width:min(1160px,96vw)}
       }
     }
     function show() {
-      if (dialog.open) {
-        dialog.close();
+      if (isDialogActive(dialog)) {
+        closeDialogAnimated(dialog, { duration: 190 });
         return;
       }
       if (busy()) return;
@@ -2204,7 +2235,7 @@ dialog.wide{width:min(1160px,96vw)}
       release();
       pauseGame();
       loadSCWidgetAPI().catch(() => {});
-      dialog.showModal();
+      openDialogAnimated(dialog);
       showLevel(bar.value, crest.value);
       $(touch ? "#close" : "#add").focus({ preventScroll: true });
       dialog.scrollTop = 0;
@@ -2212,7 +2243,11 @@ dialog.wide{width:min(1160px,96vw)}
     }
     $("#open").onclick = $("#close").onclick = show;
     dialog.addEventListener("click", (e) => {
-      if (e.target === dialog) dialog.close();
+      if (e.target === dialog) closeDialogAnimated(dialog, { duration: 190 });
+    });
+    dialog.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      closeDialogAnimated(dialog, { duration: 190 });
     });
     dialog.addEventListener("close", () => {
       $("#open").blur();
@@ -2221,7 +2256,7 @@ dialog.wide{width:min(1160px,96vw)}
     window.addEventListener("keydown", (e) => {
       if (e.ctrlKey || e.altKey || e.metaKey) return;
       const code = e.code;
-      if (dialog.open) {
+      if (isDialogActive(dialog)) {
         const innerTarget = e.composedPath?.()[0] || e.target;
         const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(innerTarget?.tagName) || innerTarget?.isContentEditable;
         e.stopImmediatePropagation();
@@ -2285,14 +2320,14 @@ dialog.wide{width:min(1160px,96vw)}
       if (m !== "run") release();
       const panelOn = m === "pause" || m === "done";
       const isBusy = !!busy();
-      const openHidden = isBusy || (touch ? true : !["pause", "done"].includes(m)) || dialog.open;
+      const openHidden = isBusy || (touch ? true : !["pause", "done"].includes(m)) || isDialogActive(dialog);
       const langNow = northLocale.langCode();
       const uiKey = (panelOn ? 1 : 0) + "|" + (openHidden ? 1 : 0) + "|" + (isBusy ? 1 : 0) + "|" + langNow;
       if (uiKey !== lastUiKey) {
         lastUiKey = uiKey;
         host.toggleAttribute("data-panel", panelOn);
         if (currentLanguage !== langNow) labels();
-        $("#open").hidden = openHidden;
+        setPanelVisible($("#open"), !openHidden, { duration: 180 });
         if (pauseButton) pauseButton.disabled = isBusy;
       }
       if (!dialog.open && !playing() && !movieFace) return;
@@ -2310,7 +2345,7 @@ dialog.wide{width:min(1160px,96vw)}
         busy = blocked;
         pauseGame = pause;
         document.body.append(host);
-        $("#open").hidden = busy() || !["pause", "done"].includes(mode());
+        setPanelVisible($("#open"), !(busy() || !["pause", "done"].includes(mode())), { duration: 180 });
         release();
         bindButtons();
       },

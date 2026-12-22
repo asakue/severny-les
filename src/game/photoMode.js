@@ -1,3 +1,5 @@
+import { setPanelVisible } from "./uiMotion.js";
+
 // Interactive Photo Mode reusing the live bokeh lens shader (`createMenuGlass`).
 // Lets players freeze any moment, adjust camera angle / FOV / aperture blur /
 // lens roll, hide UI, and export a clean PNG frame via a fresh synchronous render.
@@ -76,9 +78,9 @@ export function createPhotoMode({ get, onRenderFrame, onToggle }) {
     mount();
     if (open) return;
     open = true;
-    panel.hidden = false;
     document.body.classList.add("photoActive");
     savedHud = !(get("hud")?.hidden);
+    setPanelVisible(panel, true, { duration: 220 });
     onToggle?.(true);
     onRenderFrame?.(true);
   }
@@ -86,7 +88,7 @@ export function createPhotoMode({ get, onRenderFrame, onToggle }) {
   function close() {
     if (!open) return;
     open = false;
-    panel.hidden = true;
+    setPanelVisible(panel, false, { duration: 200 });
     document.body.classList.remove("photoActive");
     onToggle?.(false, savedHud);
   }

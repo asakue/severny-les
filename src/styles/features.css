@@ -62,7 +62,7 @@ body.clean #ghostDelta,
 body.photoActive #ghostDelta,
 body.photoActive #hud,
 body.photoActive #actions,
-body.photoActive #pause,
+body.photoActive #pause:not([data-ui="closing"]),
 body.photoActive #pioneer-player,
 body.photoActive #toast {
   display: none !important;
@@ -1329,9 +1329,221 @@ body.photoActive #toast {
   }
 }
 
+/* --------------------------------------------------------------------------
+ * Smooth Enter & Exit Motion for All Modals, Settings Menus, Tabs & Dialogs
+ * -------------------------------------------------------------------------- */
+.ui-anim {
+  --ui-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Scrim + card modals (#pause, #audioPanel, #dailyBoardPanel, #languageBackdrop) */
+.north :is(#pause, #audioPanel).ui-anim {
+  transition: opacity 0.2s var(--ui-ease);
+}
+.north :is(#pause, #audioPanel).ui-anim :is(.menu, .mixBox) {
+  transition: opacity 0.22s var(--ui-ease), transform 0.24s var(--ui-ease);
+}
+.north :is(#pause, #audioPanel).ui-anim:not([data-ui="open"]) {
+  opacity: 0;
+}
+.north :is(#pause, #audioPanel).ui-anim:not([data-ui="open"]) :is(.menu, .mixBox) {
+  opacity: 0;
+  transform: translateY(12px) scale(0.965);
+}
+.north :is(#pause, #audioPanel).ui-anim[data-ui="open"] {
+  opacity: 1;
+}
+.north :is(#pause, #audioPanel).ui-anim[data-ui="open"] :is(.menu, .mixBox) {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+#dailyBoardPanel.ui-anim {
+  transition: opacity 0.2s var(--ui-ease);
+}
+#dailyBoardPanel.ui-anim .dailyCard {
+  transition: opacity 0.22s var(--ui-ease), transform 0.24s var(--ui-ease);
+}
+#dailyBoardPanel.ui-anim:not([data-ui="open"]) {
+  opacity: 0;
+}
+#dailyBoardPanel.ui-anim:not([data-ui="open"]) .dailyCard {
+  opacity: 0;
+  transform: translateY(12px) scale(0.965);
+}
+#dailyBoardPanel.ui-anim[data-ui="open"] {
+  opacity: 1;
+}
+#dailyBoardPanel.ui-anim[data-ui="open"] .dailyCard {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.north #languageBackdrop.ui-anim {
+  transition: opacity 0.17s var(--ui-ease);
+}
+.north #languageBackdrop.ui-anim #languageMenu {
+  transition: opacity 0.19s var(--ui-ease), transform 0.2s var(--ui-ease);
+  transform-origin: top center;
+}
+.north #languageBackdrop.ui-anim:not([data-ui="open"]) {
+  opacity: 0;
+}
+.north #languageBackdrop.ui-anim:not([data-ui="open"]) #languageMenu {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+}
+.north #languageBackdrop.ui-anim[data-ui="open"] {
+  opacity: 1;
+}
+.north #languageBackdrop.ui-anim[data-ui="open"] #languageMenu {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Finish & full-page overlays */
+#finish.ui-anim {
+  transition: opacity 0.22s var(--ui-ease);
+}
+#finish.ui-anim > div {
+  transition: opacity 0.24s var(--ui-ease), transform 0.24s var(--ui-ease);
+}
+#finish.ui-anim:not([data-ui="open"]) {
+  opacity: 0;
+}
+#finish.ui-anim:not([data-ui="open"]) > div {
+  opacity: 0;
+  transform: translateY(14px);
+}
+#finish.ui-anim[data-ui="open"] {
+  opacity: 1;
+}
+#finish.ui-anim[data-ui="open"] > div {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#driverLayer.ui-anim,
+#contextLostBanner.ui-anim {
+  transition: opacity 0.22s var(--ui-ease);
+}
+#driverLayer.ui-anim:not([data-ui="open"]),
+#contextLostBanner.ui-anim:not([data-ui="open"]) {
+  opacity: 0;
+}
+#driverLayer.ui-anim[data-ui="open"],
+#contextLostBanner.ui-anim[data-ui="open"] {
+  opacity: 1;
+}
+
+/* Floating side / center HUD cards (#seatPanel, #mirrorPanel, #lensPanel, #photoPanel, #toast) */
+.north :is(#seatPanel, #mirrorPanel).ui-anim {
+  transition: opacity 0.2s var(--ui-ease), transform 0.24s var(--ui-ease);
+}
+.north :is(#seatPanel, #mirrorPanel).ui-anim:not([data-ui="open"]) {
+  opacity: 0;
+  transform: translateY(-50%) translateX(18px) scale(0.97);
+}
+.north :is(#seatPanel, #mirrorPanel).ui-anim[data-ui="open"] {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0) scale(1);
+}
+@media (max-width: 565px) and (orientation: portrait) {
+  .north :is(#seatPanel, #mirrorPanel).ui-anim:not([data-ui="open"]) {
+    transform: translateX(50%) translateY(18px) scale(0.97);
+  }
+  .north :is(#seatPanel, #mirrorPanel).ui-anim[data-ui="open"] {
+    transform: translateX(50%) translateY(0) scale(1);
+  }
+}
+
+#lensPanel.ui-anim {
+  transition: opacity 0.2s var(--ui-ease), transform 0.23s var(--ui-ease);
+}
+#lensPanel.ui-anim:not([data-ui="open"]) {
+  opacity: 0;
+  transform: translate(-50%, calc(-50% + 12px)) scale(0.96);
+}
+#lensPanel.ui-anim[data-ui="open"] {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+#photoPanel.ui-anim {
+  transition: opacity 0.2s var(--ui-ease), transform 0.22s var(--ui-ease);
+}
+#photoPanel.ui-anim:not([data-ui="open"]) {
+  opacity: 0;
+  transform: translateY(14px) scale(0.97);
+}
+#photoPanel.ui-anim[data-ui="open"] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+#toast.ui-anim {
+  transition: opacity 0.17s var(--ui-ease), transform 0.19s var(--ui-ease);
+}
+#toast.ui-anim:not([data-ui="open"]) {
+  opacity: 0;
+  transform: translate(-50%, 8px) scale(0.97);
+}
+#toast.ui-anim[data-ui="open"] {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+/* Top-layer <dialog> elements (#moviePanel, #screenHelp, #touchEditor) */
+dialog.ui-dialog {
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+dialog.ui-dialog::backdrop {
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+dialog.ui-dialog:not([data-ui="open"]) {
+  opacity: 0;
+  transform: translateY(12px) scale(0.965);
+}
+dialog.ui-dialog:not([data-ui="open"])::backdrop {
+  opacity: 0;
+}
+dialog.ui-dialog[data-ui="open"] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+dialog.ui-dialog[data-ui="open"]::backdrop {
+  opacity: 1;
+}
+dialog.ui-dialog#touchEditor:not([data-ui="open"]) {
+  transform: none;
+}
+
+/* Smooth inner tab/panel switches */
+@keyframes uiTabEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.ui-tab-enter {
+  animation: uiTabEnter 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .north :is(#pause, #audioPanel, #seatPanel, #mirrorPanel, #lensPanel, #moviePanel) * {
+  .north :is(#pause, #audioPanel, #seatPanel, #mirrorPanel, #lensPanel, #moviePanel) *,
+  .ui-anim,
+  .ui-anim *,
+  dialog.ui-dialog,
+  dialog.ui-dialog::backdrop,
+  #stage {
     transition: none !important;
+  }
+  .ui-tab-enter {
+    animation: none !important;
   }
 }
 

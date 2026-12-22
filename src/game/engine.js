@@ -17,6 +17,7 @@ import { createPhotoMode } from "./photoMode.js";
 import { createKareliaWorld } from "./kareliaWorld.js";
 import { buildKopeykaInterior } from "./kopeykaCabin.js";
 import { createCabinStyleController, makeWheelBadgeTexture } from "./cabinStyles.js";
+import { setPanelVisible, isPanelOpen, openDialogAnimated, closeDialogAnimated, isDialogActive, playTabReveal } from "./uiMotion.js";
 
 const initialDOM = Array.from(document.body.children)
   .filter((el) => el.localName !== "script" && el.id !== "pioneer-player" && el.id !== "photoPanel")
@@ -184,7 +185,7 @@ export function mountDrive(launch = null, options = {}) {
     }
     if (!steerGuideEl) return;
     const pauseEl = document.getElementById("pause");
-    const show = val !== null && (!pauseEl || pauseEl.hidden) && !window.pioneer?.open;
+    const show = val !== null && (!pauseEl || !isPanelOpen(pauseEl)) && !window.pioneer?.open;
     steerGuideEl.hidden = !show;
     if (show) steerGuideEl.style.setProperty("--steer", String(Math.max(-1, Math.min(1, val))));
   };
@@ -616,13 +617,12 @@ float lampShadow(int i,vec3 p,vec3 n) {
         menu.style.maxHeight = Math.max(86, innerHeight - top - 12) + "px";
       }
       function open() {
-        backdrop.hidden = false;
+        setPanelVisible(backdrop, true, { duration: 190, onBeforeOpen: place });
         opener.setAttribute("aria-expanded", "true");
-        place();
         focus(choices.findIndex((b) => b.dataset.code === selection()));
       }
       function close() {
-        backdrop.hidden = true;
+        setPanelVisible(backdrop, false, { duration: 170 });
         opener.setAttribute("aria-expanded", "false");
       }
       function move(mode) {
@@ -641,7 +641,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
       };
       window.addEventListener("resize", place, { signal });
       window.addEventListener("keydown", (e) => {
-        if (backdrop.hidden) {
+        if (!isPanelOpen(backdrop)) {
           if (e.target === opener && ["ArrowDown", "ArrowUp"].includes(e.key)) {
             e.preventDefault();
             e.stopImmediatePropagation();
@@ -747,6 +747,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
       function show(code) {
         selected = code;
         page.hidden = false;
+        playTabReveal(page);
         field.value = "";
         labels();
         if (!phoneLayout) field.focus({ preventScroll: true });
@@ -859,6 +860,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
       function backToName() {
         picker.hide();
         form.hidden = false;
+        playTabReveal(form);
         field.focus({ preventScroll: true });
       }
       for (const mode of ["Rally", "Sprint"]) {
@@ -1087,12 +1089,15 @@ float lampShadow(int i,vec3 p,vec3 n) {
         if (!board.hidden) paintBoard();
       }
       function enter(naming) {
-        if (!layer.hidden) return;
+        if (isPanelOpen(layer)) return;
         first = driverBook.name === null;
-        layer.hidden = false;
-        layer.scrollTop = 0;
         form.hidden = !naming;
         board.hidden = naming;
+        setPanelVisible(layer, true, {
+          duration: 220,
+          onBeforeOpen: () => { layer.scrollTop = 0; }
+        });
+        playTabReveal(naming ? form : board);
         document.body.classList.add("driverPage");
         dock.hidden = get("chooseMode").hidden = true;
         openPage();
@@ -1115,12 +1120,17 @@ float lampShadow(int i,vec3 p,vec3 n) {
       function close() {
         ++sequence;
         const backTo = board.hidden ? edit : rank;
-        picker.hide();
-        layer.hidden = form.hidden = board.hidden = true;
         document.body.classList.remove("driverPage");
         dock.hidden = get("chooseMode").hidden = false;
         labels();
         closePage(first);
+        setPanelVisible(layer, false, {
+          duration: 200,
+          onHidden: () => {
+            picker.hide();
+            form.hidden = board.hidden = true;
+          }
+        });
         if (!first) backTo.focus({ preventScroll: true });
       }
       function set(text, code) {
@@ -1152,7 +1162,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
       return {
         labels,
         get open() {
-          return !layer.hidden;
+          return isPanelOpen(layer);
         },
         offer() {
           if (driverBook.name === null || onlineBoard.enabled && driverBook.name && onlineBoard.consent() === null) enter(true);
@@ -13800,6 +13810,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
         for (const [k, panel] of Object.entries(tabs)) {
           panel.hidden = name !== k;
           byId("audioTab" + k).setAttribute("aria-pressed", String(name === k));
+          if (name === k) playTabReveal(panel);
         }
         controls.scrollTop = 0;
       }
@@ -14788,7 +14799,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
         }
       }
       function show() {
-        if (!panel.open) panel.showModal();
+        if (!isDialogActive(panel)) openDialogAnimated(panel);
         track.hidden = again.hidden = link.hidden = true;
         close.disabled = false;
         close.textContent = tr("\u0417\u0430\u043A\u0440\u044B\u0442\u044C");
@@ -14803,7 +14814,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
         ready = ok;
       });
       function toggle() {
-        if (panel.open) return;
+        if (isDialogActive(panel)) return;
         if (writing) {
           stop();
           return;
@@ -14842,7 +14853,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
           close.textContent = tr("\u041E\u0442\u043C\u0435\u043D\u044F\u0435\u043C\u2026");
           return;
         }
-        panel.close();
+        closeDialogAnimated(panel, { duration: 190 });
         document.activeElement?.blur();
       }
       function finished() {
@@ -14907,6 +14918,9 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       click("movieAgain", exportMovie);
       click("movieRetry", exportMovie);
       click("movieLast", finished);
+      panel.addEventListener("click", (e) => {
+        if (e.target === panel) dismiss();
+      });
       panel.addEventListener("cancel", (e) => {
         e.preventDefault();
         dismiss();
@@ -15200,9 +15214,10 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       }, flash = function(s) {
         if (mode === "run" && musicHint) musicHint.hidden = true;
         clearTimeout(toastTimer);
-        get("toast").textContent = s;
-        get("toast").hidden = false;
-        toastTimer = setTimeout(() => get("toast").hidden = true, 1650);
+        const toastEl = get("toast");
+        toastEl.textContent = s;
+        setPanelVisible(toastEl, true, { duration: 160 });
+        toastTimer = setTimeout(() => setPanelVisible(toastEl, false, { duration: 180 }), 1650);
       }, setMode = function(m) {
         nextRear = null;
         if (mode === "mirrors" && m !== "mirrors") {
@@ -15211,7 +15226,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         }
         if (mode === "seat" && m !== "seat") previewKmh = null;
         if (mode === "audio" && m !== "audio") audioDrive.stop();
-        get("audioPanel").hidden = m !== "audio";
+        setPanelVisible(get("audioPanel"), m === "audio", { duration: 200 });
         if (m !== "run") enteringRace = false;
         mode = m;
         movie.modeChanged();
@@ -15230,7 +15245,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         document.body.classList.toggle("drive", m === "run");
         document.body.classList.toggle("clean", m === "run" && !showHUD);
         get("intro").hidden = m !== "ready";
-        get("finish").hidden = m !== "done";
+        setPanelVisible(get("finish"), m === "done", { duration: 220 });
         const crashHidden = m !== "crash" && !((m === "pause" || tuning(m)) && returnMode === "crash");
         if (crashHidden) clearCrashSeq();
         get("crash").hidden = crashHidden;
@@ -15238,12 +15253,18 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         get("crash").inert = m !== "crash";
         document.body.classList.toggle("impact", !!car?.crashing || car?.wakeAge < 1.32);
         get("hud").hidden = m !== "run" || car.crashing || car.wakeAge < 1.32;
-        get("pause").hidden = m !== "pause";
+        setPanelVisible(get("pause"), m === "pause", {
+          duration: 210,
+          onBeforeOpen: () => {
+            if (returnMode !== "pause") get("pause").querySelector(".menu").scrollTop = 0;
+          }
+        });
         get("actions").hidden = m === "pause" || tuning(m);
-        mirrorPanel.hidden = m !== "mirrors";
-        seatPanel.hidden = m !== "seat";
-        panel.hidden = m !== "lens";
-        get("toast").hidden = true;
+        setPanelVisible(mirrorPanel, m === "mirrors", { duration: 220 });
+        setPanelVisible(seatPanel, m === "seat", { duration: 220 });
+        setPanelVisible(panel, m === "lens", { duration: 210 });
+        clearTimeout(toastTimer);
+        setPanelVisible(get("toast"), false, { duration: 180 });
         opts.querySelector("path").setAttribute("d", m === "run" ? "M8 5v14m8-14v14" : "M5 5h14M5 12h14M5 19h14");
         opts.querySelector("span").textContent = m === "run" ? "\u041F\u0430\u0443\u0437\u0430" : "\u0423\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435";
         if (m !== "run") {
@@ -15252,7 +15273,6 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         } else touchLayout?.apply();
         if (m === "pause") {
           showFrames();
-          if (returnMode !== "pause") get("pause").querySelector(".menu").scrollTop = 0;
           saveDistance(true);
           get("menuTitle").textContent = returnMode === "run" ? "\u041F\u0430\u0443\u0437\u0430" : "\u0423\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435";
           get("resume").textContent = returnMode === "run" ? "\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C" : "\u0412\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F";
@@ -15484,7 +15504,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         }
         copyGame.hidden = location.protocol !== "https:";
         copyGame.textContent = tr("\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0441\u0441\u044B\u043B\u043A\u0443");
-        if (!dialog.open) dialog.showModal();
+        if (!isDialogActive(dialog)) openDialogAnimated(dialog);
       }, syncGraphics = function() {
         const h2 = lightPhone && !visibleFrame.x ? Math.round(684 * (1 - visibleFrame.y - visibleFrame.top)) : 684;
         displayModes.compact.label = h2 + "p";
@@ -15610,6 +15630,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         get("speedLensTab").setAttribute("aria-pressed", String(speed));
         get("seatBase").hidden = speed;
         get("speedPane").hidden = !speed;
+        playTabReveal(get(speed ? "speedPane" : "seatBase"));
         get("resetSeat").title = tr(speed ? "\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C \u0440\u0430\u0441\u0448\u0438\u0440\u0435\u043D\u0438\u0435 \u043D\u0430 \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u0438" : "\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C \u043F\u043E\u0441\u0430\u0434\u043A\u0443 \u0438 \u0431\u0430\u0437\u043E\u0432\u044B\u0439 \u043E\u0431\u044A\u0435\u043A\u0442\u0438\u0432");
         seatPanel.scrollTop = 0;
         showSpeedFields();
@@ -15973,7 +15994,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           if (span) span.textContent = tr(key);
         }
         function open() {
-          if (mode !== "pause" || dialog.open) return;
+          if (mode !== "pause" || isDialogActive(dialog)) return;
           clearKeys();
           drag = null;
           draft = clean(saved);
@@ -15988,7 +16009,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             el.parentElement.firstChild.textContent = tr(title);
           }
           get("pause").classList.add("editingTouch");
-          dialog.showModal();
+          openDialogAnimated(dialog);
           select(draft.gas ? "Throttle" : "KeyW");
         }
         function finish2(save) {
@@ -16005,9 +16026,13 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           }
           draft = null;
           clearKeys();
-          dialog.close();
-          get("pause").classList.remove("editingTouch");
-          opener.focus({ preventScroll: true });
+          closeDialogAnimated(dialog, {
+            duration: 180,
+            onClosed: () => {
+              get("pause").classList.remove("editingTouch");
+              opener.focus({ preventScroll: true });
+            }
+          });
         }
         for (const [id, key, on, off] of [["steerMode", "steer", "Steer", "KeyA"], ["gasMode", "gas", "Throttle", "KeyW"]]) {
           get(id).onclick = () => {
@@ -17043,6 +17068,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           if (!show) desktopPad?.cancel();
           get("keySheet").hidden = !show;
           get("pauseMain").hidden = show;
+          playTabReveal(get(show ? "keySheet" : "pauseMain"));
           menu.scrollTop = 0;
           get(show ? "backControls" : "openControls").focus({ preventScroll: true });
         };
@@ -17287,6 +17313,20 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           window.prompt(tr("\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0441\u0441\u044B\u043B\u043A\u0443"), link);
         }
       };
+      const screenHelpDlg = get("screenHelp");
+      if (screenHelpDlg) {
+        screenHelpDlg.addEventListener("cancel", (e) => {
+          e.preventDefault();
+          closeDialogAnimated(screenHelpDlg, { duration: 180 });
+        });
+        screenHelpDlg.addEventListener("click", (e) => {
+          if (e.target === screenHelpDlg) closeDialogAnimated(screenHelpDlg, { duration: 180 });
+        });
+        screenHelpDlg.querySelector("form")?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          closeDialogAnimated(screenHelpDlg, { duration: 180 });
+        });
+      }
       watchDocument("webkitfullscreenerror", screenFallback);
       async function screenSize() {
         if (window.toggleGameFullscreen) {
@@ -17477,7 +17517,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       const drivingCodes = ["KeyW", "KeyS", "KeyA", "KeyD", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"];
       watchWindow("keydown", (e) => {
         if (e.target.id === "pioneer-player" && (e.code === "Enter" || e.code === "Space")) return;
-        if (get("screenHelp").open || get("touchEditor")?.open) return;
+        if (isDialogActive(get("screenHelp")) || isDialogActive(get("touchEditor"))) return;
         if (mode === "run" && !movie.blocked && !car.crashing && !photoMode?.open && !window.pioneer?.open && !e.altKey && !e.metaKey && /^(Control|Shift)(Left|Right)$/.test(e.code)) {
           e.preventDefault();
           if (e.repeat || car.gear < 1) return;
@@ -17868,7 +17908,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             listEl.append(li);
           });
         }
-        panelEl.hidden = false;
+        setPanelVisible(panelEl, true, { duration: 200 });
       }
       let syncExtraUI = () => {};
       function setupExtraUI() {
@@ -17876,10 +17916,10 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         const dbClose = get("dailyBoardClose");
         const dbPlay = get("dailyBoardPlay");
         const dbPanel = get("dailyBoardPanel");
-        if (dbClose) dbClose.onclick = () => { dbPanel.hidden = true; };
-        if (dbPanel) dbPanel.onclick = (e) => { if (e.target === dbPanel) dbPanel.hidden = true; };
+        if (dbClose) dbClose.onclick = () => { setPanelVisible(dbPanel, false, { duration: 180 }); };
+        if (dbPanel) dbPanel.onclick = (e) => { if (e.target === dbPanel) setPanelVisible(dbPanel, false, { duration: 180 }); };
         if (dbPlay) dbPlay.onclick = () => {
-          dbPanel.hidden = true;
+          setPanelVisible(dbPanel, false, { duration: 180 });
           const info = dailyRallyInfo();
           startRoute(true, info.hash);
         };
@@ -17937,7 +17977,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           wrap.querySelector("#toggleCoDriver").onclick = () => { coDriver.setEnabled(!coDriver.enabled); syncExtraUI(); };
           wrap.querySelector("#toggleHaptics").onclick = () => { haptics.setEnabled(!haptics.enabled); syncExtraUI(); };
           wrap.querySelector("#openPhotoMode").onclick = () => {
-            get("pause").hidden = true;
+            setPanelVisible(get("pause"), false, { duration: 200 });
             photoMode.enter();
           };
           wrap.querySelector("#toggleKarelia").onclick = () => {
@@ -17981,12 +18021,12 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         e.preventDefault();
         contextLost = true;
         const banner = get("contextLostBanner");
-        if (banner) banner.hidden = false;
+        if (banner) setPanelVisible(banner, true, { duration: 200 });
       };
       const onContextRestored = () => {
         contextLost = false;
         const banner = get("contextLostBanner");
-        if (banner) banner.hidden = true;
+        if (banner) setPanelVisible(banner, false, { duration: 200 });
         nextRear = null;
         resetGlass();
         dirty = true;
@@ -18045,7 +18085,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           if (mode === "run") pause();
         },
         () => mode,
-        () => driverDesk?.open || desktopPad?.capturing || movie.blocked || !get("languageBackdrop").hidden || get("screenHelp").open || get("touchEditor")?.open || mode === "pause" && !get("keySheet").hidden,
+        () => driverDesk?.open || desktopPad?.capturing || movie.blocked || isPanelOpen(get("languageBackdrop")) || isDialogActive(get("screenHelp")) || isDialogActive(get("touchEditor")) || mode === "pause" && !get("keySheet").hidden,
         audioDrive.toggle,
         screenSize
       );

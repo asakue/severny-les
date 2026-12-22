@@ -67,7 +67,7 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
     g.restore();
   });
   const boardMap = new T.CanvasTexture(atlas);
-  boardMap.anisotropy = 4;
+  boardMap.anisotropy = 8;
 
   // Fallback neutral 1×1 texture while external CC0 Poly Haven JPEG streams in asynchronously
   const fallbackPine = makeFallbackTexture(T, 128, 104, 84);
@@ -113,9 +113,34 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
       uniform vec4 lamps[6];
       uniform sampler2D boards, pine;
       uniform float skyGlow, clearing, fogDensityScale, fogLimit;
+      uniform float weatherMoon, weatherDusk, weatherClouds, weatherBlizzard;
       varying vec2 texcoord, st;
       varying vec3 bulb, P, N, tint;
       varying float id, localFace;
+
+      vec3 kareliaHorizonAir(vec3 r) {
+        float h = max(0.0, r.y);
+        float low = 1.0 - smoothstep(-0.035, 0.225, r.y);
+        float horizonBand = exp(-h * 7.4);
+        float midBand = exp(-h * 3.0);
+        vec3 air = weatherAir + clearing * low * weatherClearingAir;
+        vec3 skyMist = (ambientSky * 0.92 + vec3(0.0042, 0.0064, 0.0108) * (0.45 + 0.55 * skyGlow)) * (0.32 + 0.68 * horizonBand);
+        air += skyMist * (0.44 + 0.56 * low);
+        air += vec3(0.014, 0.017, 0.022) * weatherClouds * (0.26 + 0.74 * horizonBand) * (0.30 + 0.70 * weatherBlizzard);
+        if (weatherDusk > 0.001) {
+          float xzLen = max(1e-3, length(r.xz));
+          float ahead = pow(max(1e-4, dot(r.xz / xzLen, normalize(vec2(0.08, -1.0)))), 1.6);
+          vec3 horizonTint = mix(vec3(0.09, 0.04, 0.085), vec3(0.28, 0.115, 0.075), ahead);
+          vec3 midTint = vec3(0.075, 0.045, 0.105);
+          air += (horizonTint * horizonBand + midTint * midBand * 0.55) * weatherDusk * smoothstep(-0.06, 0.14, r.y) * (1.0 - 0.35 * weatherClouds);
+        }
+        if (weatherMoon > 0.01) {
+          vec3 moonDir = normalize(vec3(0.32, 0.255, -0.91));
+          float mdot = max(0.0, dot(r, moonDir));
+          air += vec3(0.026, 0.042, 0.072) * (0.32 * horizonBand + pow(mdot, 5.5) * 0.68) * weatherMoon * (1.0 - 0.68 * weatherClouds);
+        }
+        return air;
+      }
 
       void main() {
         float sid = floor(id + 0.5);
@@ -124,16 +149,18 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
         float d = length(ray);
         vec3 L = ray / max(d, 0.01);
         float mu = dot(aim, L);
-        float beam = smoothstep(0.86, 0.992, mu) * (1.0 - smoothstep(-0.03, 0.19, L.y - aim.y)) * max(0.12, dot(-L, N)) * 95.0 / (25.0 + d * d);
-        vec3 light = vec3(0.042, 0.057, 0.086) * (0.42 + skyGlow) * (0.72 + 0.41 * N.y) + ambientSky * 1.45 + weatherBeamTint * beam;
+        float beam = smoothstep(0.86, 0.992, mu) * (1.0 - smoothstep(-0.03, 0.19, L.y - aim.y)) * max(0.12, dot(-L, N)) * 102.0 / (25.0 + d * d);
+        vec3 light = vec3(0.042, 0.057, 0.088) * (0.42 + skyGlow) * (0.72 + 0.41 * N.y)
+                   + vec3(0.016, 0.024, 0.038) * max(0.0, -N.y) * (0.4 + 0.6 * skyGlow)
+                   + ambientSky * 1.45 + weatherBeamTint * beam;
         for (int i = 0; i < 4; i++) {
           vec3 v = lamps[i].xyz - P;
           float d2 = dot(v, v);
-          light += vec3(1.0, 0.52, 0.21) * max(0.0, dot(N, v)) * inversesqrt(d2 + 0.01) * 8.0 / (4.0 + d2);
+          light += vec3(1.0, 0.52, 0.21) * max(0.0, dot(N, v)) * inversesqrt(d2 + 0.01) * 8.5 / (4.0 + d2);
         }
 
         vec3 pool = bulb - P;
-        light += vec3(0.88, 0.39, 0.105) * max(0.09, dot(normalize(pool + vec3(0.0, 0.001, 0.0)), N)) / (0.35 + dot(pool, pool) * 2.1);
+        light += vec3(0.95, 0.44, 0.12) * max(0.09, dot(normalize(pool + vec3(0.0, 0.001, 0.0)), N)) / (0.32 + dot(pool, pool) * 1.9);
 
         if (sid == 11.0) {
           vec3 albedo = texture2D(pine, texcoord).rgb;
@@ -141,10 +168,17 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
         }
 
         vec3 c = tint * light;
+        // Crystalline snow sparkle & soft blue shadow depth on snow-covered roofs and ledges
+        if (sid == 12.0 && d < 58.0) {
+          vec3 cell = floor(P * 20.0);
+          float sp = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+          float glt = smoothstep(0.955, 0.998, sp) * (1.0 - smoothstep(20.0, 58.0, d));
+          c += weatherBeamTint * glt * (0.35 + 1.1 * beam);
+        }
         if ((id > 0.5 && id < 3.0) || sid == 15.0) {
           vec3 R = reflect(L, N);
           float sky = smoothstep(-0.125, 0.11, R.y);
-          c += vec3(0.07, 0.10, 0.15) * (0.18 + 0.82 * sky) * (0.12 + pow(max(1e-4, 1.0 - abs(dot(N, L))), 3.0));
+          c += vec3(0.075, 0.105, 0.16) * (0.18 + 0.82 * sky) * (0.12 + pow(max(1e-4, 1.0 - abs(dot(N, L))), 3.0));
           for (int j = 0; j < 3; j++) {
             vec3 lv = lamps[j].xyz - P;
             c += vec3(1.0, 0.72, 0.47) * pow(max(1e-4, dot(R, normalize(lv + vec3(0.0, 0.001, 0.0)))), 120.0) * 14.0 / (16.0 + dot(lv, lv));
@@ -153,9 +187,11 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
         if (id > 0.5 && id < 9.5 && (id >= 3.0 || lface == 1.0)) {
           vec2 pane = st - 0.5;
           float rim = 1.0 - smoothstep(0.21, 0.56, max(abs(pane.x), abs(pane.y)));
+          float cornerFrost = smoothstep(0.32, 0.52, length(pane)) * 0.35;
           float lace = 0.64 + 0.17 * sin(st.x * 22.0 + P.x) * (1.0 - smoothstep(10.0, 28.0, d));
           float curtain = mix(lace, 1.0, 1.0 - smoothstep(0.19, 0.35, abs(pane.x)));
-          c += tint * id * (0.12 + 0.47 * rim) * curtain * (1.0 - 0.52 * st.y);
+          vec3 warmPane = mix(tint, vec3(1.0, 0.86, 0.66), 0.25);
+          c += warmPane * id * (0.14 + 0.52 * rim) * curtain * (1.0 - 0.48 * st.y) * (1.0 - cornerFrost);
         }
         if (((id > 0.5 && id < 2.1) || sid == 15.0) && lface == 1.0) {
           vec2 aa = vec2(clamp(0.0037 * d / max(0.32, abs(dot(L, N))), 0.017, 0.19));
@@ -168,14 +204,16 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
         if (id < -0.5 && lface == 1.0) {
           vec4 ink = texture2D(boards, vec2(0.01 + 0.98 * st.x, (8.0 + sid + 0.02 + 0.96 * st.y) / 8.0));
           if (sid == -8.0 && length(st - 0.5) > 0.49) discard;
-          c = ink.rgb * ink.rgb * (light + vec3(0.045 + 1.6 * beam));
+          c = ink.rgb * ink.rgb * (light + vec3(0.045 + 1.65 * beam));
         }
 
-        // Weather-aware exponential fog matching WORLD_LIGHT
-        float through = exp(-d * fogDensityScale * (0.014 + 0.005 * skyGlow + 0.000053 * d)) *
-                        (1.0 - smoothstep(0.765 * fogLimit, fogLimit, d));
-        float low = 1.0 - smoothstep(-0.035, 0.225, L.y);
-        vec3 air = weatherAir + clearing * low * weatherClearingAir;
+        // Unified atmospheric horizon fog matching WORLD_LIGHT exactly (zero silhouette pop-in)
+        vec3 camRay = P - cameraPosition;
+        float camD = length(camRay);
+        vec3 viewR = camRay / max(camD, 0.001);
+        float through = exp(-camD * fogDensityScale * (0.0112 + 0.0040 * skyGlow + 0.000036 * camD)) *
+                        (1.0 - smoothstep(0.60 * fogLimit, 0.96 * fogLimit, camD));
+        vec3 air = kareliaHorizonAir(viewR);
         c = c * through + air * (1.0 - through);
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
@@ -195,7 +233,7 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
         }
         tex.wrapS = tex.wrapT = T.RepeatWrapping;
         tex.colorSpace = T.SRGBColorSpace;
-        tex.anisotropy = 4;
+        tex.anisotropy = 8;
         tex.needsUpdate = true;
         loadedTextures.push(tex);
         material.uniforms[uniformKey].value = tex;
@@ -356,7 +394,7 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
       obj.instanceMatrix.needsUpdate = true;
       if (obj.instanceColor) obj.instanceColor.needsUpdate = true;
       obj.userData.station = (Math.floor(bucket / 2) + 0.5) * 32;
-      obj.userData.range = bucket % 2 ? 54 : 125;
+      obj.userData.range = bucket % 2 ? 135 : 225;
       block.add(obj);
     }
     world.add(block);
@@ -380,9 +418,11 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
       if (tiles.size) clearTiles();
       return;
     }
-    const k = Math.max(0, Math.floor((s + 130) / 650));
+    const k = Math.max(0, Math.floor((s + 220) / 650));
+    const keepMin = Math.max(0, k - 1);
+    const keepMax = k + 1;
     for (const [i, block] of tiles) {
-      if (i !== k) {
+      if (i < keepMin || i > keepMax) {
         world.remove(block);
         block.children.forEach((o) => {
           o.geometry?.dispose?.();
@@ -392,9 +432,9 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
       }
     }
     if (!tiles.has(k)) create(k);
-    const cur = tiles.get(k);
-    if (cur) {
-      for (const o of cur.children) {
+    if (!tiles.has(k + 1)) create(k + 1);
+    for (const [, block] of tiles) {
+      for (const o of block.children) {
         o.visible = Math.abs(o.userData.station - s) < o.userData.range;
       }
     }

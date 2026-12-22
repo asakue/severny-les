@@ -236,16 +236,16 @@ export function buildKopeykaCluster(T, parent, getMileage) {
 
   const offsets = new Float32Array(6);
   const reels = new T.ShaderMaterial({
-    uniforms: { digits: { value: digits }, positions: { value: offsets } },
+    uniforms: { digits: { value: digits }, positions: { value: offsets }, dim: { value: 1 } },
     vertexShader: `varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-    fragmentShader: `uniform sampler2D digits; uniform float positions[6]; varying vec2 v;
+    fragmentShader: `uniform sampler2D digits; uniform float positions[6]; uniform float dim; varying vec2 v;
     void main() {
       float p = min(v.x * 6., 5.999), u = fract(p), y = 2. * v.y - 1.;
       float row = positions[int(p)] + .5 - y * (.47 + .042 * y * y);
       float mask = smoothstep(.0, .09, min(u, 1. - u));
       float digit = texture2D(digits, vec2(u, 1. - row * .1)).r;
       vec3 paint = p < 5. ? vec3(.008) + vec3(.91, .83, .62) * digit : mix(vec3(.78, .64, .41), vec3(.015), digit);
-      gl_FragColor = vec4(paint * mask * (1. - .77 * pow(abs(y), 3.)), 1.);
+      gl_FragColor = vec4(paint * dim * mask * (1. - .77 * pow(abs(y), 3.)), 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`

@@ -236,6 +236,9 @@ export function mountDrive(launch = null, options = {}) {
   const dailyMeta = isDailyHash(launch?.fragment ?? location.hash);
 
     const phoneLayout = document.documentElement.classList.contains("handheld");
+    const drawFogBase = phoneLayout ? 132 : 178;
+    const drawRoadRange = phoneLayout ? 156 : 216;
+    const drawForestRange = phoneLayout ? 156 : 216;
     const graphicsVariant = new URLSearchParams(location.search).get("detail");
     const lightPhone = phoneLayout && graphicsVariant !== "full";
     const balancedRoad = graphicsVariant !== "full";
@@ -1192,7 +1195,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
         const tex = new THREE.CanvasTexture(ctx.canvas);
         tex.premultiplyAlpha = true;
         tex.flipY = false;
-        tex.anisotropy = 2;
+        tex.anisotropy = phoneLayout ? 2 : 4;
         if (wrap) tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
         return tex;
       }
@@ -1357,6 +1360,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
           side: barkMode ? THREE.FrontSide : THREE.DoubleSide,
           vertexShader: `
         ${LANTERN_VERTEX}
+        uniform float airTime, weatherBlizzard;
         attribute float shade;
         varying vec3 vSurface, vTreeNormal;
         varying vec2 vTreeUv;
@@ -1365,6 +1369,15 @@ float lampShadow(int i,vec3 p,vec3 n) {
         void main(){
           mat4 tree = modelMatrix * instanceMatrix;
           vec4 p = tree * vec4(position,1.);
+          // Subtle organic wind sway on upper boughs and crowns, stronger in blizzard gusts
+          float windH = max(0., position.y - 0.85);
+          if(windH > 0.01){
+            float treePhase = tree[3].x * 0.37 + tree[3].z * 0.29;
+            float gust = (0.014 + 0.044 * weatherBlizzard) * min(1.85, windH * 0.13);
+            float wFreq = 1.25 + 0.72 * weatherBlizzard;
+            p.x += sin(airTime * wFreq + treePhase + windH * 0.32) * gust;
+            p.z += cos(airTime * (wFreq * 0.82) + treePhase * 1.27 + windH * 0.26) * gust * 0.62;
+          }
           vSurface=p.xyz;
           vTreeNormal=normalize(mat3(tree)*normal);
           vTreeUv=uv;
@@ -1380,7 +1393,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
           vCover=1.;
           if(tag!=0.){
             float radius=abs(tag);
-            float halfWidth=radius<16.?4.:6.;
+            float halfWidth=radius<36.?6.:radius<48.?8.:10.;
             float d=distance(tree[3].xz,cameraPosition.xz);
             float f=1.-smoothstep(radius-halfWidth,radius+halfWidth,d);
             vCover=tag>0.?f:f-1.;
@@ -1405,21 +1418,40 @@ float lampShadow(int i,vec3 p,vec3 n) {
             if(vCover>0.?n>=vCover:n<1.+vCover)discard;
           }` : ""}
           vec3 n=normalize(vTreeNormal);
+          vec3 ray=vSurface-cameraPosition;
+          float d=length(ray);
+          vec3 viewDir=-ray/max(d,.01);
           ${barkMode ? `
           vec3 base=sampleTree.rgb;
-          float snowCover = smoothstep(.54,.91,n.y + .44*(base.g-.37));
-          base=mix(base,vec3(.85,.87,.9),snowCover);
+          float snowCover = smoothstep(.48,.88,n.y + .42*(base.g-.37) + .12*weatherBlizzard);
+          float windRime = smoothstep(.35,.92,n.x * 0.5 + 0.5) * smoothstep(.22,.65,base.g) * (.18 + .25*weatherBlizzard);
+          base=mix(base,vec3(.84,.88,.93),clamp(snowCover + windRime, 0., 0.92));
+          float snowMask=clamp(snowCover + windRime, 0., 1.);
           ` : `
           if(sampleTree.a<0.37) discard;
           vec3 base=sampleTree.rgb/max(.001,sampleTree.a);
+          float snowMask=smoothstep(.44,.76,min(base.r,base.b));
           n=normalize(n+vec3(0.,max(.0,base.g-.27)*.62,0.));
           `}
           vec3 albedo=base*base;
-          vec3 col=albedo * vShade * winterLight(vSurface,n);
+          float directBeam=0.;
+          vec3 inc=winterLightingParts(vSurface,n,1.,0.,directBeam);
+          // Cool upward snow-bounce on undersides of pine boughs and frost-rim scattering in beams
+          vec3 snowBounce=vec3(.018,.027,.044)*(0.45+0.65*skyGlow)*(0.35+0.65*max(0.,-n.y));
+          float fresnelRim=pow(clamp(1.-abs(dot(n,viewDir)),0.,1.),2.8);
+          float frostSheen=fresnelRim*(.18+.48*snowMask)*(1.-smoothstep(24.,95.,d));
+          vec3 sssGlow=weatherBeamTint*directBeam*(.09+.20*snowMask)*(.45+.55*fresnelRim);
+          vec3 col=albedo * vShade * (inc + snowBounce + ambientSky * 0.35 * (0.4 + 0.6 * max(0., n.y)))
+                   + (sssGlow + weatherBeamTint * directBeam * frostSheen * 0.38) * albedo * vShade;
+          // Subtle frost sparkle on snow-laden pine branches near headlights
+          if(snowMask > 0.25 && d < 46.){
+            vec3 cell=floor(vSurface*18.);
+            float sp=fract(sin(dot(cell,vec3(12.9898,78.233,37.719)))*43758.5453);
+            float glt=smoothstep(.965,.998,sp)*snowMask*directBeam*(1.-smoothstep(18.,46.,d));
+            col+=weatherBeamTint*glt*1.15;
+          }
           // Pass the last rows of treetops into the same mist as the sky.
-          vec3 ray=vSurface-cameraPosition;
-          float d=length(ray);
-          float dissolve=clearing*smoothstep(19.,76.,d)*smoothstep(.0,.21,ray.y/max(d,.01));
+          float dissolve=clearing*smoothstep(24.,96.,d)*smoothstep(.0,.21,ray.y/max(d,.01));
           gl_FragColor=vec4(winterFog(col*(1.-dissolve),vSurface),1.);
           #include <colorspace_fragment>
         }
@@ -1806,14 +1838,15 @@ float lampShadow(int i,vec3 p,vec3 n) {
           }
         }
       }
+      let forestRevision = 0;
       function update(t, s) {
         for (const g of chunks) {
           const pos = g.userData.forestStart;
-          g.visible = pos < s + 121 && pos + blockLength > s - 120;
+          g.visible = pos < s + drawForestRange && pos + blockLength > s - 140;
         }
       }
       if (streaming) {
-        const half = 6, size = 2 * half + 1, blocks = Array.from({ length: size }, makeBlock);
+        const half = phoneLayout ? 5 : 7, size = 2 * half + 1, blocks = Array.from({ length: size }, makeBlock);
         const batches = Array(size);
         let active;
         update.ensure = (s) => {
@@ -1828,6 +1861,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
               replaceTreeBatches([block.trees]);
               block.bins = Array.from(trunkBins);
               block.trees.length = 0;
+              forestRevision++;
             }
             batches[j] = block.bins;
           }
@@ -1866,7 +1900,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
           [farMaterial, material(crownTex, false, true)]
         ]);
         const dest = variants.map((parts, k) => {
-          const cap = k >= 10 ? 2560 : k === 9 ? 300 : 420;
+          const cap = k >= 10 ? 5200 : k === 9 ? 560 : 920;
           let first;
           return parts.map(([g, m]) => {
             const mesh = new THREE.InstancedMesh(g, transitionMaterials.get(m), first ? 0 : cap);
@@ -1888,7 +1922,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
         const silhouettes = [0, 2, 3, 0, 2, 1, 1, 1, 1];
         const kindByGeometry = new Map(variants.map((parts, k) => [parts[0][0], k]));
         const blocks = chunks.map((group2) => ({ group: group2, sources: group2.children.map((mesh) => [mesh, kindByGeometry.get(mesh.geometry)]).filter((p) => p[1] !== void 0) }));
-        let lastX = Infinity, lastZ = Infinity;
+        let lastX = Infinity, lastZ = Infinity, lastRev = -1;
         function put(out, kind, mat, b, tint, tag) {
           const target = dest[out][0], at = target.count++, a = target.instanceMatrix.array, c = target.instanceColor.array;
           if (at >= a.length / 16) { target.count--; return; }
@@ -1902,28 +1936,29 @@ float lampShadow(int i,vec3 p,vec3 n) {
         function build(camera) {
           const px2 = camera.position.x, pz2 = camera.position.z;
           const x = Math.round(px2 / 2) * 2, z = Math.round(pz2 / 2) * 2;
-          if (x === lastX && z === lastZ) return;
+          if (x === lastX && z === lastZ && forestRevision === lastRev) return;
           lastX = x;
           lastZ = z;
+          lastRev = forestRevision;
           for (const parts of dest) parts[0].count = 0;
-          const maxRange = 115;
+          const maxRange = drawForestRange;
           for (const { group: group2, sources } of blocks) {
             const dz = group2.userData.forestStart + z + 18;
-            if (Math.abs(dz) > maxRange + 19) continue;
+            if (Math.abs(dz) > maxRange + 22) continue;
             for (const [mesh, kind] of sources) {
               const mat = mesh.instanceMatrix.array, tint = mesh.instanceColor.array;
               for (let j = 0, b = 0; j < mesh.count; j++, b += 16) {
                 const wx = mat[b + 12], wz = mat[b + 14], rx = wx - x, rz = wz - z, d2 = rx * rx + rz * rz;
                 if (d2 > maxRange * maxRange) continue;
                 if (kind < 9) {
-                  const nearRoad = Math.abs(wx - roadX2(-wz)) < 12.5;
-                  const radius = nearRoad ? 22 : 13;
-                  const pad = (nearRoad ? 6 : 4) + 1.6;
+                  const nearRoad = Math.abs(wx - roadX2(-wz)) < 14.5;
+                  const radius = nearRoad ? 54 : 30;
+                  const pad = (nearRoad ? 10 : 6) + 1.8;
                   const hasDetail = d2 < (radius + pad) ** 2, hasCard = d2 > (radius - pad) ** 2;
                   if (hasDetail) put(kind, kind, mat, b, tint[j * 3], hasCard ? radius : 0);
                   if (hasCard) put(10 + silhouettes[kind], kind, mat, b, tint[j * 3], hasDetail ? -radius : 0);
                 } else if (kind === 9) {
-                  if (d2 < 31.6 ** 2) put(kind, kind, mat, b, tint[j * 3], d2 > 16.4 ** 2 ? 24 : 0);
+                  if (d2 < 53.8 ** 2) put(kind, kind, mat, b, tint[j * 3], d2 > 34.2 ** 2 ? 44 : 0);
                 } else put(kind, kind, mat, b, tint[j * 3], 0);
               }
             }
@@ -2317,7 +2352,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
         tex.magFilter = THREE.LinearFilter;
         tex.minFilter = THREE.LinearMipmapLinearFilter;
         tex.generateMipmaps = true;
-        tex.anisotropy = 4;
+        tex.anisotropy = phoneLayout ? 4 : 8;
         tex.needsUpdate = true;
         return tex;
       }
@@ -2334,8 +2369,8 @@ float lampShadow(int i,vec3 p,vec3 n) {
       const span = 48 * steps, stride = 6 * (cols - 1);
       const clipPoint = new THREE.Vector3(), extent = { lo: 0, hi: 0 };
       function rangeForView(s, camera) {
-        extent.lo = s - 121;
-        extent.hi = s + 121;
+        extent.lo = s - 140;
+        extent.hi = s + drawRoadRange;
         if (!camera) return extent;
         camera.updateMatrixWorld(true);
         let lo = Infinity, hi = -Infinity;
@@ -2629,35 +2664,51 @@ float lampShadow(int i,vec3 p,vec3 n) {
                  +.092*fray+grating+.094*fade+playerTrack*.14;
       dirty+=fade*(.12*crust.b+.067*fine.a+.086*lumps.b);
       // Stronger material separation: cool crisp powdery snow vs dark packed slush/ice in ruts.
-      float icyPatch=smoothstep(.10,.42,lumps.b*.55+scrape.b*.45+weatherIceGloss*.38)*fade;
-      vec3 freshSnowCol=vec3(.86,.89,.93);
-      vec3 packedSlushCol=mix(vec3(.41,.38,.36),vec3(.30,.35,.41),icyPatch);
-      vec3 base=freshSnowCol*mix(vec3(1.),packedSlushCol,clamp(dirty*1.62,0.,1.));
-      base+=vec3(.045,.052,.062)*playerBerm*(1.-.65*bank);
-      float woodsAO=forest*(.19+.23*lumps.b+.075*crust.b);
-      float groundAO=foot*(.13+.21*crust.b-.12*scuff.b);
-      float powderTone=1.+(.072+.094*bank)*crust.b+.15*lumps.b+.085*fine.b;
-      float slopeAO=1.-.33*clamp(1.-N.y,0.,1.);
-      base*=powderTone*slopeAO*(1.-woodsAO-groundAO);
-      vec2 roughness=(.088+.23*foot+.043*forest)*crust.rg+
-                     (.082+.093*foot)*fine.rg+.085*lumps.rg;
-      roughness.x+=fade*scuff.r*(.085+.15*pressure)+playerBerm*.12*sign(distortion);
+      float icyPatch=smoothstep(.08,.40,lumps.b*.55+scrape.b*.45+weatherIceGloss*.42)*fade;
+      vec3 freshSnowCol=vec3(.88,.91,.96);
+      vec3 packedSlushCol=mix(vec3(.39,.37,.36),vec3(.27,.33,.41),icyPatch);
+      vec3 base=freshSnowCol*mix(vec3(1.),packedSlushCol,clamp(dirty*1.65,0.,1.));
+      base+=vec3(.052,.060,.072)*playerBerm*(1.-.62*bank);
+      float woodsAO=forest*(.20+.24*lumps.b+.075*crust.b);
+      float groundAO=foot*(.14+.22*crust.b-.12*scuff.b);
+      float powderTone=1.+(.076+.098*bank)*crust.b+.155*lumps.b+.088*fine.b;
+      float slopeAO=1.-.34*clamp(1.-N.y,0.,1.);
+      float aoTotal=clamp(woodsAO+groundAO+(1.-slopeAO)*.75,0.,0.85);
+      // Cold arctic indigo-blue shadow tint in snow crevices & ruts
+      vec3 shadowTint=mix(vec3(1.),vec3(.78,.86,1.06),aoTotal*(.55+.45*(1.-fade)));
+      base*=powderTone*slopeAO*(1.-woodsAO-groundAO)*shadowTint;
+      vec2 roughness=(.092+.24*foot+.045*forest)*crust.rg+
+                     (.086+.098*foot)*fine.rg+.088*lumps.rg;
+      // Wind-sculpted sastrugi ripples on snowbanks & open verge
+      float sastrugi=sin(worldUV.x*2.4+worldUV.y*0.65+lumps.b*4.2)*bank*(1.-.5*forest);
+      roughness.x+=fade*scuff.r*(.095+.17*pressure)+playerBerm*.16*sign(distortion)+sastrugi*.038;
+      roughness.y+=playerBerm*.07+sastrugi*.018;
       // Smooth out compacted track bed so ice patches reflect headlights sharply.
-      roughness*=1.-.42*max(icyPatch*.6,playerTrack*.65);
+      roughness*=1.-.46*max(icyPatch*.65,playerTrack*.70);
       // The grid widens past the bank. Reduce the influence of long,
       // thin triangles on grazing headlights without changing tyre contact.
       float crest=smoothstep(.59,1.31,shoulder);
       float verge=smoothstep(-.36,.1,shoulder);
       vec3 broad=normalize(vec3(-sign(vRoadData.x)*.50*(1.-crest),1.,0.));
       vec3 slope=mix(N,broad,verge*mix(.79,.90,crest));
-      roughness*=1.-.56*verge;
+      roughness*=1.-.54*verge;
       vec3 normalSnow=normalize(slope+vec3(roughness.x,0.,roughness.y));
-      float scatter=.24*verge*(1.-smoothstep(1.3,3.8,shoulder))+.06*weatherBlizzard*bank;
-      vec3 lit=winterIncident(P,normalSnow,beamTransmission,scatter)*base;
-      float openSnow=smoothstep(2.,21.,vGlade)*smoothstep(.4,5.,shoulder)*(1.-.88*forest);
-      lit+=base*(vec3(.014,.020,.030)+ambientSky*2.1)*openSnow*max(normalSnow.y,0.);
-      // Smooth ice in ruts & wet slush catches streetlamps and grazing headlights sharply.
+      float scatter=.28*verge*(1.-smoothstep(1.3,4.2,shoulder))+.08*weatherBlizzard*bank;
+      float directBeam=0.;
+      vec3 incLight=winterLightingParts(P,normalSnow,beamTransmission,scatter,directBeam);
+      vec3 lit=incLight*base;
+      // Subsurface scattering (SSS) warm translucency through snowbank crests & powder lips
       vec3 eye=normalize(cameraPosition-P);
+      vec3 headVec=car-P+vec3(0.,0.28,0.);
+      float distCar=length(headVec);
+      vec3 headDir=headVec/max(distCar,.01);
+      float sssCrest=bank*(1.-.75*forest)*(.35+.65*foot+smoothstep(.15,.75,shoulder)*(1.-smoothstep(1.1,2.8,shoulder)));
+      float sssWrap=clamp(dot(normalSnow,headDir)*0.5+0.55,0.,1.);
+      lit+=base*weatherBeamTint*directBeam*sssCrest*sssWrap*vec3(.24,.20,.17);
+      // Open snow catches subtle cool zenith sky + moonlight
+      float openSnow=smoothstep(2.,21.,vGlade)*smoothstep(.4,5.,shoulder)*(1.-.88*forest);
+      lit+=base*(vec3(.016,.023,.036)+ambientSky*2.25)*openSnow*max(normalSnow.y,0.);
+      // Smooth ice in ruts & wet slush catches streetlamps and dual headlights sharply.
       float shine=0.;
       float wetLamp=0.;
       for(int i=0;i<6;i++) {
@@ -2666,23 +2717,37 @@ float lampShadow(int i,vec3 p,vec3 n) {
         if(len2>=1250.)continue;
         vec3 h=normalize(eye+l*inversesqrt(len2));
         float angle=max(dot(normalSnow,h),0.);
-        float att=min(1.,132./len2)*(1.-smoothstep(230.,1250.,len2));
-        shine+=pow(angle,62.)*att;
-        wetLamp+=pow(angle,28.)*att;
+        float att=min(1.,142./len2)*(1.-smoothstep(230.,1250.,len2));
+        shine+=pow(angle,72.)*att;
+        wetLamp+=pow(angle,22.)*att;
       }
-      float micro=smoothstep(.31,.496,fine.a)*smoothstep(.08,.35,crust.b);
-      float freshSparkle=micro*(1.-.65*pressure)*(.55+.65*bank);
-      float iceMask=clamp(pressure*(.52+.55*weatherIceGloss)+icyPatch*(.42+.5*weatherIceGloss),0.,1.);
-      float iceShine=(.042+(.32+.78*weatherIceGloss)*pressure+.14*weatherIceGloss*fade)*shine+wetLamp*.24*icyPatch*weatherIceGloss;
-      vec3 headDir=normalize(car-P+vec3(0.,0.28,0.));
-      vec3 halfHead=normalize(eye+headDir);
-      float ndhHead=max(1e-4,dot(normalSnow,halfHead));
-      float headFade=1.-smoothstep(16.,68.,length(car-P));
-      float rutGlint=pow(ndhHead,44.)*iceMask*headFade;
-      float wetRibbon=pow(ndhHead,16.)*icyPatch*pressure*headFade*(.35+.65*weatherIceGloss);
-      float fresnelIce=pow(1.-max(0.,dot(normalSnow,eye)),4.)*iceMask*headFade;
-      lit*=1.+iceShine+freshSparkle*.48;
-      lit+=weatherBeamTint*(rutGlint*(.52+.42*weatherIceGloss)+wetRibbon*.26+fresnelIce*.085*vec3(.88,.94,1.04));
+      // View-dependent crystalline diamond-dust snow sparkle at -34°C (fades cleanly with distance)
+      float micro=smoothstep(.30,.495,fine.a)*smoothstep(.06,.34,crust.b);
+      float freshSparkle=micro*(1.-.62*pressure)*(.58+.68*bank);
+      if(distCar < 56.){
+        vec2 glintCell=floor(worldUV*26.);
+        vec3 rndG=fract(vec3(glintCell.xyx)*vec3(.1031,.1030,.0973));
+        rndG+=dot(rndG,rndG.yzx+33.33);
+        vec3 facetN=normalize(normalSnow+vec3(fract((rndG.x+rndG.y)*rndG.z)-.5,0.,fract((rndG.y+rndG.z)*rndG.x)-.5)*1.45);
+        vec3 halfH=normalize(eye+headDir);
+        float crystal=pow(max(0.,dot(facetN,halfH)),110.)*(1.-.55*pressure)*(1.-smoothstep(18.,56.,distCar));
+        freshSparkle+=crystal*(1.65+0.9*bank)*clamp(directBeam*1.8+shine*2.2,0.,2.2);
+      }
+      // Dual-headlamp reflection streaks across icy ruts & glazed snowpack
+      vec3 rightAxis=normalize(cross(aim,beamUp));
+      vec3 dirL=normalize(car-rightAxis*0.68-P+vec3(0.,0.26,0.));
+      vec3 dirR=normalize(car+rightAxis*0.68-P+vec3(0.,0.26,0.));
+      float ndhL=max(1e-4,dot(normalSnow,normalize(eye+dirL)));
+      float ndhR=max(1e-4,dot(normalSnow,normalize(eye+dirR)));
+      float iceMask=clamp(pressure*(.56+.58*weatherIceGloss)+icyPatch*(.48+.55*weatherIceGloss),0.,1.);
+      float iceShine=(.045+(.36+.84*weatherIceGloss)*pressure+.16*weatherIceGloss*fade)*shine+wetLamp*.28*icyPatch*weatherIceGloss;
+      float headFade=(1.-smoothstep(18.,78.,distCar))*beamTransmission;
+      float rutGlint=(pow(ndhL,54.)+pow(ndhR,54.))*0.62*iceMask*headFade;
+      float wetRibbon=(pow(ndhL,17.)+pow(ndhR,17.))*0.56*icyPatch*pressure*headFade*(.38+.68*weatherIceGloss);
+      float fresnelIce=pow(1.-max(0.,dot(normalSnow,eye)),4.2)*iceMask;
+      vec3 skyGlaze=horizonAir(reflect(-eye,normalSnow))*fresnelIce*(0.42+0.58*weatherIceGloss);
+      lit*=1.+iceShine+freshSparkle*.52;
+      lit+=weatherBeamTint*(rutGlint*(.58+.46*weatherIceGloss)+wetRibbon*.30+fresnelIce*headFade*.095*vec3(.88,.94,1.05))+skyGlaze;
       ${lastLantern ? `      if(lanternArc.w>0.){
         float arc=clamp(-P.z-lanternArc.x,0.,lanternArc.z)*lanternArc.w;
         float sky=sin(arc);
@@ -2694,7 +2759,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
 #ifdef WAVE_HORIZON
       float outer=smoothstep(65.,94.,abs(vRoadData.x));
       vec3 fogPoint=mix(P,rimPoint,outer);
-      vec3 dome=cameraPosition+normalize(rimPoint-cameraPosition)*112.;
+      vec3 dome=cameraPosition+normalize(rimPoint-cameraPosition)*(fogLimit+20.);
       vec3 haze=winterFog(vec3(0.),dome);
       lit+=base*vec3(.034,.042,.057)*outer;
       gl_FragColor=vec4(mix(winterFog(lit,fogPoint),haze,smoothstep(91.,126.,abs(vRoadData.x))),1.);
@@ -2828,7 +2893,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
             for (let i = id - radius; i <= id + radius; i++) prepare(i, lines);
             centre = id;
           }
-          const budget = jump2 ? lines : 6;
+          const budget = jump2 ? lines : 24;
           prepare(id - outer, budget);
           prepare(id + outer, budget);
         }
@@ -4644,10 +4709,10 @@ vec3 lanternProject(vec3 p){
       return v;
     }
     const T = three_module_exports;
-    const forwardLampExtra = phoneLayout ? 0 : 25;
-    const forwardLampRange = 109 + forwardLampExtra;
-    const lampOpticalDistance = (d) => d - forwardLampExtra * T.MathUtils.smoothstep(d, 48, 108);
-    const lampPathGLSL = forwardLampExtra ? "float lampDistance(float d){return fogLimit>100.?d-25.*smoothstep(48.,108.,d):d;}" : "float lampDistance(float d){return d;}";
+    const forwardLampExtra = phoneLayout ? 0 : 28;
+    const forwardLampRange = drawFogBase + forwardLampExtra;
+    const lampOpticalDistance = (d) => d - forwardLampExtra * T.MathUtils.smoothstep(d, 56, 152);
+    const lampPathGLSL = forwardLampExtra ? "float lampDistance(float d){return fogLimit>100.?d-" + forwardLampExtra + ".*smoothstep(56.,152.,d):d;}" : "float lampDistance(float d){return d;}";
     const { sin, cos, abs, sqrt, exp, PI, min, max, pow } = Math;
     const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), sat = (x) => max(0, min(1, x)), mix = (a, b, f) => a + (b - a) * f;
     const bell = (x, c, w2) => exp(-((x - c) ** 2) / (w2 * w2));
@@ -4785,15 +4850,40 @@ uniform bool unshadowedMist;
 uniform vec4 cachedRay[6];
 ${lampPathGLSL}
 float transmittance(float meters){
-  return exp(-meters*fogDensityScale*(.014+.005*skyGlow+.000053*meters))*
-     (1.-smoothstep(.765*fogLimit,fogLimit,meters));
+  // Physical Beer-Lambert extinction + smooth far-horizon dissolve well inside streaming range
+  return exp(-meters*fogDensityScale*(.0112+.0040*skyGlow+.000036*meters))*
+     (1.-smoothstep(.60*fogLimit,.96*fogLimit,meters));
+}
+vec3 horizonAir(vec3 r){
+  float h=max(0.,r.y);
+  float low=1.-smoothstep(-.035,.225,r.y);
+  float horizonBand=exp(-h*7.4);
+  float midBand=exp(-h*3.0);
+  vec3 air=weatherAir+clearing*low*weatherClearingAir;
+  // Smooth arctic atmospheric sky luminance at horizon so distant terrain/trees dissolve seamlessly
+  vec3 skyMist=(ambientSky*.92+vec3(.0042,.0064,.0108)*(.45+.55*skyGlow))*(.32+.68*horizonBand);
+  air+=skyMist*(.44+.56*low);
+  air+=vec3(.014,.017,.022)*weatherClouds*(.26+.74*horizonBand)*(.30+.70*weatherBlizzard);
+  if(weatherDusk>0.001){
+    float xzLen=max(1e-3,length(r.xz));
+    float ahead=pow(max(1e-4,dot(r.xz/xzLen,normalize(vec2(0.08,-1.)))),1.6);
+    vec3 horizonTint=mix(vec3(0.09,0.04,0.085),vec3(0.28,0.115,0.075),ahead);
+    vec3 midTint=vec3(0.075,0.045,0.105);
+    air+=(horizonTint*horizonBand+midTint*midBand*0.55)*weatherDusk*smoothstep(-0.06,0.14,r.y)*(1.-0.35*weatherClouds);
+  }
+  if(weatherMoon>0.01){
+    vec3 moonDir=normalize(vec3(0.32,0.255,-0.91));
+    float mdot=max(0.,dot(r,moonDir));
+    air+=vec3(0.026,0.042,0.072)*(0.32*horizonBand+pow(mdot,5.5)*0.68)*weatherMoon*(1.-0.68*weatherClouds);
+  }
+  return air;
 }
 vec3 fogAtLamp(int i,vec3 r,float endT){
  vec4 lamp=lamps[i];
  if(lamp.w<0. || (unshadowedMist && cachedRay[i].w<=0.))return vec3(0.);
  vec3 rel=unshadowedMist?cachedRay[i].xyz:lamp.xyz-cameraPosition;
  float along=dot(rel,r);
- const float radius=13.;
+ const float radius=14.5;
  if(along+radius<0. || along-radius>endT)return vec3(0.);
  vec3 h=rel-r*along;
  float h2=dot(h,h),dist=length(rel);
@@ -4814,8 +4904,8 @@ vec3 fogAtLamp(int i,vec3 r,float endT){
    float len2=dot(toLamp,toLamp);
    float inv=inversesqrt(len2+.01);
    float cone=smoothstep(-.12,.73,toLamp.y*inv);
-   float phase=1./(1.13+.62*z*inv);
-   float falloff=1.-smoothstep(20.,radius*radius,len2);
+   float phase=1./(1.10+.64*z*inv);
+   float falloff=1.-smoothstep(22.,radius*radius,len2);
    // Mobile integrates the glow in air without projecting a pole shadow.
    // The road, car and boughs still sample the original surface shadows.
    float lit=1.;
@@ -4830,13 +4920,13 @@ vec3 fogAtLamp(int i,vec3 r,float endT){
      lit=mix(visibility,1.,smoothstep(.84,1.,max(abs(ndc.x),abs(ndc.y))));
     }
    }
-   integral+=lit*falloff*phase*(.40+.87*cone);
+   integral+=lit*falloff*phase*(.42+.90*cone);
  }
  vec3 p=lamp.xyz-h;
- float density=1.+.115*sin(dot(p,vec3(.71,.91,.31))-.55*airTime)
-                   +.07*sin(dot(p,vec3(-1.3,1.08,.63))-.33*airTime);
- vec3 tint=lamp.w>1.5?${lastLantern ? "streetHue(lamp.w)" : "roseLamp"}*1.34:mix(vec3(.86,.917,1.),vec3(1.54,.67,.193),lamp.w);
- return tint*(.155*density*integral*(hi-lo)/(b*float(taps))*(unshadowedMist?cachedRay[i].w:transmittance(lampDistance(dist))));
+ float density=1.+.135*sin(dot(p,vec3(.71,.91,.31))-.55*airTime)
+                   +.08*sin(dot(p,vec3(-1.3,1.08,.63))-.33*airTime);
+ vec3 tint=lamp.w>1.5?${lastLantern ? "streetHue(lamp.w)" : "roseLamp"}*1.36:mix(vec3(.86,.917,1.),vec3(1.56,.68,.20),lamp.w);
+ return tint*(.168*density*integral*(hi-lo)/(b*float(taps))*(unshadowedMist?cachedRay[i].w:transmittance(lampDistance(dist))));
 }
 ${lastLantern ? `
 // Integrate two overlapping ellipsoids of scattered light along the camera
@@ -4866,16 +4956,24 @@ vec3 mistAtWords(vec3 ray,float endT){
 ` : ""}
 vec3 winterVolumetricOnly(vec3 r,float len) {
  float scatter=max(0.,dot(aim,r));
- // Soft layered headlight scattering that widens and swirls during snowfall/blizzard.
- float core=pow(scatter,34.);
- float wide=pow(scatter,7.5);
- float halo=pow(scatter,2.8);
- float swirl=1.+.28*weatherBlizzard*sin(r.x*14.-airTime*2.1+r.y*7.)*cos(r.x*9.+airTime*1.3);
- float nearMask=(1.-exp(-len*.044));
- float blizzBoost=1.+1.35*weatherBlizzard;
- vec3 haze=weatherBeamTint*(vec3(.028,.026,.023)*core*blizzBoost
-   +vec3(.018,.020,.024)*wide*weatherBlizzard*swirl
-   +vec3(.007,.009,.012)*halo*weatherBlizzard*swirl)*nearMask;
+ // Physically layered dual-headlamp Mie scattering through freezing air & blowing snow veils
+ vec3 rightAxis=normalize(cross(aim,beamUp));
+ float lat=dot(r,rightAxis);
+ float vert=dot(r,beamUp);
+ float beamCut=1.-smoothstep(-.02,.18,vert);
+ float lowMist=exp(-max(0.,r.y+.04)*5.0);
+ float dualCore=exp(-pow((abs(lat)-.038)/.068,2.))*exp(-pow((vert+.045)/.075,2.))*smoothstep(.75,.98,scatter);
+ float core=pow(scatter,32.)*beamCut;
+ float wide=pow(scatter,7.2)*(.55+.45*lowMist);
+ float halo=pow(scatter,2.8)*lowMist;
+ float gust1=sin(r.x*13.-airTime*2.3+r.y*7.5)*cos(r.x*8.5+airTime*1.4);
+ float gust2=sin(r.x*23.+airTime*3.1-r.y*11.);
+ float swirl=1.+(0.18+0.34*weatherBlizzard)*gust1+0.12*weatherBlizzard*gust2;
+ float nearMask=(1.-exp(-len*.048));
+ float blizzBoost=1.+1.45*weatherBlizzard;
+ vec3 haze=weatherBeamTint*(vec3(.024,.022,.019)*(core+dualCore*.62)*blizzBoost*swirl
+   +vec3(.018,.021,.026)*wide*(.22+.95*weatherBlizzard)*swirl
+   +vec3(.007,.010,.014)*halo*(.18+.92*weatherBlizzard)*swirl)*nearMask;
  for(int i=0;i<6;i++)haze+=fogAtLamp(i,r,len);
  ${lastLantern ? "if(wordCenter.w>0.)haze+=mistAtWords(r,len);" : ""}
  return haze;
@@ -4884,12 +4982,11 @@ vec3 winterFog(vec3 c,vec3 p) {
  vec3 ray=p-cameraPosition;
  float len=length(ray); vec3 r=ray/max(.001,len);
  float through=transmittance(len);
- float low=1.-smoothstep(-.035,.225,r.y);
- vec3 air=weatherAir+clearing*low*weatherClearingAir;
+ vec3 air=horizonAir(r);
  if(externalVolFog) return c*through+air*(1.-through);
  return c*through+winterVolumetricOnly(r,len)+air*(1.-through);
 }`;
-    const lightUniforms = { beamMap: { value: reflectorMap() }, clearing: { value: 0 }, airTime: { value: 0 }, fogLimit: { value: 109 }, car: { value: V() }, aim: { value: V() }, beamUp: { value: V(0, 1, 0) }, lamps: { value: Array.from({ length: 6 }, () => new T.Vector4()) }, skyGlow: { value: 1 } };
+    const lightUniforms = { beamMap: { value: reflectorMap() }, clearing: { value: 0 }, airTime: { value: 0 }, fogLimit: { value: drawFogBase }, car: { value: V() }, aim: { value: V() }, beamUp: { value: V(0, 1, 0) }, lamps: { value: Array.from({ length: 6 }, () => new T.Vector4()) }, skyGlow: { value: 1 } };
     if (lastLantern) {
       lightUniforms.lanternArc = lanternArc;
       lightUniforms.wordCenter = { value: new T.Vector4(0, 0, 0, 0) };
@@ -4914,12 +5011,12 @@ vec3 winterFog(vec3 c,vec3 p) {
     lightUniforms.weatherBlizzard = { value: Math.min(1.6, activeWeather.snowRate * 0.55 * (0.45 + 0.55 * activeWeather.fogDensity) + activeWeather.windStrength * 0.25) };
     lightUniforms.weatherDyn = { value: new T.Vector4(0, 0, activeWeather.frost * 0.32, 0) };
     lightUniforms.playerRuts = { value: Array.from({ length: 16 }, () => new T.Vector4(0, 0, -9999, 0)) };
-    const fogFrustum = new T.Frustum(), fogPV = new T.Matrix4(), fogSphere = new T.Sphere(new T.Vector3(), 13.2);
+    const fogFrustum = new T.Frustum(), fogPV = new T.Matrix4(), fogSphere = new T.Sphere(new T.Vector3(), 14.8);
     function cacheFog(camera) {
       if (!detail.mobileDrive) return;
       camera.updateMatrixWorld(true);
       fogFrustum.setFromProjectionMatrix(fogPV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      const limit = lightUniforms.fogLimit.value, sky = lightUniforms.skyGlow.value;
+      const limit = lightUniforms.fogLimit.value, sky = lightUniforms.skyGlow.value, fScale = lightUniforms.fogDensityScale.value;
       for (let i = 0; i < 6; i++) {
         const L = lightUniforms.lamps.value[i], R = lightUniforms.cachedRay.value[i], eye = camera.position;
         const radius = fogSphere.center.set(L.x, L.y, L.z).distanceTo(eye);
@@ -4928,11 +5025,11 @@ vec3 winterFog(vec3 c,vec3 p) {
           R.set(0, 0, 0, 0);
           continue;
         }
-        const tr2 = Math.exp(-d * (0.014 + 5e-3 * sky + 53e-6 * d)) * (1 - T.MathUtils.smoothstep(d, 0.765 * limit, limit));
+        const tr2 = Math.exp(-d * fScale * (0.0112 + 4e-3 * sky + 36e-6 * d)) * (1 - T.MathUtils.smoothstep(d, 0.60 * limit, 0.96 * limit));
         R.set(L.x - eye.x, L.y - eye.y, L.z - eye.z, tr2);
       }
     }
-    const world = new T.Scene(), wc = new T.PerspectiveCamera(60, 16 / 9, 0.06, 121 + forwardLampExtra);
+    const world = new T.Scene(), wc = new T.PerspectiveCamera(60, 16 / 9, 0.06, drawForestRange + 36);
     const room = new T.Scene(), cam = new T.PerspectiveCamera(60, 16 / 9, 0.025, 12), cabin = new T.Group();
     room.add(cabin);
     const rnd = /* @__PURE__ */ (() => {
@@ -5011,9 +5108,9 @@ vec3 winterFog(vec3 c,vec3 p) {
         float high=tilt*x+cap*reach-.005*vertical.y;
         coverage+=clamp((min(q.y+.5*px.y,high)-max(q.y-.5*px.y,low))/px.y,0.,1.);
       }
-      float visible=.25*coverage*(1.-smoothstep(.63*fogLimit,fogLimit,pathLength));
+      float visible=.25*coverage*(1.-smoothstep(.60*fogLimit,.96*fogLimit,pathLength));
       if(visible<.00001)discard;
-      float air=exp(-pathLength*(.014+.005*skyGlow+.000053*pathLength));
+      float air=exp(-pathLength*fogDensityScale*(.0112+.0040*skyGlow+.000036*pathLength));
       gl_FragColor=vec4(radiance*air,visible);
     }`
       });
@@ -5027,7 +5124,14 @@ vec3 winterFog(vec3 c,vec3 p) {
       return redEmitters[i] || (redEmitters[i] = emitter(lanternColors[i].clone().multiplyScalar(11.35).toArray()));
     }
     const poleMat = new T.ShaderMaterial({ uniforms: { ...lightUniforms }, vertexShader: LANTERN_VERTEX + `varying vec3 P,N;void main(){ P=(modelMatrix*vec4(position,1.)).xyz;N=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*vec4(${lanternPoint("P")},1.);}`, fragmentShader: WORLD_LIGHT + `
-varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*winterLight(P,normalize(N)),P),1.);}` });
+varying vec3 P,N;void main(){
+  vec3 n=normalize(N);
+  float frostCap=smoothstep(.45,.88,n.y+.12*weatherBlizzard);
+  float woodGrain=.90+.18*sin(P.y*14.+P.x*7.);
+  vec3 albedo=mix(vec3(.113,.087,.074)*woodGrain,vec3(.76,.81,.88),frostCap*.72);
+  vec3 col=albedo*(winterLight(P,n)+vec3(.012,.018,.030)*max(0.,-n.y));
+  gl_FragColor=vec4(winterFog(col,P),1.);
+}` });
     let allLamps = [];
     const routeLength = 2500;
     const routeBends = [
@@ -5261,7 +5365,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       return 0.25 * (a + (m - routeTable[a]) / (routeTable[b] - routeTable[a]));
     }
     const finishStation = endless ? 0 : roadStation(routeLength);
-    const worldEnd = Math.ceil(finishStation) + 156;
+    const worldEnd = Math.ceil(finishStation) + 240;
     const bendNotes = endless ? [] : routeBends.map(([a, b, k], i) => {
       const direction = Math.sign(k - (i ? routeBends[i - 1][2] : 0));
       const from = trackDistance(a), to = trackDistance(b);
@@ -6155,7 +6259,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       const rpmNorm = driveClamp((c.rpm - 850) / 5600, 0, 1);
       const idleTremor = 0.28 * (1 - smoothEdge(900, 1450, c.rpm));
       const highBuzz = 0.55 * smoothEdge(0.62, 1.0, rpmNorm);
-      c.rpmVibe = respond(c.rpmVibe || 0, min(1.45, idleTremor + highBuzz + 0.35 * c.gas * (1 - rpmNorm * 0.3) + 0.25 * bank + 0.42 * min(1, c.wheelSpin || 0)), 16, h2);
+      c.rpmVibe = respond(c.rpmVibe || 0, min(1.5, idleTremor + highBuzz + 0.35 * c.gas * (1 - rpmNorm * 0.3) + 0.25 * bank + 0.42 * min(1, c.wheelSpin || 0)), 16, h2);
       const gearLoad = c.gear >= 1 ? 0.55 + 0.14 * min(5, c.gear) : 0.6;
       c.engineLoad = respond(c.engineLoad || 0, driveClamp(c.gas * gearLoad * (1 + 0.45 * pack) * (1 - 0.85 * c.brake) * (1 - 0.65 * (c.clutchFree || 0)), 0, 1), 10, h2);
       // Dynamic snow accumulation on hood edges & mirror frost/fog state.
@@ -6433,14 +6537,14 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       const poles = [];
       let bends;
       if (endless) {
-        const lo = centre - 188, hi = centre + 228;
+        const lo = centre - 210, hi = centre + 260;
         bends = rally.bendsBetween(lo, hi).filter((b) => b.a >= lo && b.a <= hi);
         const lamp = lampSlot(centre), wire = Math.round((centre + 14) / 36);
-        for (let i = lamp - 7; i <= lamp + 7; i++) {
+        for (let i = lamp - 8; i <= lamp + 8; i++) {
           const p = lampFixture(i);
           if (p.active !== false) poles.push(trackDistance(p.s));
         }
-        for (let i = wire - 7; i <= wire + 7; i++) {
+        for (let i = wire - 8; i <= wire + 8; i++) {
           const s = wireSite(i);
           if (s !== null) poles.push(trackDistance(s));
         }
@@ -6887,7 +6991,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
     function makeRallyFixtures() {
       const mast = new T.CylinderGeometry(0.07, 0.15, 7, 12), housing = new T.BoxGeometry(0.8, 0.14, 0.32);
       const lens = new T.SphereGeometry(0.21, 12, 8), baseBoom = lampOffset - bulbOffset;
-      const lamps = Array.from({ length: 13 }, () => {
+      const lamps = Array.from({ length: 15 }, () => {
         const root = group(world), pole = piece(root, mast, poleMat);
         const arm = line3(root, [[0, -0.68, 0], [-baseBoom * 0.24, -0.22, 0], [-baseBoom * 0.67, 0.024, 0], [-baseBoom - 0.15, 0.06, 0]], 0.04, poleMat);
         const box = piece(root, housing, poleMat), bulb = piece(root, lens, white);
@@ -6898,7 +7002,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       });
       const height = 7.6, wood = new T.CylinderGeometry(0.08, 0.14, height, 9);
       const cable = new T.TubeGeometry(new T.CatmullRomCurve3([V(), V(0, -1, -18), V(0, 0, -36)]), 10, 0.013, 3, false);
-      const utilities = Array.from({ length: 11 }, () => {
+      const utilities = Array.from({ length: 15 }, () => {
         const root = group(world);
         piece(root, wood, poleMat, 0, height * 0.5, 0);
         const wires = [piece(world, cable, poleMat), piece(world, cable, poleMat)];
@@ -10657,7 +10761,7 @@ vec4 wipeGrimeInfo(vec2 p){
       };
     }
     function skyDome() {
-      const sky = piece(world, new T.SphereGeometry(114, 52, 24), new T.ShaderMaterial({
+      const sky = piece(world, new T.SphereGeometry(drawForestRange + 22, 56, 28), new T.ShaderMaterial({
         uniforms: { ...lightUniforms },
         side: T.BackSide,
         depthWrite: false,
@@ -10675,70 +10779,93 @@ vec4 wipeGrimeInfo(vec2 p){
     return mix(mix(skyHash(i),skyHash(i+vec2(1.,0.)),f.x),
                mix(skyHash(i+vec2(0.,1.)),skyHash(i+vec2(1.,1.)),f.x),f.y);
   }
+  float skyFbm(vec2 p){
+    float s=0.,a=0.52;
+    mat2 m=mat2(0.8,-0.6,0.6,0.8);
+    for(int i=0;i<3;i++){
+      s+=a*skyNoise(p);
+      p=m*p*2.04+vec2(1.7,3.1);
+      a*=0.5;
+    }
+    return s;
+  }
   void main(){
    vec3 d=normalize(cloud);
-   vec3 skyCol=winterFog(vec3(0.),cameraPosition+d*(fogLimit>100.?${112 + forwardLampExtra}.:112.));
-   float above=smoothstep(-0.02,0.16,d.y);
+   // Base color uses the exact same horizonAir(d) as world geometry so trees/hills dissolve seamlessly
+   vec3 skyCol=winterFog(vec3(0.),cameraPosition+d*(fogLimit+20.));
+   float above=smoothstep(0.065,0.24,d.y);
    if(above>0.001){
-     // Arctic dusk warm amber-rose twilight horizon ahead fading into violet zenith
-     if(weatherDusk>0.001){
-       float xzLen=max(1e-3,length(d.xz));
-       float ahead=pow(max(1e-4,dot(d.xz/xzLen,normalize(vec2(0.08,-1.)))),1.6);
-       float band=exp(-max(0.,d.y)*7.5);
-       float midBand=exp(-max(0.,d.y)*3.2);
-       vec3 horizonTint=mix(vec3(0.09,0.04,0.085),vec3(0.28,0.115,0.075),ahead);
-       vec3 midTint=vec3(0.075,0.045,0.105);
-       skyCol+=(horizonTint*band+midTint*midBand*0.55)*weatherDusk*above*(1.-0.35*weatherClouds);
-     }
-     // Cloud deck (swirling blizzard storm or heavy wet thaw overcast)
+     vec3 moonDir=normalize(vec3(0.32,0.255,-0.91));
+     float mdot=clamp(dot(d,moonDir),0.,0.99999);
+     // Subtle zenith deepening gradient above horizon mist
+     skyCol=mix(skyCol,skyCol*vec3(0.76,0.82,0.96)+ambientSky*0.28,smoothstep(0.11,0.68,d.y)*0.55);
+     // Layered arctic cloud deck with silver-lining moonlight & twilight underglow
      float cloudMask=0.;
      if(weatherClouds>0.01){
-       vec2 cuv=d.xz/(max(0.11,d.y)+0.16);
-       float spd=mix(0.025,0.16,weatherClouds);
-       float n1=skyNoise(cuv*1.7+vec2(skyTime*spd,-skyTime*spd*0.35));
-       float n2=skyNoise(cuv*3.9+vec2(skyTime*spd*1.45,skyTime*spd*0.52));
-       cloudMask=smoothstep(0.18,0.82,n1*0.68+n2*0.32)*weatherClouds*smoothstep(0.0,0.22,d.y);
-       vec3 cCol=mix(vec3(0.045,0.054,0.068),vec3(0.11,0.125,0.148),n2)*above;
-       if(weatherDusk>0.01) cCol+=vec3(0.07,0.032,0.038)*weatherDusk*exp(-d.y*4.5);
-       skyCol=mix(skyCol,skyCol+cCol*0.68,cloudMask);
+       vec2 cuv=d.xz/(max(0.11,d.y)+0.17);
+       float spd=mix(0.022,0.145,weatherClouds);
+       float n1=skyFbm(cuv*1.45+vec2(skyTime*spd,-skyTime*spd*0.32));
+       float n2=skyNoise(cuv*4.4+vec2(skyTime*spd*1.6,skyTime*spd*0.58));
+       float density=smoothstep(0.22,0.82,n1*0.72+n2*0.28);
+       cloudMask=density*weatherClouds*smoothstep(0.075,0.28,d.y);
+       float edgeLight=smoothstep(0.18,0.55,density)*(1.-smoothstep(0.55,0.92,density));
+       vec3 cCol=mix(vec3(0.036,0.046,0.062),vec3(0.105,0.122,0.148),n2)*above;
+       cCol+=vec3(0.10,0.14,0.21)*edgeLight*pow(mdot,4.)*weatherMoon;
+       if(weatherDusk>0.01) cCol+=vec3(0.095,0.042,0.046)*(0.45+0.9*edgeLight)*weatherDusk*exp(-d.y*3.8);
+       skyCol=mix(skyCol,skyCol*0.65+cCol*0.78,cloudMask);
      }
      float openSky=above*(1.-0.88*cloudMask);
-     // Subtle twinkling stars in clear night & moonlit skies
+     // Multi-layer crisp starfield + subtle Milky Way dust band on clear freezing nights
      if(weatherStars>0.01 && openSky>0.02){
-       vec2 suv=(d.xz/(max(0.08,d.y)+0.22))*62.;
-       vec2 cell=floor(suv);
-       float r=skyHash(cell);
-       if(r>0.968){
-         vec2 off=fract(suv)-0.5-0.36*(vec2(skyHash(cell+11.),skyHash(cell+29.))-0.5);
-         float dist=length(off);
-         float tw=0.65+0.35*sin(skyTime*(1.4+3.*fract(r*37.))+r*91.);
-         float star=(1.-smoothstep(0.02,0.18,dist))*tw*openSky*weatherStars*smoothstep(0.04,0.28,d.y);
-         skyCol+=mix(vec3(0.76,0.85,1.),vec3(1.,0.92,0.80),fract(r*13.))*star*0.55;
+       float mwBand=exp(-pow((d.x*0.78+d.z*0.35-d.y*0.52)*3.8,2.));
+       float mwDust=skyFbm(d.xz/(max(0.15,d.y)+0.35)*3.2);
+       skyCol+=vec3(0.014,0.019,0.030)*mwBand*mwDust*openSky*weatherStars*smoothstep(0.08,0.35,d.y);
+       for(int layer=0;layer<2;layer++){
+         float scale=layer==0?58.:112.;
+         vec2 suv=(d.xz/(max(0.08,d.y)+0.22))*scale+vec2(float(layer)*19.3,float(layer)*7.1);
+         vec2 cell=floor(suv);
+         float r=skyHash(cell);
+         float thresh=layer==0?0.962:0.976;
+         if(r>thresh){
+           vec2 off=fract(suv)-0.5-0.38*(vec2(skyHash(cell+11.),skyHash(cell+29.))-0.5);
+           float dist=length(off);
+           float tw=0.68+0.32*sin(skyTime*(1.5+3.4*fract(r*37.))+r*91.);
+           float mag=layer==0?0.62:0.34;
+           float star=(1.-smoothstep(0.015,0.155,dist))*tw*openSky*weatherStars*smoothstep(0.05,0.28,d.y);
+           vec3 starTint=mix(vec3(0.72,0.84,1.0),vec3(1.0,0.88,0.72),fract(r*17.3));
+           skyCol+=starTint*star*mag;
+         }
        }
      }
-     // Arctic aurora curtains (emerald-teal drifting overhead)
+     // Dual-curtain Northern Lights (Aurora Borealis) with shimmering vertical fluted rays
      if(weatherAurora>0.01 && openSky>0.02){
        vec2 auv=d.xz/(max(0.12,d.y)+0.26);
-       float wave=sin(auv.x*1.65+skyTime*0.18+sin(auv.y*1.2-skyTime*0.11)*1.4);
-       float ay=auv.y+0.55-0.42*wave;
-       float curtain=exp(-ay*ay*3.6);
-       float rays=0.55+0.45*skyNoise(vec2(auv.x*4.2+skyTime*0.09,auv.y*0.8));
-       float vert=smoothstep(0.06,0.26,d.y)*(1.-smoothstep(0.55,0.92,d.y));
-       vec3 aCol=mix(vec3(0.035,0.26,0.19),vec3(0.08,0.11,0.26),smoothstep(0.24,0.68,d.y));
-       skyCol+=aCol*curtain*rays*vert*openSky*weatherAurora*0.62;
+       float wave1=sin(auv.x*1.55+skyTime*0.16+sin(auv.y*1.15-skyTime*0.09)*1.45);
+       float ay1=auv.y+0.52-0.44*wave1;
+       float c1=exp(-ay1*ay1*3.4);
+       float wave2=sin(auv.x*2.15-skyTime*0.13+cos(auv.y*1.4+skyTime*0.08)*1.1);
+       float ay2=auv.y-0.08-0.34*wave2;
+       float c2=exp(-ay2*ay2*4.8)*0.62;
+       float rays=0.45+0.55*skyNoise(vec2(auv.x*6.5+skyTime*0.14,auv.y*0.65));
+       float fineRays=0.68+0.32*sin(auv.x*19.+skyTime*0.42+wave1*4.);
+       float vert=smoothstep(0.07,0.26,d.y)*(1.-smoothstep(0.56,0.92,d.y));
+       vec3 lowCol=vec3(0.04,0.34,0.22);
+       vec3 midCol=vec3(0.05,0.24,0.30);
+       vec3 highCol=vec3(0.14,0.08,0.28);
+       vec3 aCol=mix(lowCol,mix(midCol,highCol,smoothstep(0.32,0.72,d.y)),smoothstep(0.16,0.45,d.y));
+       skyCol+=aCol*(c1+c2)*rays*fineRays*vert*openSky*weatherAurora*0.64;
      }
-     // Moon disc & ice halo corona
+     // Crisp winter moon with authentic 22-degree diamond-dust ice halo corona
      if(weatherMoon>0.01){
-       vec3 moonDir=normalize(vec3(0.32,0.255,-0.91));
-       float mdot=clamp(dot(d,moonDir),0.,0.99999);
-       float halo=pow(max(1e-4,mdot),14.)*0.14+pow(max(1e-4,mdot),160.)*0.32;
-       float ar=(acos(mdot)-0.165)/0.028;
-       float ring=exp(-ar*ar)*0.048;
-       float disc=smoothstep(0.99855,0.99905,mdot);
-       float maria=0.84+0.16*skyNoise(d.xy*70.+vec2(3.1,1.7));
-       vec3 mTint=vec3(0.72,0.84,1.0);
-       skyCol+=mTint*(halo+ring)*(1.-0.72*cloudMask)*above*weatherMoon;
-       skyCol+=mTint*1.25*maria*disc*(1.-0.85*cloudMask)*weatherMoon;
+       float halo=pow(max(1e-4,mdot),12.)*0.15+pow(max(1e-4,mdot),150.)*0.36;
+       float ang=acos(mdot);
+       float ar=(ang-0.195)/0.024;
+       float ring22=exp(-ar*ar)*0.068*(0.65+0.35*skyNoise(d.xy*9.+skyTime*0.03));
+       float disc=smoothstep(0.99855,0.99908,mdot);
+       float maria=0.82+0.18*skyNoise(d.xy*72.+vec2(3.1,1.7));
+       vec3 mTint=vec3(0.76,0.87,1.0);
+       skyCol+=mTint*(halo+ring22)*(1.-0.72*cloudMask)*above*weatherMoon;
+       skyCol+=mTint*1.38*maria*disc*(1.-0.85*cloudMask)*weatherMoon;
      }
    }
    gl_FragColor=vec4(skyCol,1.);
@@ -10804,7 +10931,7 @@ vec3 wetLight(vec3 point,vec3 ray,vec2 slope,vec3 fine,vec4 moist,float trace,fl
           if (d2 >= 1600) continue;
           const c = lampEmitter(lamp.w).uniforms.radiance.value;
           const peak = max(1e-3, c.r, c.g, c.b);
-          const d = sqrt(d2), air = exp(-d * (0.014 + 5e-3 * lightUniforms.skyGlow.value + 53e-6 * d));
+          const d = sqrt(d2), air = exp(-d * lightUniforms.fogDensityScale.value * (0.0112 + 4e-3 * lightUniforms.skyGlow.value + 36e-6 * d));
           const near = 1 - smoothEdge(24, 40, d);
           wetSpectrum[j].set((c.r / peak) ** 1.26, (c.g / peak) ** 1.26, (c.b / peak) ** 1.26, near);
           const brightness = min(1.95, sqrt(peak / 9));
@@ -10953,7 +11080,7 @@ vec4 sceneRead(sampler2D t,vec2 p){return texture2D(t,readUV(p));}
           if (x < -0.06 || x > 1.06 || y < -0.06 || y > 1.06) continue;
           proj.set(x, y, a * 0.344 / wc.aspect, a * (0.113 + 0.15 * Math.min(0.5, Math.abs(v.y / z))));
           const dist = lampOpticalDistance(v.length()), lit = lampEmitter(p.w).uniforms.radiance.value;
-          const air = Math.exp(-dist * (0.014 + 5e-3 * lightUniforms.skyGlow.value + 53e-6 * dist));
+          const air = Math.exp(-dist * lightUniforms.fogDensityScale.value * (0.0112 + 4e-3 * lightUniforms.skyGlow.value + 36e-6 * dist));
           diffuser[j].set(lit.r * air, lit.g * air, lit.b * air, smoothEdge(39, 61, z));
         }
         const mw = Math.max(16, Math.ceil((cockpit.width || w) / 8));
@@ -11532,6 +11659,13 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
    if(windshield&&peek<.5){
      ${interlayer}
    }
+   // Subtle photographic optical halation / highlight bloom on bright exterior lights & ice glints
+   vec2 hOff=vec2(0.0028,0.0050)/max(vec2(0.5),sensorCrop);
+   vec3 hTap=max(vec3(0.),sceneRead(tex,clamp(refracted+vec2(hOff.x,hOff.y),vec2(.002),vec2(.998))).rgb-vec3(.68))
+            +max(vec3(0.),sceneRead(tex,clamp(refracted+vec2(-hOff.x,hOff.y),vec2(.002),vec2(.998))).rgb-vec3(.68))
+            +max(vec3(0.),sceneRead(tex,clamp(refracted+vec2(hOff.x,-hOff.y),vec2(.002),vec2(.998))).rgb-vec3(.68))
+            +max(vec3(0.),sceneRead(tex,clamp(refracted-vec2(hOff.x,hOff.y),vec2(.002),vec2(.998))).rgb-vec3(.68));
+   outside+=hTap*vec3(.078,.072,.066);
 
  }
  vec3 rgb=outside*(1.-interior.a)+interior.rgb;
@@ -11619,8 +11753,8 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
       const p = piece(world, g, new T.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false, side: T.FrontSide, vertexShader: `
  attribute vec4 seed,originTime,launch;
  ${snowTerrainGLSL}
- uniform float time,velocity,snowDensity,windX,windZ;
- uniform vec3 aim,car,carVelocity,beamUp;
+ uniform float time,velocity,snowDensity,windX,windZ,skyGlow,weatherMoon;
+ uniform vec3 aim,car,carVelocity,beamUp,ambientSky,weatherBeamTint;
  ${LOW_BEAM}
  ${STREET_LAMP_GLSL}
  ${INSCRIPTION_LIGHT}
@@ -11705,15 +11839,17 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
     }
   }
   vec3 ray=q-car;float head=max(0.,dot(normalize(ray),aim));
-  illumination=vec3(.95,.83,.68)*(.19*pow(head,6.)+.81*lampPair(ray))*min(1.2,218./max(.1,dot(ray,ray)));
+  illumination=weatherBeamTint*(.20*pow(head,5.5)+.84*lampPair(ray))*min(1.25,228./max(.1,dot(ray,ray)));
+  // Subtle arctic sky/moonlight ambient catch on falling snow outside direct headlights
+  illumination+=(ambientSky*1.15+vec3(.018,.026,.042)*(.35+.65*skyGlow+.85*weatherMoon));
   for(int i=0;i<6;i++){
     if(lamps[i].w<0.)continue;
     vec3 l=lamps[i].xyz-q;
-    vec3 tint=lamps[i].w>1.5?${lastLantern ? "streetHue(lamps[i].w)" : "roseLamp"}*1.36:mix(vec3(.86,.917,1.),vec3(1.56,.72,.24),lamps[i].w);
-    illumination+=tint*90./(dot(l,l)+1.);
+    vec3 tint=lamps[i].w>1.5?${lastLantern ? "streetHue(lamps[i].w)" : "roseLamp"}*1.38:mix(vec3(.86,.917,1.),vec3(1.58,.73,.25),lamps[i].w);
+    illumination+=tint*96./(dot(l,l)+1.);
   }
   ${lastLantern ? "if(wordCenter.w>0.)illumination+=lightFromWords(q,vec3(0.),1.);" : ""}
-  illumination*=mix(.72,1.05,z);
+  illumination*=mix(.72,1.08,z);
   vec4 v=viewMatrix*vec4(q,1.);
   if(kind<1.5){
     alpha*=smoothstep(.64,1.29,-v.z);
@@ -12696,7 +12832,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
           vec3 ray = worldPos - volCamPos;
           float len = length(ray);
           vec3 r = ray / max(0.001, len);
-          if (isSky) len = fogLimit > 100. ? ${112 + forwardLampExtra}. : 112.;
+          if (isSky) len = fogLimit + 20.;
           vec3 haze = winterVolumetricOnly(r, len);
           gl_FragColor = vec4(haze, len);
         }`
@@ -12712,7 +12848,8 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         sceneDepth: { value: landscape.depthTexture },
         texelSize: { value: new T.Vector2(1 / volFogTarget.width, 1 / volFogTarget.height) },
         camNear: { value: wc.near },
-        camFar: { value: wc.far }
+        camFar: { value: wc.far },
+        fogLimit: lightUniforms.fogLimit
       },
       transparent: false,
       depthTest: false,
@@ -12722,7 +12859,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
       fragmentShader: `
         uniform sampler2D landscapeTex, volFogTex, sceneDepth;
         uniform vec2 texelSize;
-        uniform float camNear, camFar;
+        uniform float camNear, camFar, fogLimit;
         varying vec2 vUv;
         float linearizeDepth(float d) {
           float z = d * 2. - 1.;
@@ -12731,7 +12868,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         void main() {
           vec4 sceneCol = texture2D(landscapeTex, vUv);
           float centerD = texture2D(sceneDepth, vUv).r;
-          float centerDist = centerD >= 0.9999 ? 112. : linearizeDepth(centerD);
+          float centerDist = centerD >= 0.9999 ? fogLimit + 20. : linearizeDepth(centerD);
           vec2 base = vUv - 0.5 * texelSize;
           vec3 sum = vec3(0.);
           float wSum = 0.;
@@ -13017,8 +13154,9 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
         wPreset.skyRGB[2] + wPreset.skyGlowRGB[2] * sky
       );
       lightUniforms.skyGlow.value = sky * wPreset.skyBoost;
-      lightUniforms.fogLimit.value = 109 * wPreset.fogLimitScale;
+      lightUniforms.fogLimit.value = drawFogBase * wPreset.fogLimitScale;
       updRoad.ensure?.(s);
+      updForest.ensure?.(s);
       kareliaWorld.update(s);
       updForest(t, s);
     }
@@ -13580,7 +13718,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       }
       function render(left, right, s) {
         const isInline4 = s.engineType === "inline4";
-        const aim = isInline4 ? Math.max(27, Math.min(230, s.rpm / 30)) : Math.max(39, Math.min(340, s.rpm / 20));
+        const aim = isInline4 ? Math.max(9, Math.min(230, s.rpm / 30)) : Math.max(14, Math.min(340, s.rpm / 20));
         const power = s.gas * (1 - 0.88 * s.cut) * (1 - 0.9 * s.brake);
         const v = Math.min(1.3, s.speed / 26);
         const exhaustTarget = clamp2(s.exhaust ?? 0.68);
@@ -13639,7 +13777,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
             if (theta >= N) theta -= N;
             while (index > 0 && fit[index][0] > hz) index--;
             while (index < fit.length - 2 && fit[index + 1][0] < hz) index++;
-            const h2 = theta | 0, m = theta - h2, j = index + 1, w2 = (hz - fit[index][0]) / (fit[j][0] - fit[index][0]);
+            const h2 = theta | 0, m = theta - h2, j = index + 1, w2 = clamp2((hz - fit[index][0]) / (fit[j][0] - fit[index][0]));
             const bass = read(low[index], h2, m) * (1 - w2) + read(low[j], h2, m) * w2;
             const treble = read(high[index], h2, m) * (1 - w2) + read(high[j], h2, m) * w2;
             const sub = read(breath[index], h2, m) * (1 - w2) + read(breath[j], h2, m) * w2;
@@ -13769,7 +13907,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
         impact: Math.min(1, c.impact),
         bumpShock: Math.min(1, c.bumpShock || 0),
         bumpCreak: Math.min(1, c.bumpCreak || 0),
-        rpmVibe: Math.min(1.2, c.rpmVibe || 0),
+        rpmVibe: Math.min(1.6, c.rpmVibe || 0),
         engineLoad: Math.min(1, c.engineLoad || 0),
         ice: Math.min(1, c.iceContact || 0),
         underScrape: Math.min(1, c.underScrape || 0),
@@ -15453,19 +15591,16 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         setMode("done");
       }, introGo = function() {
         if (mode === "ready") {
-          atGrid = true;
           enteringRace = true;
           setMode("run");
           mark = 0;
-          if (atGrid) {
-            refresh();
-            if (showHUD) {
-              hudHint.hidden = phoneLayout;
-              if (musicHint) {
-                introVariant = Math.floor(Math.random() * rallyInvites.length);
-                renderRallyInvite();
-                musicHint.hidden = false;
-              }
+          audioDrive.wake();
+          if (showHUD) {
+            hudHint.hidden = phoneLayout;
+            if (musicHint) {
+              introVariant = Math.floor(Math.random() * rallyInvites.length);
+              renderRallyInvite();
+              musicHint.hidden = false;
             }
           }
         }
@@ -16484,7 +16619,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           text = Math.round(abs(car.beta) * 180 / PI) + "\xB0  \xB7  " + unitText(car.slideRange.toFixed(1), "\u043C");
         } else if (car.hand > 0.2) {
           label = "\u0420\u0443\u0447\u043D\u0438\u043A";
-        } else if (vel < 2 && !keys.has("KeyW") && !(touchLayout?.axes.Throttle > 0.05) && car.t > 1.5) {
+        } else if (vel < 2 && !keys.has("KeyW") && !(touchLayout?.axes.Throttle > 0.05) && (car.t > 1.5 || atGrid)) {
           text = handheld ? "\u0423\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0439 \u0433\u0430\u0437" : "W \xB7 \u0433\u0430\u0437";
         } else if (practice) {
           label = "\u0422\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0430";
@@ -16626,8 +16761,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             if (atGrid) {
               if (input.throttle <= 0.05 && input.brake <= 0.05) {
                 if (dirty) {
-                  draw(1);
-                  if (showHUD) refresh();
+                  draw(1, now);
                   dirty = false;
                 }
                 audioDrive.sync();
@@ -17422,7 +17556,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       });
       click("start", () => {
         introGo();
-        readyGas = true;
+        readyGas = !phoneLayout && !desktopPad?.active;
       });
       const repaintRanges = [];
       const resetLean = cameraRange("leanStrength", "lean"), resetImpact = cameraRange("impactStrength", "shake");

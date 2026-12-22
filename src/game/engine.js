@@ -15253,12 +15253,6 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         get("crash").inert = m !== "crash";
         document.body.classList.toggle("impact", !!car?.crashing || car?.wakeAge < 1.32);
         get("hud").hidden = m !== "run" || car.crashing || car.wakeAge < 1.32;
-        setPanelVisible(get("pause"), m === "pause", {
-          duration: 210,
-          onBeforeOpen: () => {
-            if (returnMode !== "pause") get("pause").querySelector(".menu").scrollTop = 0;
-          }
-        });
         get("actions").hidden = m === "pause" || tuning(m);
         setPanelVisible(mirrorPanel, m === "mirrors", { duration: 220 });
         setPanelVisible(seatPanel, m === "seat", { duration: 220 });
@@ -15278,6 +15272,12 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           get("resume").textContent = returnMode === "run" ? "\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C" : "\u0412\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F";
         }
         syncDesktopMenu(m);
+        setPanelVisible(get("pause"), m === "pause", {
+          duration: 210,
+          onBeforeOpen: () => {
+            if (returnMode !== "pause") get("pause").querySelector(".menu").scrollTop = 0;
+          }
+        });
       }, clearKeys = function() {
         touchLayout?.clear();
         keys.clear();

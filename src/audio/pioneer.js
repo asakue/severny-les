@@ -118,7 +118,7 @@ kbd{font:600 11px/1.1 var(--pio-mono);background:rgba(255,255,255,.07);border:1p
 
 /* Authentic Single-DIN Brushed-Aluminum & Smoked-Acrylic Car Head Unit */
 dialog{position:relative;background:radial-gradient(circle at 12px 12px,rgba(255,255,255,.16) 0 1.4px,#0b0d10 1.8px 3px,transparent 3.4px),radial-gradient(circle at calc(100% - 12px) 12px,rgba(255,255,255,.16) 0 1.4px,#0b0d10 1.8px 3px,transparent 3.4px),radial-gradient(circle at 12px calc(100% - 12px),rgba(255,255,255,.14) 0 1.4px,#0b0d10 1.8px 3px,transparent 3.4px),radial-gradient(circle at calc(100% - 12px) calc(100% - 12px),rgba(255,255,255,.14) 0 1.4px,#0b0d10 1.8px 3px,transparent 3.4px),repeating-linear-gradient(0deg,rgba(255,255,255,.014) 0 1px,transparent 1px 2px),linear-gradient(180deg,#2c3138 0%,#191d22 6%,#121519 42%,#0d1014 90%,#080a0d 100%);box-shadow:0 36px 110px rgba(0,0,0,.86),0 0 0 1px #030406,0 0 0 2px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 0 rgba(0,0,0,.9);border:1px solid #040507;color:inherit;max-height:96dvh;width:min(820px,96vw);padding:0;border-radius:11px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
-dialog::backdrop{background:radial-gradient(ellipse at 50% 45%,rgba(5,8,12,.52),rgba(1,2,4,.84));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+dialog::backdrop{background:radial-gradient(ellipse at 50% 45%,rgba(5,8,12,.68),rgba(1,2,4,.88))}
 section{padding:0 18px 14px}
 
 /* Top Faceplate Trim & Unboxed Silkscreen Brand Header */

@@ -325,26 +325,33 @@ dialog.wide{width:min(1160px,96vw)}
 @media(max-width:960px){.wide .layout{gap:14px}#room{padding-left:14px}#fmGrid{grid-template-columns:repeat(3,minmax(0,1fr))}#themes{grid-template-columns:repeat(2,minmax(0,1fr))}#room .param{grid-template-columns:92px 1fr 74px;gap:7px}#trunk .param{grid-template-columns:92px 1fr 44px}#gain{width:76px}}
 @media(max-width:760px){.wide .layout{display:flex;flex-direction:column}#fmGrid,.wide #fmGrid{grid-template-columns:repeat(2,minmax(0,1fr))}#volKnob{width:38px;height:38px;flex-basis:38px}#room{border:0;box-shadow:none;padding:10px 0 0;border-top:1px solid rgba(255,255,255,.1)}.wide .library>:is(#list,footer,#keys,#add){display:none}header small{display:none}#gain{width:62px}}
 /* Modal, Drawer & Tab Transitions */
+@keyframes pioFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pioOpenIn{from{opacity:0;transform:translate(-50%,8px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes pioCardIn{from{opacity:0;transform:translateY(12px) scale(.965)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes pioRoomIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+@keyframes pioTrunkIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
 #open.ui-anim{transition:opacity .18s cubic-bezier(.16,1,.3,1),transform .2s cubic-bezier(.16,1,.3,1)}
-#open.ui-anim:not([data-ui=open]){opacity:0;transform:translate(-50%,8px) scale(.96)}
-#open.ui-anim[data-ui=open]{opacity:1;transform:translate(-50%,0) scale(1)}
+#open.ui-anim[data-ui=entering]{animation:pioOpenIn .2s cubic-bezier(.16,1,.3,1) both}
+#open.ui-anim[data-ui=closing]{opacity:0;pointer-events:none;transform:translate(-50%,8px) scale(.96)}
 
 dialog.ui-dialog{transition:opacity .2s cubic-bezier(.16,1,.3,1),transform .22s cubic-bezier(.16,1,.3,1)}
 dialog.ui-dialog::backdrop{transition:opacity .2s cubic-bezier(.16,1,.3,1)}
-dialog.ui-dialog:not([data-ui=open]){opacity:0;transform:translateY(12px) scale(.965)}
-dialog.ui-dialog:not([data-ui=open])::backdrop{opacity:0}
-dialog.ui-dialog[data-ui=open]{opacity:1;transform:translateY(0) scale(1)}
-dialog.ui-dialog[data-ui=open]::backdrop{opacity:1}
+dialog.ui-dialog[data-ui=entering]{animation:pioCardIn .22s cubic-bezier(.16,1,.3,1) both}
+dialog.ui-dialog[data-ui=entering]::backdrop{animation:pioFadeIn .2s cubic-bezier(.16,1,.3,1) both}
+dialog.ui-dialog[data-ui=closing]{opacity:0;pointer-events:none;transform:translateY(12px) scale(.965)}
+dialog.ui-dialog[data-ui=closing]::backdrop{opacity:0}
 
 #room.ui-anim,#trunk.ui-anim{transition:opacity .18s cubic-bezier(.16,1,.3,1),transform .2s cubic-bezier(.16,1,.3,1)}
-#room.ui-anim:not([data-ui=open]){opacity:0;transform:translateX(12px)}
-#trunk.ui-anim:not([data-ui=open]){opacity:0;transform:translateY(6px)}
-#room.ui-anim[data-ui=open],#trunk.ui-anim[data-ui=open]{opacity:1;transform:none}
+#room.ui-anim[data-ui=entering]{animation:pioRoomIn .2s cubic-bezier(.16,1,.3,1) both}
+#trunk.ui-anim[data-ui=entering]{animation:pioTrunkIn .2s cubic-bezier(.16,1,.3,1) both}
+#room.ui-anim[data-ui=closing]{opacity:0;pointer-events:none;transform:translateX(12px)}
+#trunk.ui-anim[data-ui=closing]{opacity:0;pointer-events:none;transform:translateY(6px)}
 
 @keyframes pioTabEnter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 .pio-tab-enter{animation:pioTabEnter .18s cubic-bezier(.16,1,.3,1) both}
 
-@media(prefers-reduced-motion:reduce){button,#controls button,#srcTabs button,.fmCard,#volKnob i,#open.ui-anim,dialog.ui-dialog,dialog.ui-dialog::backdrop,#room.ui-anim,#trunk.ui-anim{transition:none!important}.pio-tab-enter{animation:none!important}}
+@media(prefers-reduced-motion:reduce){button,#controls button,#srcTabs button,.fmCard,#volKnob i,#open.ui-anim,dialog.ui-dialog,dialog.ui-dialog::backdrop,#room.ui-anim,#trunk.ui-anim{transition:none!important;animation:none!important}.pio-tab-enter{animation:none!important}}
 </style><button id="open" hidden><span>&#9835;</span> Pioneer <kbd>O</kbd></button>
 <dialog aria-label="\u041C\u0430\u0433\u043D\u0438\u0442\u043E\u043B\u0430 Pioneer"><section>
 <header><strong>Pioneer</strong><small>MVH-150UB</small><button id="sound" aria-expanded="false" aria-controls="room"><svg viewBox="0 0 24 24"><path d="M5 3v8m0 5v5M2 14h6m4-11v3m0 5v10M9 8h6m4-5v10m0 5v3m-3-5h6"/></svg>\u0417\u0432\u0443\u043A</button><button title="\u0417\u0430\u043A\u0440\u044B\u0442\u044C \xB7 Esc" id="close" aria-label="\u0417\u0430\u043A\u0440\u044B\u0442\u044C">\xD7</button></header><div class="layout"><div class="library">

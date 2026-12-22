@@ -1338,8 +1338,51 @@ body.photoActive #toast {
 /* --------------------------------------------------------------------------
  * Smooth Enter & Exit Motion for All Modals, Settings Menus, Tabs & Dialogs
  * -------------------------------------------------------------------------- */
+#actions button,
+#scalePicker,
+.north.home #actions #full,
+.north #languageButton,
+#screenHelp::backdrop,
+#moviePanel::backdrop {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 .ui-anim {
   --ui-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes uiScrimIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes uiCardIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.965); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes uiDropIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes uiFinishIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes uiSideIn {
+  from { opacity: 0; transform: translateY(-50%) translateX(18px) scale(0.97); }
+  to { opacity: 1; transform: translateY(-50%) translateX(0) scale(1); }
+}
+@keyframes uiSidePortraitIn {
+  from { opacity: 0; transform: translateX(50%) translateY(18px) scale(0.97); }
+  to { opacity: 1; transform: translateX(50%) translateY(0) scale(1); }
+}
+@keyframes uiLensIn {
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 12px)) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes uiToastIn {
+  from { opacity: 0; transform: translate(-50%, 8px) scale(0.97); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
 
 /* Scrim + card modals (#pause, #audioPanel, #dailyBoardPanel, #languageBackdrop) */
@@ -1347,64 +1390,64 @@ body.photoActive #toast {
   transition: opacity 0.2s var(--ui-ease);
 }
 .north :is(#pause, #audioPanel).ui-anim :is(.menu, .mixBox) {
-  transition: opacity 0.22s var(--ui-ease), transform 0.24s var(--ui-ease);
+  transition: opacity 0.2s var(--ui-ease), transform 0.22s var(--ui-ease);
 }
-.north :is(#pause, #audioPanel).ui-anim:not([data-ui="open"]) {
+.north :is(#pause, #audioPanel).ui-anim[data-ui="entering"] {
+  animation: uiScrimIn 0.2s var(--ui-ease) both;
+}
+.north :is(#pause, #audioPanel).ui-anim[data-ui="entering"] :is(.menu, .mixBox) {
+  animation: uiCardIn 0.22s var(--ui-ease) both;
+}
+.north :is(#pause, #audioPanel).ui-anim[data-ui="closing"] {
   opacity: 0;
+  pointer-events: none;
 }
-.north :is(#pause, #audioPanel).ui-anim:not([data-ui="open"]) :is(.menu, .mixBox) {
+.north :is(#pause, #audioPanel).ui-anim[data-ui="closing"] :is(.menu, .mixBox) {
   opacity: 0;
   transform: translateY(12px) scale(0.965);
-}
-.north :is(#pause, #audioPanel).ui-anim[data-ui="open"] {
-  opacity: 1;
-}
-.north :is(#pause, #audioPanel).ui-anim[data-ui="open"] :is(.menu, .mixBox) {
-  opacity: 1;
-  transform: translateY(0) scale(1);
 }
 
 #dailyBoardPanel.ui-anim {
   transition: opacity 0.2s var(--ui-ease);
 }
 #dailyBoardPanel.ui-anim .dailyCard {
-  transition: opacity 0.22s var(--ui-ease), transform 0.24s var(--ui-ease);
+  transition: opacity 0.2s var(--ui-ease), transform 0.22s var(--ui-ease);
 }
-#dailyBoardPanel.ui-anim:not([data-ui="open"]) {
+#dailyBoardPanel.ui-anim[data-ui="entering"] {
+  animation: uiScrimIn 0.2s var(--ui-ease) both;
+}
+#dailyBoardPanel.ui-anim[data-ui="entering"] .dailyCard {
+  animation: uiCardIn 0.22s var(--ui-ease) both;
+}
+#dailyBoardPanel.ui-anim[data-ui="closing"] {
   opacity: 0;
+  pointer-events: none;
 }
-#dailyBoardPanel.ui-anim:not([data-ui="open"]) .dailyCard {
+#dailyBoardPanel.ui-anim[data-ui="closing"] .dailyCard {
   opacity: 0;
   transform: translateY(12px) scale(0.965);
-}
-#dailyBoardPanel.ui-anim[data-ui="open"] {
-  opacity: 1;
-}
-#dailyBoardPanel.ui-anim[data-ui="open"] .dailyCard {
-  opacity: 1;
-  transform: translateY(0) scale(1);
 }
 
 .north #languageBackdrop.ui-anim {
   transition: opacity 0.17s var(--ui-ease);
 }
 .north #languageBackdrop.ui-anim #languageMenu {
-  transition: opacity 0.19s var(--ui-ease), transform 0.2s var(--ui-ease);
+  transition: opacity 0.18s var(--ui-ease), transform 0.2s var(--ui-ease);
   transform-origin: top center;
 }
-.north #languageBackdrop.ui-anim:not([data-ui="open"]) {
-  opacity: 0;
+.north #languageBackdrop.ui-anim[data-ui="entering"] {
+  animation: uiScrimIn 0.17s var(--ui-ease) both;
 }
-.north #languageBackdrop.ui-anim:not([data-ui="open"]) #languageMenu {
+.north #languageBackdrop.ui-anim[data-ui="entering"] #languageMenu {
+  animation: uiDropIn 0.19s var(--ui-ease) both;
+}
+.north #languageBackdrop.ui-anim[data-ui="closing"] {
+  opacity: 0;
+  pointer-events: none;
+}
+.north #languageBackdrop.ui-anim[data-ui="closing"] #languageMenu {
   opacity: 0;
   transform: translateY(-6px) scale(0.96);
-}
-.north #languageBackdrop.ui-anim[data-ui="open"] {
-  opacity: 1;
-}
-.north #languageBackdrop.ui-anim[data-ui="open"] #languageMenu {
-  opacity: 1;
-  transform: translateY(0) scale(1);
 }
 
 /* Finish & full-page overlays */
@@ -1412,91 +1455,92 @@ body.photoActive #toast {
   transition: opacity 0.22s var(--ui-ease);
 }
 #finish.ui-anim > div {
-  transition: opacity 0.24s var(--ui-ease), transform 0.24s var(--ui-ease);
+  transition: opacity 0.22s var(--ui-ease), transform 0.24s var(--ui-ease);
 }
-#finish.ui-anim:not([data-ui="open"]) {
+#finish.ui-anim[data-ui="entering"] {
+  animation: uiScrimIn 0.22s var(--ui-ease) both;
+}
+#finish.ui-anim[data-ui="entering"] > div {
+  animation: uiFinishIn 0.24s var(--ui-ease) both;
+}
+#finish.ui-anim[data-ui="closing"] {
   opacity: 0;
+  pointer-events: none;
 }
-#finish.ui-anim:not([data-ui="open"]) > div {
+#finish.ui-anim[data-ui="closing"] > div {
   opacity: 0;
   transform: translateY(14px);
-}
-#finish.ui-anim[data-ui="open"] {
-  opacity: 1;
-}
-#finish.ui-anim[data-ui="open"] > div {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 #driverLayer.ui-anim,
 #contextLostBanner.ui-anim {
   transition: opacity 0.22s var(--ui-ease);
 }
-#driverLayer.ui-anim:not([data-ui="open"]),
-#contextLostBanner.ui-anim:not([data-ui="open"]) {
-  opacity: 0;
+#driverLayer.ui-anim[data-ui="entering"],
+#contextLostBanner.ui-anim[data-ui="entering"] {
+  animation: uiScrimIn 0.22s var(--ui-ease) both;
 }
-#driverLayer.ui-anim[data-ui="open"],
-#contextLostBanner.ui-anim[data-ui="open"] {
-  opacity: 1;
+#driverLayer.ui-anim[data-ui="closing"],
+#contextLostBanner.ui-anim[data-ui="closing"] {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Floating side / center HUD cards (#seatPanel, #mirrorPanel, #lensPanel, #photoPanel, #toast) */
 .north :is(#seatPanel, #mirrorPanel).ui-anim {
   transition: opacity 0.2s var(--ui-ease), transform 0.24s var(--ui-ease);
 }
-.north :is(#seatPanel, #mirrorPanel).ui-anim:not([data-ui="open"]) {
+.north :is(#seatPanel, #mirrorPanel).ui-anim[data-ui="entering"] {
+  animation: uiSideIn 0.22s var(--ui-ease) both;
+}
+.north :is(#seatPanel, #mirrorPanel).ui-anim[data-ui="closing"] {
   opacity: 0;
+  pointer-events: none;
   transform: translateY(-50%) translateX(18px) scale(0.97);
 }
-.north :is(#seatPanel, #mirrorPanel).ui-anim[data-ui="open"] {
-  opacity: 1;
-  transform: translateY(-50%) translateX(0) scale(1);
-}
 @media (max-width: 565px) and (orientation: portrait) {
-  .north :is(#seatPanel, #mirrorPanel).ui-anim:not([data-ui="open"]) {
-    transform: translateX(50%) translateY(18px) scale(0.97);
+  .north :is(#seatPanel, #mirrorPanel).ui-anim[data-ui="entering"] {
+    animation: uiSidePortraitIn 0.22s var(--ui-ease) both;
   }
-  .north :is(#seatPanel, #mirrorPanel).ui-anim[data-ui="open"] {
-    transform: translateX(50%) translateY(0) scale(1);
+  .north :is(#seatPanel, #mirrorPanel).ui-anim[data-ui="closing"] {
+    transform: translateX(50%) translateY(18px) scale(0.97);
   }
 }
 
 #lensPanel.ui-anim {
   transition: opacity 0.2s var(--ui-ease), transform 0.23s var(--ui-ease);
 }
-#lensPanel.ui-anim:not([data-ui="open"]) {
-  opacity: 0;
-  transform: translate(-50%, calc(-50% + 12px)) scale(0.96);
+#lensPanel.ui-anim[data-ui="entering"] {
+  animation: uiLensIn 0.22s var(--ui-ease) both;
 }
-#lensPanel.ui-anim[data-ui="open"] {
-  opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
+#lensPanel.ui-anim[data-ui="closing"] {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, calc(-50% + 12px)) scale(0.96);
 }
 
 #photoPanel.ui-anim {
   transition: opacity 0.2s var(--ui-ease), transform 0.22s var(--ui-ease);
 }
-#photoPanel.ui-anim:not([data-ui="open"]) {
-  opacity: 0;
-  transform: translateY(14px) scale(0.97);
+#photoPanel.ui-anim[data-ui="entering"] {
+  animation: uiCardIn 0.22s var(--ui-ease) both;
 }
-#photoPanel.ui-anim[data-ui="open"] {
-  opacity: 1;
-  transform: translateY(0) scale(1);
+#photoPanel.ui-anim[data-ui="closing"] {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(14px) scale(0.97);
 }
 
 #toast.ui-anim {
   transition: opacity 0.17s var(--ui-ease), transform 0.19s var(--ui-ease);
 }
-#toast.ui-anim:not([data-ui="open"]) {
-  opacity: 0;
-  transform: translate(-50%, 8px) scale(0.97);
+#toast.ui-anim[data-ui="entering"] {
+  animation: uiToastIn 0.18s var(--ui-ease) both;
 }
-#toast.ui-anim[data-ui="open"] {
-  opacity: 1;
-  transform: translate(-50%, 0) scale(1);
+#toast.ui-anim[data-ui="closing"] {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px) scale(0.97);
 }
 
 /* Top-layer <dialog> elements (#moviePanel, #screenHelp, #touchEditor) */
@@ -1508,21 +1552,24 @@ dialog.ui-dialog::backdrop {
   -webkit-backdrop-filter: none;
   transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
-dialog.ui-dialog:not([data-ui="open"]) {
+dialog.ui-dialog[data-ui="entering"] {
+  animation: uiCardIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+dialog.ui-dialog[data-ui="entering"]::backdrop {
+  animation: uiScrimIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+dialog.ui-dialog[data-ui="closing"] {
   opacity: 0;
+  pointer-events: none;
   transform: translateY(12px) scale(0.965);
 }
-dialog.ui-dialog:not([data-ui="open"])::backdrop {
+dialog.ui-dialog[data-ui="closing"]::backdrop {
   opacity: 0;
 }
-dialog.ui-dialog[data-ui="open"] {
-  opacity: 1;
-  transform: translateY(0) scale(1);
+dialog.ui-dialog#touchEditor[data-ui="entering"] {
+  animation: uiScrimIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-dialog.ui-dialog[data-ui="open"]::backdrop {
-  opacity: 1;
-}
-dialog.ui-dialog#touchEditor:not([data-ui="open"]) {
+dialog.ui-dialog#touchEditor[data-ui="closing"] {
   transform: none;
 }
 
@@ -1549,6 +1596,7 @@ dialog.ui-dialog#touchEditor:not([data-ui="open"]) {
   dialog.ui-dialog::backdrop,
   #stage {
     transition: none !important;
+    animation: none !important;
   }
   .ui-tab-enter {
     animation: none !important;

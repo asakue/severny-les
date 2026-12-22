@@ -15219,29 +15219,36 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         setPanelVisible(toastEl, true, { duration: 160 });
         toastTimer = setTimeout(() => setPanelVisible(toastEl, false, { duration: 180 }), 1650);
       }, setMode = function(m) {
+        const safeStep = (fn) => {
+          try {
+            fn();
+          } catch (err) {
+            console.error("Mode transition step failed:", err);
+          }
+        };
         nextRear = null;
         if (mode === "mirrors" && m !== "mirrors") {
           inspectMirror = 0;
-          lens();
+          safeStep(lens);
         }
         if (mode === "seat" && m !== "seat") previewKmh = null;
-        if (mode === "audio" && m !== "audio") audioDrive.stop();
+        if (mode === "audio" && m !== "audio") safeStep(() => audioDrive.stop());
         setPanelVisible(get("audioPanel"), m === "audio", { duration: 200 });
         if (m !== "run") enteringRace = false;
         mode = m;
-        movie.modeChanged();
+        safeStep(() => movie.modeChanged());
         dirty = true;
         clockLast = performance.now();
         carry = 0;
         if (mode === "run") {
           frameStats.previous = null;
-          audioDrive.wake();
-          coDriver.wake();
+          safeStep(() => audioDrive.wake());
+          safeStep(() => coDriver.wake());
           portal?.gameplayStart?.();
         } else {
           portal?.gameplayStop?.();
         }
-        audioDrive.adjust();
+        safeStep(() => audioDrive.adjust());
         document.body.classList.toggle("drive", m === "run");
         document.body.classList.toggle("clean", m === "run" && !showHUD);
         get("intro").hidden = m !== "ready";
@@ -15259,23 +15266,25 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         setPanelVisible(panel, m === "lens", { duration: 210 });
         clearTimeout(toastTimer);
         setPanelVisible(get("toast"), false, { duration: 180 });
-        opts.querySelector("path").setAttribute("d", m === "run" ? "M8 5v14m8-14v14" : "M5 5h14M5 12h14M5 19h14");
-        opts.querySelector("span").textContent = m === "run" ? "\u041F\u0430\u0443\u0437\u0430" : "\u0423\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435";
+        opts.querySelector("path")?.setAttribute("d", m === "run" ? "M8 5v14m8-14v14" : "M5 5h14M5 12h14M5 19h14");
+        const optsLabel = opts.querySelector("span");
+        if (optsLabel) optsLabel.textContent = m === "run" ? "\u041F\u0430\u0443\u0437\u0430" : "\u0423\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435";
         if (m !== "run") {
           clearKeys();
           drag = null;
         } else touchLayout?.apply();
         if (m === "pause") {
-          showFrames();
-          saveDistance(true);
+          safeStep(showFrames);
+          safeStep(() => saveDistance(true));
           get("menuTitle").textContent = returnMode === "run" ? "\u041F\u0430\u0443\u0437\u0430" : "\u0423\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435";
           get("resume").textContent = returnMode === "run" ? "\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C" : "\u0412\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F";
         }
-        syncDesktopMenu(m);
+        safeStep(() => syncDesktopMenu(m));
         setPanelVisible(get("pause"), m === "pause", {
           duration: 210,
           onBeforeOpen: () => {
-            if (returnMode !== "pause") get("pause").querySelector(".menu").scrollTop = 0;
+            const menuEl = get("pause")?.querySelector(".menu");
+            if (menuEl && returnMode !== "pause") menuEl.scrollTop = 0;
           }
         });
       }, clearKeys = function() {
@@ -16586,95 +16595,101 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         }
       }, animate = function(now) {
         if (lifetime.signal.aborted) return;
-        if (contextLost || movie.blocked || photoMode?.open) {
-          clockLast = now;
-          if (photoMode?.open && dirty) {
-            drawPhotoFrame();
-            dirty = false;
-          }
-          requestAnimationFrame(animate);
-          return;
-        }
-        const rawMs = now - clockLast;
-        const elapsed = driveClamp(rawMs * 1e-3, 0, 0.083);
-        clockLast = now;
-        const input = inputState();
-        if (!drag && abs(userYaw) + abs(lookUp) > 1e-4 && mode !== "pause" && !tuning(mode) && mode !== "crash") {
-          userYaw *= exp(-5.2 * elapsed);
-          lookUp *= exp(-5.2 * elapsed);
-          dirty = true;
-        }
-        if (mode === "run") {
-          if (!atGrid && !car.crashing) {
-            drs.tick(rawMs, !exportingMovie && !document.hidden, frameLimit || 60, {
-              cabinAA: cockpit.samples,
-              compactShadows: detail.compactShadows
-            });
-            ghostRecorder.sample(car);
-            ghostVisual.update(car, ghostOn && !practice);
-          }
-          haptics.update(car, activeGamepad(), now);
-          if (atGrid) {
-            if (input.throttle <= 0.05 && input.brake <= 0.05) {
-              if (dirty) {
-                draw(1);
-                if (showHUD) refresh();
-                dirty = false;
-              }
-              audioDrive.sync();
-              carry = 0;
-              requestAnimationFrame(animate);
-              return;
+        try {
+          if (contextLost || movie.blocked || photoMode?.open) {
+            clockLast = now;
+            if (photoMode?.open && dirty) {
+              drawPhotoFrame();
+              dirty = false;
             }
-            if (!practice && !exportingMovie) rankedRun = onlineBoard.start(endless ? "rally" : "sprint");
-            atGrid = false;
-            waitForTriggers = false;
-            frameDeadline = null;
-            frameStats.previous = null;
+            return;
           }
-          const paint = presentDue(now);
-          if (paint) trackFrames(now);
-          carry += elapsed;
-          while (carry >= stepSize && mode === "run") {
-            carry -= stepSize;
-            stepSimulation(input);
+          const rawMs = now - clockLast;
+          const elapsed = driveClamp(rawMs * 1e-3, 0, 0.083);
+          clockLast = now;
+          const input = inputState();
+          if (!drag && abs(userYaw) + abs(lookUp) > 1e-4 && mode !== "pause" && !tuning(mode) && mode !== "crash") {
+            userYaw *= exp(-5.2 * elapsed);
+            lookUp *= exp(-5.2 * elapsed);
+            dirty = true;
           }
-          audioDrive.sync();
-          if (paint || mode !== "run") {
-            draw(mode === "run" ? sat(carry / stepSize) : 1, now);
-            if (showHUD && !car.crashing) refresh();
-            dirty = false;
-          }
-        } else if (mode === "crash") {
-          carry += elapsed;
-          if (carry >= 1 / 30 || dirty) {
-            while (carry >= stepSize) {
+          if (mode === "run") {
+            if (!atGrid && !car.crashing) {
+              drs.tick(rawMs, !exportingMovie && !document.hidden, frameLimit || 60, {
+                cabinAA: cockpit.samples,
+                compactShadows: detail.compactShadows
+              });
+              ghostRecorder.sample(car);
+              ghostVisual.update(car, ghostOn && !practice);
+            }
+            haptics.update(car, activeGamepad(), now);
+            if (atGrid) {
+              if (input.throttle <= 0.05 && input.brake <= 0.05) {
+                if (dirty) {
+                  draw(1);
+                  if (showHUD) refresh();
+                  dirty = false;
+                }
+                audioDrive.sync();
+                carry = 0;
+                return;
+              }
+              if (!practice && !exportingMovie) rankedRun = onlineBoard.start(endless ? "rally" : "sprint");
+              atGrid = false;
+              waitForTriggers = false;
+              frameDeadline = null;
+              frameStats.previous = null;
+            }
+            const paint = presentDue(now);
+            if (paint) trackFrames(now);
+            carry += elapsed;
+            while (carry >= stepSize && mode === "run") {
               carry -= stepSize;
               stepSimulation(input);
             }
-            draw(sat(carry / stepSize));
+            audioDrive.sync();
+            if (paint || mode !== "run") {
+              draw(mode === "run" ? sat(carry / stepSize) : 1, now);
+              if (showHUD && !car.crashing) refresh();
+              dirty = false;
+            }
+          } else if (mode === "crash") {
+            carry += elapsed;
+            if (carry >= 1 / 30 || dirty) {
+              while (carry >= stepSize) {
+                carry -= stepSize;
+                stepSimulation(input);
+              }
+              draw(sat(carry / stepSize));
+              dirty = false;
+            }
+          } else if (mode === "ready" || returnMode === "ready" && (mode === "pause" || mode === "audio")) {
+            if (mode === "ready" && (input.steer || input.handbrake || abs(car.angle) > 1e-4 || abs(car.steerInput) > 1e-4 || car.hand > 1e-4 || car.hbPhase > 0 || car.gripMotion > 1e-3)) {
+              carry += elapsed;
+              while (carry >= stepSize) {
+                carry -= stepSize;
+                const old = tracker.shift();
+                stepCar(car, { ...input, throttle: 0, brake: 0 }, stepSize);
+                car.t = 0;
+                put(old, car);
+                tracker.push(old);
+              }
+              dirty = true;
+            }
+            if (mode === "ready" || dirty) titleFrame(now);
+          } else if (dirty) {
+            draw(1);
             dirty = false;
           }
-        } else if (mode === "ready" || returnMode === "ready" && (mode === "pause" || mode === "audio")) {
-          if (mode === "ready" && (input.steer || input.handbrake || abs(car.angle) > 1e-4 || abs(car.steerInput) > 1e-4 || car.hand > 1e-4 || car.hbPhase > 0 || car.gripMotion > 1e-3)) {
-            carry += elapsed;
-            while (carry >= stepSize) {
-              carry -= stepSize;
-              const old = tracker.shift();
-              stepCar(car, { ...input, throttle: 0, brake: 0 }, stepSize);
-              car.t = 0;
-              put(old, car);
-              tracker.push(old);
-            }
-            dirty = true;
+          if (mode === "audio") audioDrive.sync();
+        } catch (err) {
+          if (!loopErrorLogged) {
+            loopErrorLogged = true;
+            console.error("Render loop error:", err);
           }
-          if (mode === "ready" || dirty) titleFrame(now);
-        } else if (dirty) {
-          draw(1);
-          dirty = false;
+        } finally {
+          if (!lifetime.signal.aborted) requestAnimationFrame(animate);
         }
-        if (mode === "audio") audioDrive.sync();
-        requestAnimationFrame(animate);
       }, takeSettings = function() {
         return {
           inscription: lastLantern ? { name: driverBook.name, language: langCode() } : null,

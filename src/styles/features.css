@@ -1,6 +1,25 @@
-/* Stage 1–4 feature styles matching −34° Nordic night aesthetic */
+/* Stage 1–4 feature styles + cohesive Nordic night automotive cockpit settings UI */
 
-/* Flag sprite badge (replaces 249 inline base64 images) */
+:root {
+  --cockpit-bg: linear-gradient(168deg, rgba(22, 26, 32, 0.96), rgba(11, 14, 18, 0.985) 62%, rgba(8, 10, 14, 0.99));
+  --cockpit-well: rgba(5, 7, 11, 0.72);
+  --cockpit-well-strong: rgba(4, 6, 9, 0.88);
+  --cockpit-rim: rgba(232, 239, 248, 0.13);
+  --cockpit-hairline: rgba(228, 236, 246, 0.09);
+  --cockpit-hairline-strong: rgba(228, 236, 246, 0.16);
+  --cockpit-amber: #ff9a5c;
+  --cockpit-amber-bright: #ffd1a6;
+  --cockpit-amber-soft: rgba(255, 154, 92, 0.16);
+  --cockpit-amber-rim: rgba(255, 168, 108, 0.48);
+  --cockpit-ivory: #f6f4ef;
+  --cockpit-muted: #9ea6b2;
+  --cockpit-dim: #798290;
+  --cockpit-danger: #ff5c4d;
+  --cockpit-shadow: 0 32px 96px rgba(0, 0, 0, 0.72), 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --cockpit-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+}
+
+/* Flag sprite badge */
 .flagSprite {
   display: inline-block;
   width: 24px;
@@ -11,77 +30,32 @@
   flex: 0 0 auto;
 }
 
-/* Pause menu extra controls */
-#extraControls {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 6px 14px;
-  margin: 8px 0 4px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.extraRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font: 500 12px/1.25 "Segoe UI", system-ui, sans-serif;
-  color: rgba(235, 239, 244, 0.86);
-}
-
-.extraToggle {
-  appearance: none;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: rgba(235, 239, 244, 0.82);
-  padding: 5px 11px;
-  border-radius: 7px;
-  font: 600 12px/1.2 "Segoe UI", system-ui, sans-serif;
-  cursor: pointer;
-}
-
-.extraToggle[aria-pressed="true"] {
-  background: rgba(255, 173, 107, 0.22);
-  border-color: rgba(255, 178, 118, 0.65);
-  color: #ffe2c6;
-}
-
-.extraSelect {
-  background: rgba(16, 20, 28, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #eef2f6;
-  padding: 5px 8px;
-  border-radius: 7px;
-  font: 500 12px/1.2 "Segoe UI", system-ui, sans-serif;
-}
-
-/* Ghost delta pill in HUD */
+/* Ghost delta readout in HUD */
 #ghostDelta {
   position: fixed;
   top: 66px;
   left: 50%;
   transform: translateX(-50%);
   padding: 3px 10px;
-  border-radius: 999px;
-  font: 700 13px/1.3 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  border-radius: 6px;
+  font: 700 13px/1.3 var(--cockpit-mono);
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
-  background: rgba(8, 12, 18, 0.62);
+  background: rgba(8, 12, 18, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: #d8e2ec;
   pointer-events: none;
   z-index: 12;
-  backdrop-filter: blur(4px);
 }
 
 #ghostDelta.ahead {
   color: #82f0a9;
-  border-color: rgba(130, 240, 169, 0.42);
+  border-color: rgba(130, 240, 169, 0.38);
 }
 
 #ghostDelta.behind {
   color: #ff9c75;
-  border-color: rgba(255, 156, 117, 0.42);
+  border-color: rgba(255, 156, 117, 0.38);
 }
 
 body.clean #ghostDelta,
@@ -94,15 +68,978 @@ body.photoActive #toast {
   display: none !important;
 }
 
-/* Daily Rally badge */
+/* --------------------------------------------------------------------------
+ * Cohesive Settings Chassis (#pause, #audioPanel, #seatPanel, #mirrorPanel,
+ * #lensPanel, #moviePanel, #dailyBoardPanel, #photoPanel, #languageMenu)
+ * -------------------------------------------------------------------------- */
+
+.north :is(#pause, #audioPanel) {
+  padding: clamp(10px, 2vw, 20px);
+  background: radial-gradient(ellipse at 50% 38%, rgba(8, 12, 18, 0.42), rgba(2, 4, 7, 0.76));
+  backdrop-filter: blur(12px) saturate(0.85);
+  -webkit-backdrop-filter: blur(12px) saturate(0.85);
+}
+
+.north #pause .menu,
+.north #audioPanel .mixBox,
+.north :is(#seatPanel, #mirrorPanel),
+.north dialog.menu,
+#lensPanel,
+#moviePanel,
+.dailyCard,
+#photoPanel {
+  background: var(--cockpit-bg);
+  border: 1px solid var(--cockpit-rim);
+  border-radius: 16px;
+  box-shadow: var(--cockpit-shadow);
+  color: #eef1f5;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.north #pause .menu::-webkit-scrollbar,
+.north #audioPanel #mixControls::-webkit-scrollbar,
+.north :is(#seatPanel, #mirrorPanel)::-webkit-scrollbar,
+.dailyCard::-webkit-scrollbar {
+  width: 6px;
+}
+
+.north #pause .menu::-webkit-scrollbar-thumb,
+.north #audioPanel #mixControls::-webkit-scrollbar-thumb,
+.north :is(#seatPanel, #mirrorPanel)::-webkit-scrollbar-thumb,
+.dailyCard::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 99px;
+}
+
+/* Main Pause & Settings Panel */
+.north #pause .menu {
+  width: min(920px, 96vw);
+  padding: 15px 22px 15px;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  font-size: 13.5px;
+}
+
+.north #pauseMain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+}
+
+.north #pauseMain[hidden] {
+  display: none;
+}
+
+.north #pauseMain > :is(.menuHead, #quality, #preferences, #runActions) {
+  grid-column: 1 / -1;
+}
+
+.north #pause .menuHead,
+.north #audioPanel .mixBox header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 10px;
+  margin: 0;
+  border-bottom: 1px solid var(--cockpit-hairline);
+}
+
+.north #pause .menuHead h2,
+.north #audioPanel .mixBox h2 {
+  color: var(--cockpit-ivory);
+  font: 500 clamp(22px, 3vh, 27px)/1.15 var(--ui);
+  letter-spacing: -0.025em;
+  margin: 0;
+  text-shadow: none;
+}
+
+.north #pause #menuHeading {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Close / dismiss buttons */
+.north :is(#pause, #audioPanel) :is(.dismiss, #closeAudio),
+#closeLens,
+#dailyBoardClose {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #cdd4de;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.north :is(#pause, #audioPanel) :is(.dismiss, #closeAudio):is(:hover, :focus-visible),
+#closeLens:is(:hover, :focus-visible),
+#dailyBoardClose:is(:hover, :focus-visible) {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+
+/* Focus ring consistency */
+.north :is(#pause, #audioPanel, #seatPanel, #mirrorPanel, #lensPanel, #moviePanel) :is(button, select, input):focus-visible,
+#dailyBoardPanel button:focus-visible,
+#photoPanel :is(button, input):focus-visible {
+  outline: 2px solid var(--cockpit-amber);
+  outline-offset: 2px;
+}
+
+/* Language trigger inside settings header */
+.north #pause #languageButton {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--cockpit-hairline-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: #dce2ea;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+}
+
+.north #pause #languageButton:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #fff;
+}
+
+/* Quality / Display block */
+.north #quality {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 24px;
+  align-items: center;
+  border: 0;
+  border-bottom: 1px solid var(--cockpit-hairline);
+  padding: 10px 0 8px;
+  margin: 0;
+}
+
+.north #quality > :is(.scaleHead, #renderScale, #extraControls) {
+  grid-column: 1 / -1;
+}
+
+.north .scaleHead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 0;
+}
+
+.north .scaleHead label {
+  font: 500 13px/1.25 var(--ui);
+  color: #e8ecf2;
+  letter-spacing: 0.005em;
+}
+
+.north #renderPx {
+  font: 500 11.5px/1 var(--cockpit-mono);
+  color: var(--cockpit-dim);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.north #renderPercent {
+  font: 600 12.5px/1 var(--cockpit-mono);
+  color: var(--cockpit-amber-bright);
+  font-variant-numeric: tabular-nums;
+  min-width: 44px;
+  text-align: right;
+}
+
+.north #quality .limitRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.north .limitRow span {
+  font: 500 12.5px/1.2 var(--ui);
+  color: #cfd6e0;
+  white-space: nowrap;
+}
+
+/* Recessed segmented control groups */
+.north .limitRow div,
+.north :is(#seatPanel, #mirrorPanel) .views,
+.north #audioPanel .mixBox nav,
+.north #padMethods {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: var(--cockpit-well);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.north .limitRow button,
+.north :is(#seatPanel, #mirrorPanel) .views button,
+.north #audioPanel .mixBox nav button,
+.north #padMethods button {
+  height: 28px;
+  min-width: 44px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--cockpit-muted);
+  font: 500 12px/1 var(--ui);
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+
+.north .limitRow button:hover,
+.north :is(#seatPanel, #mirrorPanel) .views button:hover,
+.north #audioPanel .mixBox nav button:hover,
+.north #padMethods button:hover {
+  color: #f4f6f9;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.north .limitRow button[aria-pressed="true"],
+.north :is(#seatPanel, #mirrorPanel) .views [aria-pressed="true"],
+.north #audioPanel .mixBox nav [aria-pressed="true"],
+.north #padMethods button[aria-pressed="true"] {
+  background: linear-gradient(180deg, rgba(255, 166, 106, 0.22), rgba(255, 128, 66, 0.12));
+  border-color: var(--cockpit-amber-rim);
+  color: #fff3e8;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 2px 10px rgba(255, 134, 68, 0.14);
+}
+
+/* Precision automotive range sliders */
+.north :is(#audioPanel, #seatPanel, #mirrorPanel, #pause) input[type="range"],
+#lensPanel input[type="range"],
+#photoPanel input[type="range"] {
+  display: block;
+  width: 100%;
+  height: 20px;
+  margin: 1px 0;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.north :is(#audioPanel, #seatPanel, #mirrorPanel, #pause) input[type="range"]::-webkit-slider-runnable-track,
+#lensPanel input[type="range"]::-webkit-slider-runnable-track,
+#photoPanel input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #ff9a5c 0%, #ffc896 var(--level, 0%), rgba(255, 255, 255, 0.14) var(--level, 0%));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.north :is(#audioPanel, #seatPanel, #mirrorPanel, #pause) input[type="range"]::-webkit-slider-thumb,
+#lensPanel input[type="range"]::-webkit-slider-thumb,
+#photoPanel input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -5.5px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff, #e8e2da);
+  border: 1px solid rgba(255, 168, 108, 0.72);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65), 0 0 0 2px rgba(255, 154, 92, 0.12);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.north :is(#audioPanel, #seatPanel, #mirrorPanel, #pause) input[type="range"]:hover::-webkit-slider-thumb,
+#lensPanel input[type="range"]:hover::-webkit-slider-thumb,
+#photoPanel input[type="range"]:hover::-webkit-slider-thumb {
+  transform: scale(1.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.72), 0 0 0 4px rgba(255, 154, 92, 0.18);
+}
+
+.north :is(#audioPanel, #seatPanel, #mirrorPanel, #pause) input[type="range"]::-moz-range-track,
+#lensPanel input[type="range"]::-moz-range-track,
+#photoPanel input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.north :is(#audioPanel, #seatPanel, #mirrorPanel, #pause) input[type="range"]::-moz-range-progress,
+#lensPanel input[type="range"]::-moz-range-progress,
+#photoPanel input[type="range"]::-moz-range-progress {
+  height: 4px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #ff9a5c, #ffc896);
+}
+
+.north :is(#audioPanel, #seatPanel, #mirrorPanel, #pause) input[type="range"]::-moz-range-thumb,
+#lensPanel input[type="range"]::-moz-range-thumb,
+#photoPanel input[type="range"]::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #f5f2ed;
+  border: 1px solid rgba(255, 168, 108, 0.75);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+/* Pause menu extra dashboard switchboard */
+#extraControls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 20px;
+  margin: 6px 0 0;
+  padding: 6px 0 2px;
+  border-top: 1px solid var(--cockpit-hairline);
+}
+
+.extraRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 33px;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+  font: 450 12px/1.2 var(--ui, system-ui, sans-serif);
+  color: #d6dce5;
+}
+
+.extraRow > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.extraToggle {
+  appearance: none;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 60px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  color: #adb5c2;
+  font: 550 11px/1 var(--ui, system-ui, sans-serif);
+  letter-spacing: 0.015em;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s, color 0.14s, box-shadow 0.14s;
+}
+
+.extraToggle:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #f4f6f9;
+}
+
+.extraToggle[aria-pressed="true"] {
+  background: linear-gradient(180deg, rgba(255, 166, 106, 0.22), rgba(255, 128, 66, 0.12));
+  border-color: var(--cockpit-amber-rim);
+  color: #ffe8d2;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 12px rgba(255, 146, 82, 0.14);
+}
+
+.extraSelect {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  max-width: 136px;
+  min-width: 100px;
+  height: 24px;
+  padding: 0 22px 0 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background-color: var(--cockpit-well-strong);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 20 20' fill='none' stroke='%23c8d0db' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7.5 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 6px center;
+  color: #f0f3f7;
+  font: 500 11.5px/1.2 var(--ui, system-ui, sans-serif);
+  color-scheme: dark;
+  cursor: pointer;
+  transition: border-color 0.14s, background-color 0.14s;
+}
+
+.extraSelect:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+  background-color: rgba(14, 18, 25, 0.96);
+}
+
+.extraOdo {
+  font: 600 11.5px/1 var(--cockpit-mono);
+  color: var(--cockpit-amber-bright);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: var(--cockpit-well);
+  border: 1px solid rgba(255, 186, 128, 0.22);
+}
+
+/* Navigation console tiles (Управление / Звук / Посадка и объектив) */
+.north #preferences {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.north #preferences button {
+  height: 39px;
+  padding: 0 12px;
+  gap: 10px;
+  border: 1px solid var(--cockpit-hairline-strong);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.032);
+  color: #edf1f6;
+  font: 500 13px/1.15 var(--ui);
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+
+.north #preferences button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.north #preferences button:is(:hover, :focus-visible) {
+  background: rgba(255, 255, 255, 0.075);
+  border-color: var(--cockpit-amber-rim);
+  color: #fff;
+}
+
+.north #preferences svg:first-child {
+  width: 17px;
+  height: 17px;
+  color: #9ba5b4;
+  flex: 0 0 auto;
+  transition: color 0.14s;
+}
+
+.north #preferences button:is(:hover, :focus-visible) svg:first-child {
+  color: var(--cockpit-amber);
+}
+
+.north #preferences svg:last-child {
+  width: 14px;
+  height: 14px;
+  color: #7c8594;
+  flex: 0 0 auto;
+}
+
+.north #preferences button:is(:hover, :focus-visible) svg:last-child {
+  color: var(--cockpit-amber-bright);
+  transform: translateX(3px);
+}
+
+/* View toggles & Movie recording inline row */
+.north #viewOptions {
+  margin-top: 10px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
+}
+
+.north #viewOptions button {
+  font: 500 12px/1.2 var(--ui);
+  color: #c5cdd9;
+  padding: 5px 2px;
+  gap: 8px;
+}
+
+.north #viewOptions button:hover {
+  color: #fff;
+}
+
+.north #hidehud:before {
+  content: "";
+  width: 28px;
+  height: 16px;
+  border-radius: 99px;
+  background: radial-gradient(circle at 8px center, #c8cfd8 5px, transparent 5.5px), rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.north #hidehud[aria-pressed="true"]:before {
+  background: radial-gradient(circle at 19px center, #18110b 5px, transparent 5.5px), var(--cockpit-amber);
+  border-color: var(--cockpit-amber-bright);
+}
+
+.north #movieTools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin: 10px 0 0;
+  gap: 8px;
+}
+
+.north #movieTools[hidden] {
+  display: none;
+}
+
+.north #movieTools button {
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e6ebf2;
+  font: 500 12px/1 var(--ui);
+  white-space: nowrap;
+}
+
+.north #movieTools button:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.north #moviePause kbd {
+  font: 600 10.5px/1 var(--cockpit-mono);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #d6dde6;
+}
+
+/* Primary & Secondary run actions footer */
+.north #runActions {
+  margin-top: 10px;
+  gap: 10px;
+}
+
+.north #runActions button {
+  flex: 1;
+  height: 38px;
+  border-radius: 10px;
+  font: 560 13.5px/1 var(--ui);
+  letter-spacing: 0.01em;
+}
+
+.north #runActions #resume {
+  flex: 1.35;
+}
+
+.north #runActions #repeat {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #dde3ec;
+}
+
+.north #runActions #repeat:hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.26);
+  color: #fff;
+}
+
+.north :is(#pause, #mirrorPanel, #seatPanel, #moviePanel) .primary,
+#dailyBoardPlay {
+  background: linear-gradient(180deg, #faf7f2, #e9e2d8);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  color: #141210;
+  font-weight: 600;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  transition: background 0.15s, transform 0.12s, box-shadow 0.15s;
+}
+
+.north :is(#pause, #mirrorPanel, #seatPanel, #moviePanel) .primary:hover,
+#dailyBoardPlay:hover {
+  background: linear-gradient(180deg, #ffffff, #f3ede5);
+  box-shadow: 0 4px 16px rgba(255, 198, 146, 0.18), inset 0 1px 0 #fff;
+}
+
+.north :is(#pause, #mirrorPanel, #seatPanel, #moviePanel) .primary:active {
+  transform: translateY(1px);
+}
+
+/* Controls keySheet & Gamepad calibration (compact multi-column) */
+.north #keySheet dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  margin-top: 4px;
+}
+
+.north #keySheet :is(dt, dd) {
+  min-height: 32px;
+  padding: 4px 0;
+  border-top: 1px solid var(--cockpit-hairline);
+}
+
+.north #keySheet dt {
+  color: #cfd6e0;
+  font-size: 12.5px;
+  padding-inline-end: 12px;
+}
+
+.north #keySheet dt:nth-of-type(even) {
+  padding-inline-start: 28px;
+}
+
+.north #keySheet dd {
+  font: 500 12px/1.25 var(--cockpit-mono);
+  color: var(--cockpit-amber-bright);
+  letter-spacing: 0.03em;
+  text-align: end;
+}
+
+.north #padOptions {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+}
+
+.north #padMethods {
+  margin: 6px 0 8px;
+}
+
+.north #padHelp,
+.north #padAction {
+  font-size: 12px;
+  margin: 4px 0 6px;
+}
+
+.north #padTest {
+  background: var(--cockpit-well);
+  border: 1px solid var(--cockpit-hairline);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin: 8px 0 6px;
+  gap: 14px;
+}
+
+.north #padTest b {
+  background: linear-gradient(90deg, var(--cockpit-amber), var(--cockpit-amber-bright));
+}
+
+.north #padRanges {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+  padding: 0 0 6px;
+  margin: 0 0 8px;
+}
+
+.north #padRanges label {
+  min-height: 32px;
+  font-size: 12.5px;
+  gap: 8px;
+}
+
+.north #padButtons {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.north #padButtons button {
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.035);
+  border-radius: 8px;
+}
+
+.north #padButtons bdi {
+  font-family: var(--cockpit-mono);
+  font-size: 11px;
+  padding: 2px 6px;
+  border-color: rgba(255, 186, 128, 0.28);
+  background: rgba(255, 154, 92, 0.08);
+  color: var(--cockpit-amber-bright);
+}
+
+/* Audio Mixer (#audioPanel) — wide landscape deck with zero vertical scroll */
+.north #audioPanel .mixBox {
+  width: min(860px, 96vw);
+  max-height: calc(100dvh - 16px);
+  padding: 0;
+  overflow: hidden;
+}
+
+.north #audioPanel .mixBox header {
+  padding: 12px 22px 10px;
+  border-bottom: 1px solid var(--cockpit-hairline);
+}
+
+.north #audioPanel #soundMode {
+  border-radius: 8px;
+  border: 1px solid var(--cockpit-amber-rim);
+  background: var(--cockpit-amber-soft);
+  color: var(--cockpit-amber-bright);
+  font-weight: 560;
+}
+
+.north #audioPanel #soundMode[aria-pressed="false"] {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--cockpit-muted);
+}
+
+.north #audioPanel #resetAudio {
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cfd6e0;
+}
+
+.north #audioPanel #resetAudio:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.north #audioPanel .listen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 10px 22px 8px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  background: var(--cockpit-well);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+.north #audioPanel .listenBar {
+  flex: 0 0 auto;
+}
+
+.north #audioPanel .meterRow {
+  flex: 1 1 auto;
+  margin-top: 0;
+  min-width: 180px;
+  white-space: nowrap;
+}
+
+.north #audioPanel .listenBar button {
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #dce2ea;
+  min-height: 30px;
+  padding: 0 11px;
+}
+
+.north #audioPanel .listenBar button[aria-pressed="true"] {
+  border-color: var(--cockpit-amber-rim);
+  background: var(--cockpit-amber-soft);
+  color: var(--cockpit-amber-bright);
+}
+
+.north #audioPanel #mixRPM,
+.north #audioPanel .meterRow output {
+  font-family: var(--cockpit-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.north #audioPanel .mixBox nav {
+  margin: 0 22px;
+}
+
+.north #audioPanel #mixControls {
+  padding: 10px 22px 12px;
+  overflow: visible;
+}
+
+.north #audioPanel #mixControls > .cameraRanges:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+  align-items: start;
+}
+
+.north #audioPanel #mixControls > .cameraRanges:not([hidden]) > h3 {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--cockpit-hairline);
+  font: 600 11.5px/1.2 var(--cockpit-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cockpit-muted);
+}
+
+.north #audioPanel #mixControls > .cameraRanges:not([hidden]) > .masterSection {
+  grid-column: 1 / -1;
+  margin: 2px 0;
+  padding: 8px 0 4px;
+}
+
+.north #audioPanel #mixControls > .cameraRanges:not([hidden]) > p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--cockpit-muted);
+}
+
+.north #audioPanel #mixControls > #mixSide:not([hidden]) > p,
+.north #audioPanel #mixControls > .cameraRanges:not([hidden]) > p:only-of-type {
+  grid-column: 1 / -1;
+}
+
+.north #audioPanel #mixControls > :is(#mixMotor, #mixExhaust):not([hidden]) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 20px;
+}
+
+.north #audioPanel #mixControls > :is(#mixMotor, #mixExhaust):not([hidden]) > .mixRange:first-child {
+  grid-column: 1 / -1;
+}
+
+.north #audioPanel #mixControls .mixRange {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+}
+
+.north #audioPanel .mixRange output {
+  font: 550 12px var(--cockpit-mono);
+  color: var(--cockpit-amber-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.north #audioPanel .masterHead {
+  margin-bottom: 6px;
+}
+
+.north #audioPanel .masterGraph {
+  background: var(--cockpit-well-strong);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9px;
+}
+
+.north #audioPanel .masterGraph svg {
+  max-height: 122px;
+  width: 100%;
+}
+
+.north #audioPanel #saveMixBox {
+  padding: 9px 22px 11px;
+  border-top: 1px solid var(--cockpit-hairline);
+  background: rgba(7, 9, 13, 0.92);
+}
+
+.north #audioPanel #saveMix {
+  border-radius: 9px;
+  border: 1px solid var(--cockpit-amber-rim);
+  background: var(--cockpit-amber-soft);
+  color: var(--cockpit-amber-bright);
+  font-weight: 560;
+  min-height: 34px;
+}
+
+.north #audioPanel #saveMix:hover {
+  background: rgba(255, 154, 92, 0.26);
+  color: #fff3e8;
+}
+
+/* Floating Cockpit Panels (Seat / Mirrors / Lens) */
+.north :is(#mirrorPanel, #seatPanel) {
+  width: min(376px, 46vw);
+  padding: 14px 18px 14px;
+  overflow: visible;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.north :is(#mirrorPanel, #seatPanel) .views {
+  margin: 6px 0 8px;
+}
+
+.north :is(#mirrorPanel, #seatPanel) .cameraScale {
+  margin-top: 3px;
+}
+
+.north :is(#mirrorPanel, #seatPanel) strong,
+#lensPanel strong {
+  font: 550 16px/1.2 var(--ui);
+  letter-spacing: -0.02em;
+  color: var(--cockpit-ivory);
+  margin-bottom: 6px;
+}
+
+.north :is(#mirrorPanel, #seatPanel) .cameraScale label,
+#lensPanel label {
+  font-size: 12.5px;
+  color: #d6dce5;
+}
+
+.north :is(#mirrorPanel, #seatPanel) .cameraScale output,
+#lensPanel output {
+  font: 600 12px var(--cockpit-mono);
+  color: var(--cockpit-amber-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.north :is(#mirrorPanel, #seatPanel) .row,
+#lensPanel .row {
+  border-top: 1px solid var(--cockpit-hairline);
+  padding-top: 9px;
+  margin-top: 7px;
+}
+
+#lensPanel {
+  width: min(344px, 92vw);
+  padding: 14px 18px;
+  overflow: visible;
+}
+
+#lensPanel input[type="range"] {
+  margin: 1px 0 6px;
+}
+
+#lensPanel .topline {
+  margin: 0 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--cockpit-hairline);
+}
+
+#moviePanel {
+  padding: 24px 26px;
+}
+
+#moviePanel .tag {
+  color: var(--cockpit-amber);
+  font-family: var(--cockpit-mono);
+}
+
+/* Language dropdown menu */
+.north #languageMenu {
+  border: 1px solid var(--cockpit-rim);
+  background: var(--cockpit-bg);
+  border-radius: 12px;
+  box-shadow: 0 18px 56px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 6px;
+}
+
+.north #languageMenu button[aria-selected="true"]::before {
+  background: var(--cockpit-amber);
+  box-shadow: 0 0 8px rgba(255, 154, 92, 0.65);
+}
+
+/* Daily Rally Board */
 #dailyBoardPanel {
   position: fixed;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(2, 4, 8, 0.68);
+  background: rgba(2, 4, 8, 0.72);
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   z-index: 1200;
 }
 
@@ -111,47 +1048,53 @@ body.photoActive #toast {
 }
 
 .dailyCard {
-  width: min(440px, 92vw);
+  width: min(460px, 92vw);
   max-height: 82vh;
   overflow: auto;
-  background: rgba(14, 18, 25, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 14px;
-  padding: 18px 20px;
-  color: #f0f3f6;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58);
+  padding: 20px 22px;
 }
 
 .dailyCard header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding-bottom: 12px;
   margin-bottom: 12px;
+  border-bottom: 1px solid var(--cockpit-hairline);
 }
 
 .dailyCard h3 {
   margin: 0;
-  font: 600 17px/1.2 "Segoe UI", system-ui, sans-serif;
+  font: 550 18px/1.2 var(--ui, system-ui, sans-serif);
+  color: var(--cockpit-ivory);
+  letter-spacing: -0.02em;
 }
 
 .dailyCard ol {
-  margin: 10px 0 14px;
+  margin: 10px 0 16px;
   padding-left: 20px;
-  font: 500 13px/1.8 ui-monospace, Consolas, monospace;
+  font: 500 13px/1.9 var(--cockpit-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .dailyCard li {
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  padding: 3px 0;
+  padding: 4px 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .dailyEmpty {
-  color: rgba(220, 226, 234, 0.6);
-  font: 400 13px/1.5 "Segoe UI", system-ui, sans-serif;
-  margin: 14px 0;
+  color: var(--cockpit-muted);
+  font: 400 13px/1.5 var(--ui, system-ui, sans-serif);
+  margin: 12px 0;
+}
+
+#dailyBoardPlay {
+  height: 42px;
+  font: 600 14px/1 var(--ui, system-ui, sans-serif);
+  border-radius: 10px;
 }
 
 /* Photo Mode overlay */
@@ -159,17 +1102,10 @@ body.photoActive #toast {
   position: fixed;
   right: 18px;
   bottom: 18px;
-  width: min(290px, 90vw);
-  background: rgba(10, 14, 20, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 12px;
-  padding: 14px 16px;
-  color: #f2f5f8;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  width: min(304px, 90vw);
+  padding: 16px 18px;
   z-index: 1250;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
-  font: 500 13px/1.4 "Segoe UI", system-ui, sans-serif;
+  font: 500 13px/1.4 var(--ui, system-ui, sans-serif);
 }
 
 #photoPanel[hidden] {
@@ -180,49 +1116,61 @@ body.photoActive #toast {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 6px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--cockpit-hairline);
 }
 
 .photoHint {
   margin: 0 0 10px;
-  font-size: 11px;
-  color: rgba(230, 235, 242, 0.62);
+  font-size: 11.5px;
+  color: var(--cockpit-muted);
 }
 
 #photoPanel label {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 4px 8px;
+  gap: 3px 8px;
   margin: 8px 0;
-  font-size: 12px;
+  font-size: 12.5px;
+  color: #dce2ea;
+}
+
+#photoPanel label output {
+  font-family: var(--cockpit-mono);
+  color: var(--cockpit-amber-bright);
+  font-variant-numeric: tabular-nums;
 }
 
 #photoPanel input[type="range"] {
   grid-column: 1 / -1;
-  width: 100%;
 }
 
 .photoActions {
   display: flex;
   gap: 8px;
   margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--cockpit-hairline);
 }
 
 .photoActions button {
   flex: 1;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.055);
+  color: #f0f3f7;
   cursor: pointer;
-  font: 600 12px/1.2 "Segoe UI", system-ui, sans-serif;
+  font: 560 12.5px/1 var(--ui, system-ui, sans-serif);
 }
 
 .photoActions button.primary {
-  background: #ffaa6b;
-  border-color: #ffaa6b;
-  color: #15100c;
+  background: linear-gradient(180deg, #ffba82, #ff9652);
+  border-color: rgba(255, 210, 170, 0.6);
+  color: #170f09;
+  font-weight: 640;
 }
 
 /* Context lost banner */
@@ -232,9 +1180,9 @@ body.photoActive #toast {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(2, 3, 5, 0.9);
+  background: rgba(2, 3, 5, 0.92);
   color: #f4f6f8;
-  font: 500 15px/1.5 "Segoe UI", system-ui, sans-serif;
+  font: 500 15px/1.5 var(--ui, system-ui, sans-serif);
   z-index: 2000;
   text-align: center;
   padding: 24px;
@@ -244,42 +1192,189 @@ body.photoActive #toast {
   display: none;
 }
 
-@media (max-width: 640px) {
-  #ghostDelta {
-    top: 48px;
-    font-size: 11px;
-  }
-}
-
-/* GitPolyakoff/severny-les (mod/kopeyka, PR #2) manual gear hold, odometer & credits */
+/* Manual gear indicator */
 #gear.manual {
   color: #f6cb95;
   text-shadow: 0 0 10px rgba(246, 203, 149, 0.55);
   white-space: nowrap;
 }
 
-.extraOdo {
-  font: 600 12px/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace;
-  color: #f6cb95;
-  font-variant-numeric: tabular-nums;
+/* Responsive adjustments */
+@media (max-width: 820px) {
+  #extraControls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+  }
+
+  .north #pauseMain {
+    grid-template-columns: 1fr;
+  }
+
+  .north #movieTools {
+    justify-content: flex-start;
+  }
+
+  .north #keySheet dl {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .north #keySheet dt:nth-of-type(even) {
+    padding-inline-start: 0;
+  }
+
+  .north #padButtons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .north #padRanges {
+    grid-template-columns: 1fr;
+  }
+
+  .north #audioPanel .listen {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
 }
 
-.extraCredit {
-  grid-column: 1 / -1;
-  font: 400 11px/1.4 "Segoe UI", system-ui, sans-serif;
-  color: rgba(210, 218, 228, 0.62);
-  padding-top: 4px;
+@media (max-width: 640px) {
+  #ghostDelta {
+    top: 48px;
+    font-size: 11px;
+  }
+
+  .north #quality {
+    grid-template-columns: 1fr;
+  }
+
+  #extraControls {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .north #preferences {
+    grid-template-columns: 1fr;
+  }
+
+  .north #audioPanel #mixControls {
+    overflow: auto;
+  }
+
+  .north #audioPanel #mixControls > .cameraRanges:not([hidden]) {
+    grid-template-columns: 1fr;
+  }
+
+  .north #audioPanel .mixBox header,
+  .north #audioPanel #mixControls,
+  .north #audioPanel #saveMixBox {
+    padding-inline: 16px;
+  }
+
+  .north #audioPanel .listen,
+  .north #audioPanel .mixBox nav {
+    margin-inline: 16px;
+  }
+
+  .north #pause .menu {
+    padding: 14px 16px 16px;
+  }
+
+  .north .limitRow button {
+    padding: 0 8px;
+    min-width: 36px;
+  }
+
+  .north #padButtons {
+    grid-template-columns: 1fr;
+  }
 }
 
-.extraCredit a {
-  color: #f6cb95;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+@media (max-height: 620px) {
+  .north #pause .menu {
+    padding-block: 11px 12px;
+  }
+
+  .north #pause .menuHead {
+    padding-bottom: 7px;
+  }
+
+  .north #quality {
+    padding: 7px 0 6px;
+    gap: 4px 18px;
+  }
+
+  .extraRow {
+    min-height: 28px;
+    padding: 2px 0;
+  }
+
+  .north #preferences {
+    margin-top: 7px;
+  }
+
+  .north #preferences button {
+    height: 34px;
+  }
+
+  .north #runActions {
+    margin-top: 8px;
+  }
+
+  .north #runActions button {
+    height: 34px;
+  }
+
+  .north #audioPanel .masterGraph svg {
+    max-height: 98px;
+  }
 }
 
-.extraCredit kbd {
-  font: 600 10px/1 Consolas, monospace;
-  padding: 1px 4px;
-  border-radius: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+@media (prefers-reduced-motion: reduce) {
+  .north :is(#pause, #audioPanel, #seatPanel, #mirrorPanel, #lensPanel, #moviePanel) * {
+    transition: none !important;
+  }
+}
+
+/* Minimal hairline analog steering gauge for mouse & tilt modes */
+#steerGuide {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  width: min(220px, 46vw);
+  height: 4px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgba(14, 18, 24, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+  z-index: 25;
+  overflow: visible;
+}
+
+#steerGuide[hidden] {
+  display: none !important;
+}
+
+#steerGuide::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 1px;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.45);
+  transform: translateX(-50%);
+}
+
+#steerGuide i {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + var(--steer, 0) * 50%);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffb378;
+  border: 1px solid rgba(15, 18, 22, 0.85);
+  box-shadow: 0 0 8px rgba(255, 154, 92, 0.72);
+  transform: translate(-50%, -50%);
 }

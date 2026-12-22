@@ -1,10 +1,8 @@
-// Karelian villages, fences, lit wooden houses, road signs, and Soviet A-76 / AI-93 gas stations (AZS).
+// Karelian villages, fences, lit wooden houses, and road signs.
 // Adapted from PR #2 in imperatoranton/severny-les by @GitPolyakoff (Polyakoff):
 //   https://github.com/imperatoranton/severny-les/pull/2 (commit c5b247534d7db044a382c06a0e79c33f89ccfe95)
 // Textures (CC0, Poly Haven):
 //   - weathered_brown_planks (https://polyhaven.com/a/weathered_brown_planks)
-//   - rusty_metal_02         (https://polyhaven.com/a/rusty_metal_02)
-//   - concrete_floor_02      (https://polyhaven.com/a/concrete_floor_02)
 
 const STORAGE_KEY = "minus34.karelia.v1";
 
@@ -38,15 +36,16 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
   const snow = 0xdce3ec;
   const wood = 0x5b4636;
 
-  // Village names, AZS signs, fuel pump labels (А-76 / АИ-93), and speed limit 40 sign
+  // Village names and speed limit 40 sign (slot 7 preserves sign UV layout)
   const atlas = document.createElement("canvas");
   atlas.width = 768;
   atlas.height = 8 * 192;
   const g = atlas.getContext("2d");
-  ["СОСНОВКА", "ЛАМБА", "ШУЯ", "КЕДРОВО", "А З С", "А-76", "АИ-93", "40"].forEach((label, i) => {
+  ["СОСНОВКА", "ЛАМБА", "ШУЯ", "КЕДРОВО", "", "", "", "40"].forEach((label, i) => {
+    if (!label) return;
     g.save();
     g.translate(0, i * 192);
-    g.fillStyle = i === 4 ? "#225080" : "#e5e3d7";
+    g.fillStyle = "#e5e3d7";
     g.fillRect(0, 0, 768, 192);
     g.strokeStyle = "#1d2020";
     g.lineWidth = 7;
@@ -61,7 +60,7 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
       g.lineWidth = 18;
       g.stroke();
     }
-    g.fillStyle = i === 4 ? "#fff5df" : "#13171a";
+    g.fillStyle = "#13171a";
     g.textAlign = "center";
     g.font = "bold " + (i === 7 ? 95 : 115) + "px Arial";
     g.fillText(label, i === 7 ? 96 : 384, 134, i === 7 ? 132 : 710);
@@ -70,19 +69,15 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
   const boardMap = new T.CanvasTexture(atlas);
   boardMap.anisotropy = 4;
 
-  // Fallback neutral 1×1 textures while external CC0 Poly Haven JPEGs stream in asynchronously
+  // Fallback neutral 1×1 texture while external CC0 Poly Haven JPEG streams in asynchronously
   const fallbackPine = makeFallbackTexture(T, 128, 104, 84);
-  const fallbackIron = makeFallbackTexture(T, 118, 92, 82);
-  const fallbackStone = makeFallbackTexture(T, 132, 134, 138);
   const loadedTextures = [];
 
   const material = new T.ShaderMaterial({
     uniforms: {
       ...lightUniforms,
       boards: { value: boardMap },
-      pine: { value: fallbackPine },
-      iron: { value: fallbackIron },
-      stone: { value: fallbackStone }
+      pine: { value: fallbackPine }
     },
     vertexShader: `
       attribute vec3 porch;
@@ -116,7 +111,7 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
     fragmentShader: `
       uniform vec3 car, aim, ambientSky, weatherBeamTint, weatherAir, weatherClearingAir;
       uniform vec4 lamps[6];
-      uniform sampler2D boards, pine, iron, stone;
+      uniform sampler2D boards, pine;
       uniform float skyGlow, clearing, fogDensityScale, fogLimit;
       varying vec2 texcoord, st;
       varying vec3 bulb, P, N, tint;
@@ -136,7 +131,6 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
           float d2 = dot(v, v);
           light += vec3(1.0, 0.52, 0.21) * max(0.0, dot(N, v)) * inversesqrt(d2 + 0.01) * 8.0 / (4.0 + d2);
         }
-        if (sid == 10.0 || sid == 16.0 || sid == 17.0) light += vec3(0.39, 0.36, 0.25) * (0.6 + 0.4 * N.y);
 
         vec3 pool = bulb - P;
         light += vec3(0.88, 0.39, 0.105) * max(0.09, dot(normalize(pool + vec3(0.0, 0.001, 0.0)), N)) / (0.35 + dot(pool, pool) * 2.1);
@@ -144,10 +138,6 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
         if (sid == 11.0) {
           vec3 albedo = texture2D(pine, texcoord).rgb;
           light *= 0.35 + albedo * 1.52;
-        } else if (sid == 10.0 || sid == 13.0) {
-          light *= 0.59 + 0.87 * texture2D(iron, texcoord).rgb;
-        } else if (sid == 14.0) {
-          light *= 0.28 + 1.23 * texture2D(stone, texcoord).rgb;
         }
 
         vec3 c = tint * light;
@@ -160,37 +150,25 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
             c += vec3(1.0, 0.72, 0.47) * pow(max(1e-4, dot(R, normalize(lv + vec3(0.0, 0.001, 0.0)))), 120.0) * 14.0 / (16.0 + dot(lv, lv));
           }
         }
-        if (id > 0.5 && id < 9.5 && (id >= 3.0 || lface == 1.0 || (abs(id - 1.4) < 0.05 && lface == -2.0))) {
+        if (id > 0.5 && id < 9.5 && (id >= 3.0 || lface == 1.0)) {
           vec2 pane = st - 0.5;
           float rim = 1.0 - smoothstep(0.21, 0.56, max(abs(pane.x), abs(pane.y)));
           float lace = 0.64 + 0.17 * sin(st.x * 22.0 + P.x) * (1.0 - smoothstep(10.0, 28.0, d));
           float curtain = mix(lace, 1.0, 1.0 - smoothstep(0.19, 0.35, abs(pane.x)));
           c += tint * id * (0.12 + 0.47 * rim) * curtain * (1.0 - 0.52 * st.y);
         }
-        if (((id > 0.5 && id < 2.1) || sid == 15.0) && (lface == 1.0 || (abs(id - 1.4) < 0.05 && lface == -2.0))) {
+        if (((id > 0.5 && id < 2.1) || sid == 15.0) && lface == 1.0) {
           vec2 aa = vec2(clamp(0.0037 * d / max(0.32, abs(dot(L, N))), 0.017, 0.19));
-          float panes = abs(id - 1.4) < 0.05 && lface == -2.0 ? 6.0 : 3.0;
-          vec2 dst = vec2(abs(fract(st.x * panes + 0.5) - 0.5) / panes, abs(st.y - 0.68));
+          vec2 dst = vec2(abs(fract(st.x * 3.0 + 0.5) - 0.5) / 3.0, abs(st.y - 0.68));
           if (abs(id - 1.27) < 0.03) dst = vec2(abs(st.x - 0.5), 1.0);
           vec2 mask = 1.0 - smoothstep(vec2(0.022) - aa * 0.6, vec2(0.022) + aa * 0.6, dst);
           mask *= min(vec2(1.0), 0.068 / aa);
           c = mix(c, light * vec3(0.11, 0.06, 0.03), max(mask.x, mask.y));
         }
-        if ((sid == 16.0 || sid == 17.0) && abs(lface) == 1.0) {
-          vec2 label = (st - vec2(0.5, 0.63)) / vec2(0.77, 0.33) + 0.5;
-          vec2 f = vec2(clamp(0.003 * d, 0.008, 0.14));
-          vec2 fuel = vec2(0.04 + 0.92 * clamp(label.x, 0.0, 1.0), ((sid == 16.0 ? 2.0 : 1.0) + 0.1 + 0.8 * clamp(label.y, 0.0, 1.0)) / 8.0);
-          vec3 ink = texture2D(boards, fuel).rgb;
-          vec2 face = 1.0 - smoothstep(vec2(0.385, 0.165) - f * 0.5, vec2(0.385, 0.165) + f * 0.5, abs(st - vec2(0.5, 0.63)));
-          c = mix(c, ink * ink * light, face.x * face.y);
-          vec2 meter = 1.0 - smoothstep(vec2(0.33, 0.105) - f * 0.5, vec2(0.33, 0.105) + f * 0.5, abs(st - vec2(0.5, 0.215)));
-          c = mix(c, vec3(0.015, 0.019, 0.023), meter.x * meter.y);
-        }
         if (id < -0.5 && lface == 1.0) {
           vec4 ink = texture2D(boards, vec2(0.01 + 0.98 * st.x, (8.0 + sid + 0.02 + 0.96 * st.y) / 8.0));
           if (sid == -8.0 && length(st - 0.5) > 0.49) discard;
           c = ink.rgb * ink.rgb * (light + vec3(0.045 + 1.6 * beam));
-          if (sid == -5.0) c += ink.rgb * 0.29;
         }
 
         // Weather-aware exponential fog matching WORLD_LIGHT
@@ -227,8 +205,6 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
     );
   };
   bindTex("weathered_brown_planks.jpg", "pine");
-  bindTex("rusty_metal_02.jpg", "iron");
-  bindTex("concrete_floor_02.jpg", "stone");
 
   function create(k) {
     let lamp = [0, -500, 0];
@@ -353,35 +329,6 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
       }
     }
 
-    // Soviet gas station (АЗС) with А-76 & АИ-93 pumps, canopy lights, hoses, and operator booth
-    lamp = [0, -500, 0];
-    const azsS = base + 317;
-    const putAzs = frame(azsS, 12 + outerWidening(azsS, 1));
-    putAzs(0, -2.5, 0, 9.94, 5, 16.94, 0x464445, 14);
-    putAzs(0, 0.055, 0, 9.97, 0.085, 17, 0xa9aeb2, 14);
-    putAzs(6, -2.15, 0, 4.1, 3.7, 7, wood);
-    for (let i = 0; i < 8; i++) putAzs(-5 - i * 0.17, -2.54 - i * 0.105, 0, 0.22, 5, 17, snow);
-    for (const z of [-4, 4]) for (const x of [-3, 3]) putAzs(x, 2.166, z, 0.2, 4.138, 0.2, 0xa7a9a2, 10);
-    putAzs(0, 4.51, 0, 9, 0.55, 13, 0x265473, 13);
-    putAzs(0, 4.89, 0, 9.12, 0.21, 13.07, snow);
-    putAzs(0, 4.54, 6.65, 3.35, 0.78, 0.08, snow, -5);
-    for (const z of [-2, 2]) {
-      putAzs(-1, 0.567, z, 1, 1.046, 0.71, 0xa72e18, 10);
-      putAzs(-1, 1.54, z, 1.06, 0.9, 0.78, 0xcacbc1, z < 0 ? 16 : 17);
-      putAzs(-1, 4.2, z, 3, 0.064, 0.13, 0xffefc6, 4);
-      for (let i = 0; i < 16; i++) {
-        const f = i * Math.PI / 15;
-        putAzs(-1.6 - 0.42 * Math.sin(f), 1 - 0.76 * Math.cos(f), z, 0.072, 0.19, 0.076, 0x171719);
-      }
-    }
-    putAzs(6, 1.4, 0, 4, 3.4, 7, 0x516464, 13);
-    putAzs(6, 3.2, 0, 4.6, 0.27, 7.5, snow);
-    putAzs(3.91, 1.85, 0, 0.16, 1.11, 4.5, 0xf5bd77, 1.4);
-
-    const marker = frame(azsS - 26, 6.55 + outerWidening(azsS - 26, 1));
-    marker(0, 0.71, 0, 0.1, 2.92, 0.1, wood);
-    marker(0, 2.47, 0, 1.96, 0.6, 0.1, snow, -5);
-
     const batches = new Map();
     for (const row of rows) {
       const e = row[0].elements;
@@ -396,7 +343,7 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
     }
 
     const block = new T.Group();
-    block.name = "Karelian village & Soviet AZS (PR #2 @GitPolyakoff)";
+    block.name = "Karelian village (PR #2 @GitPolyakoff)";
     for (const [bucket, list] of batches) {
       const geo = new T.BoxGeometry();
       const obj = new T.InstancedMesh(geo, material, list.length);
@@ -464,8 +411,6 @@ export function createKareliaWorld({ T, world, lightUniforms, roadX, roadSurface
     clearTiles();
     boardMap.dispose();
     fallbackPine.dispose();
-    fallbackIron.dispose();
-    fallbackStone.dispose();
     for (const tx of loadedTextures) tx.dispose();
     material.dispose();
   }

@@ -22,7 +22,9 @@ export default defineConfig({
     format: "es"
   },
   server: {
-    port: 5173,
+    host: "0.0.0.0",
+    port: 3000,
+    allowedHosts: true,
     headers: {
       "Cross-Origin-Opener-Policy": "same-origin",
       "Cross-Origin-Embedder-Policy": "credentialless"

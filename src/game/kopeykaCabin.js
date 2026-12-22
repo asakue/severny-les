@@ -640,7 +640,37 @@ export function buildKopeykaInterior(ctx) {
     [13.65, 133, 27.65],
     [11.65, 132.5, 27.4]
   ]);
-  const rearMat = new T.MeshBasicMaterial({ map: mirrorTarget.texture, color: 12303806 });
+  const rearMat = new T.ShaderMaterial({
+    uniforms: {
+      map: { value: mirrorTarget.texture },
+      tint: { value: new T.Color(12303806) },
+      weatherDyn: lightUniforms.weatherDyn
+    },
+    vertexShader: `varying vec2 vUv; varying vec2 vPanel; void main(){ vUv=uv; vPanel=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `
+      uniform sampler2D map;
+      uniform vec3 tint;
+      uniform vec4 weatherDyn;
+      varying vec2 vUv;
+      varying vec2 vPanel;
+      void main(){
+        vec3 sharp=texture2D(map,vUv).rgb;
+        vec3 soft=.25*(
+          texture2D(map,clamp(vUv+vec2(.006,.019),vec2(.002),vec2(.998))).rgb+
+          texture2D(map,clamp(vUv-vec2(.006,.019),vec2(.002),vec2(.998))).rgb+
+          texture2D(map,clamp(vUv+vec2(.011,-.012),vec2(.002),vec2(.998))).rgb+
+          texture2D(map,clamp(vUv-vec2(.011,-.012),vec2(.002),vec2(.998))).rgb);
+        vec2 e=abs(vPanel/vec2(.1335,.0282));
+        float rim=smoothstep(.48,.96,max(e.x,e.y));
+        float crystal=sin(vPanel.x*190.+vPanel.y*220.)*cos(vPanel.x*110.-vPanel.y*310.)*.5+.5;
+        float fogAmt=weatherDyn.z;
+        float frost=clamp(fogAmt*(rim*(.62+.38*crystal)+.08),0.,.72);
+        vec3 col=mix(sharp,soft,clamp(frost*.88+.12*fogAmt,0.,.85))*tint;
+        col=mix(col,mix(soft*tint,vec3(.50,.58,.68),.38),frost*.48);
+        gl_FragColor=vec4(col,1.);
+        #include <colorspace_fragment>
+      }`
+  });
   mirror.scale.set(0.86, 0.87, 1);
   mirrorFace(mirror, rearMat, cabinOutline, 0.012, 0);
   const socket = group(c, glassCentre, 0.943, -1.077);
@@ -847,7 +877,7 @@ export function buildKopeykaInterior(ctx) {
       const d = tmpLocal.length();
       L.position.copy(tmpLocal.normalize().multiplyScalar(5)).add(L.target.position);
       L.color.copy(lp.w >= 3 ? lanternColors[lp.w - 3] : lp.w === 2 ? roseLampColor : lp.w ? warm : cold);
-      L.intensity = (312 / (d * d + 6)) * (1 - T.MathUtils.smoothstep(d, 23, 37));
+      L.intensity = (375 / (d * d + 5.2)) * (1 - T.MathUtils.smoothstep(d, 26, 42));
       if (detail.mobileDrive) L.intensity *= 1 - T.MathUtils.smoothstep(d, 28, 32);
       L.shadow.autoUpdate = L.intensity > 0 || !L.shadow.map;
       if (throttle) {
@@ -860,9 +890,15 @@ export function buildKopeykaInterior(ctx) {
     }
     if (rear) {
       back.quaternion.multiplyQuaternions(shellQ, backAim);
+      const mVibe = (state.rpmVibe || 0) * 0.0022 + (state.bumpShock || 0) * 0.0085 + Math.min(0.006, Math.abs(state.rough || 0) * 0.16);
+      const mT = t || 0;
+      if (mVibe > 1e-5) {
+        back.rotateX(Math.sin(mT * 51.0) * mVibe);
+        back.rotateZ(Math.cos(mT * 63.0) * mVibe * 0.72);
+      }
       back.position.copy(mirrorArm).applyQuaternion(shellQ);
-      back.position.x += x;
-      back.position.y += cockpitMassCentre.y + 0.217 + state.ht + state.roadY;
+      back.position.x += x + Math.cos(mT * 47.0) * mVibe * 0.45;
+      back.position.y += cockpitMassCentre.y + 0.217 + state.ht + state.roadY + Math.sin(mT * 59.0) * mVibe * 0.65;
       back.position.z -= s;
       const fog = lightUniforms.fogLimit.value;
       const samples = lightUniforms.fogSamples.value;

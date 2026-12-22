@@ -133,6 +133,99 @@ export function mountDrive(launch = null, options = {}) {
   try {
     if (localStorage.getItem(transKey) === "manual") transmissionMode = "manual";
   } catch {}
+  const steerKey = "minus34.steerMode.v1";
+  let steerMode = "keys", mouseSteerVal = 0, tiltSteerVal = 0, tiltZero = null, tiltBound = false;
+  let steerGuideEl = null;
+  try {
+    const smSaved = localStorage.getItem(steerKey);
+    if (smSaved === "mouse" || smSaved === "tilt") steerMode = smSaved;
+  } catch {}
+  const mapMouseSteer = (e) => {
+    if (steerMode !== "mouse" || e.pointerType === "touch") return;
+    const w = Math.max(1, window.innerWidth || 1);
+    const raw = (e.clientX / w) * 2 - 1;
+    const a = Math.abs(raw);
+    const dead = 0.025;
+    mouseSteerVal = a <= dead ? 0 : Math.sign(raw) * Math.pow(Math.min(1, (a - dead) / (0.86 - dead)), 1.28);
+  };
+  const onTiltOrientation = (e) => {
+    if (steerMode !== "tilt") return;
+    const orient = Number(window.screen?.orientation?.angle ?? window.orientation ?? 0);
+    let deg = 0;
+    if (orient === 90) deg = Number(e.beta ?? 0);
+    else if (orient === -90 || orient === 270) deg = -Number(e.beta ?? 0);
+    else if (orient === 180) deg = -Number(e.gamma ?? 0);
+    else deg = Number(e.gamma ?? 0);
+    if (!Number.isFinite(deg)) return;
+    if (tiltZero === null) tiltZero = deg;
+    const diff = deg - tiltZero;
+    const a = Math.abs(diff);
+    const dead = 2.5;
+    const target = a <= dead ? 0 : Math.sign(diff) * Math.min(1, (a - dead) / (26 - dead));
+    tiltSteerVal += 0.24 * (target - tiltSteerVal);
+  };
+  const bindTilt = () => {
+    if (tiltBound) return;
+    window.addEventListener("deviceorientation", onTiltOrientation, true);
+    tiltBound = true;
+  };
+  window.addEventListener("pointermove", mapMouseSteer, { passive: true });
+  window.addEventListener("pointerleave", () => { if (steerMode === "mouse") mouseSteerVal = 0; }, { passive: true });
+  if (steerMode === "tilt" && typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission !== "function") {
+    bindTilt();
+  }
+  const updateSteerGuide = (val) => {
+    if (!steerGuideEl && val !== null) {
+      steerGuideEl = document.createElement("div");
+      steerGuideEl.id = "steerGuide";
+      steerGuideEl.innerHTML = "<i></i>";
+      steerGuideEl.hidden = true;
+      document.body.appendChild(steerGuideEl);
+    }
+    if (!steerGuideEl) return;
+    const pauseEl = document.getElementById("pause");
+    const show = val !== null && (!pauseEl || pauseEl.hidden) && !window.pioneer?.open;
+    steerGuideEl.hidden = !show;
+    if (show) steerGuideEl.style.setProperty("--steer", String(Math.max(-1, Math.min(1, val))));
+  };
+  const setSteerMode = async (next, save = true, notify = null) => {
+    const mode = next === "mouse" || next === "tilt" ? next : "keys";
+    if (mode === "tilt") {
+      if (typeof DeviceOrientationEvent === "undefined") {
+        notify?.("Гироскоп не поддерживается на этом устройстве");
+        steerMode = "keys";
+        if (typeof document !== "undefined") { const el = document.getElementById("selectSteerMode"); if (el) el.value = "keys"; }
+        return;
+      }
+      if (typeof DeviceOrientationEvent.requestPermission === "function") {
+        try {
+          const perm = await DeviceOrientationEvent.requestPermission();
+          if (perm !== "granted") {
+            notify?.("Нет доступа к гироскопу — выбраны клавиши");
+            steerMode = "keys";
+            if (typeof document !== "undefined") { const el = document.getElementById("selectSteerMode"); if (el) el.value = "keys"; }
+            return;
+          }
+        } catch {
+          notify?.("Не удалось запросить доступ к гироскопу");
+          steerMode = "keys";
+          if (typeof document !== "undefined") { const el = document.getElementById("selectSteerMode"); if (el) el.value = "keys"; }
+          return;
+        }
+      }
+      tiltZero = null;
+      tiltSteerVal = 0;
+      bindTilt();
+    } else if (mode === "mouse") {
+      mouseSteerVal = 0;
+    }
+    steerMode = mode;
+    if (save) {
+      try { localStorage.setItem(steerKey, steerMode); } catch {}
+    }
+    if (steerMode === "keys") updateSteerGuide(null);
+    notify?.(steerMode === "mouse" ? "Руль: мышь (влево / вправо)" : steerMode === "tilt" ? "Руль: наклон телефона (калибровка по текущему положению)" : "Руль: клавиши / тач");
+  };
   let lifetimeMeters = 2298000, odoDirty = false, odoLastSaved = 2298000, gearRequest = 0;
   try {
     const storedOdo = Number(localStorage.getItem(odoKey));
@@ -2452,11 +2545,39 @@ float lampShadow(int i,vec3 p,vec3 n) {
     void main(){
       vec3 P=vSnowPosition;
       vec3 N=normalize(vSnowNormal);
+      // Helper: evaluate player's freshly carved tire ruts along recent stations.
+      float playerTrack=0.;
+      float playerBerm=0.;
+      float stationNow=-P.z;
+      if(abs(stationNow+car.z)<62. && abs(vRoadData.x)<6.2){
+        for(int ri=0;ri<15;ri++){
+          vec4 a=playerRuts[ri];
+          vec4 b=playerRuts[ri+1];
+          if(a.w<.005 || b.w<.005) continue;
+          float ds=a.z-b.z;
+          if(abs(ds)<.05 || abs(ds)>14.) continue;
+          float tSeg=(stationNow-b.z)/ds;
+          if(tSeg<-.06 || tSeg>1.06) continue;
+          float tc=clamp(tSeg,0.,1.);
+          float offL=mix(b.x,a.x,tc);
+          float offR=mix(b.y,a.y,tc);
+          float rwP=mix(b.w,a.w,tc);
+          float dL=abs(vRoadData.x-offL);
+          float dR=abs(vRoadData.x-offR);
+          float dMin=min(dL,dR);
+          float fadeSeg=1.-float(ri)/16.;
+          float trk=(1.-smoothstep(rwP-.03,rwP+.085,dMin))*fadeSeg;
+          float brm=(1.-smoothstep(.0,.095,abs(dMin-(rwP+.07))))*fadeSeg;
+          playerTrack=max(playerTrack,trk);
+          playerBerm=max(playerBerm,brm);
+        }
+      }
       // Tiny shared rear capture. Keep the actual banks, tyre tracks,
       // lit snow and silhouettes. Skip frost sparkle and the blowing powder.
       if(fogLimit<50.){
         float rut=1.-smoothstep(.10,.34,abs(abs(vRoadData.x-vRoadData.z)-.783));
-        vec3 base=vec3(.82,.84,.86)*(1.-.18*rut)*(1.-.6*smoothstep(1.,6.,vRoadData.y-vGlade));
+        float carve=max(rut,playerTrack);
+        vec3 base=vec3(.82,.84,.86)*(1.-.18*carve-.06*playerTrack)*(1.-.6*smoothstep(1.,6.,vRoadData.y-vGlade));
         vec3 lit=winterLight(P,N)*base;
         gl_FragColor=vec4(winterFog(lit,P),1.);
         #include <colorspace_fragment>
@@ -2487,17 +2608,22 @@ float lampShadow(int i,vec3 p,vec3 n) {
       float tire3=snowBand(car3,.156,.085+ws);
       float trench=snowBand(car1,.30,.191+ws);
       float oldRuts=tire2*(.72+crust.b)+tire3*(.64+lumps.b*.75);
-      float pressure=clamp((rut*vWear.y+.29*trench+.74*oldRuts)*fade,0.,1.);
-      float fray=snowBand(abs(car1)-.183,.022,.018+ws)*fade;
+      float pressure=clamp((rut*vWear.y+.29*trench+.74*oldRuts)*fade+playerTrack*.88,0.,1.);
+      float fray=snowBand(abs(car1)-.183,.022,.018+ws)*fade+playerBerm*.55;
       float slush=smoothstep(.03,.31,granular+.047)*(.56+crust.a*.7);
       float treadPhase=uv.y*8.15+abs(car1)*5.75+scuff.b*.63;
       float tread=(1.-smoothstep(.14,.34,abs(fract(treadPhase)-.5)))
                   *(1.-smoothstep(.22,.62,fwidth(treadPhase)));
       float grating=pressure*scuff.b*.26+fade*(scuff.b*.201+scrape.b*.185);
       float dirty=pressure*(.26+granular*.35+lumps.b*.39+slush*.20+.07*tread)
-                 +.092*fray+grating+.094*fade;
+                 +.092*fray+grating+.094*fade+playerTrack*.14;
       dirty+=fade*(.12*crust.b+.067*fine.a+.086*lumps.b);
-      vec3 base=vec3(.82,.84,.86)*mix(vec3(1.),vec3(.47,.409,.362),clamp(dirty*1.57,0.,1.));
+      // Stronger material separation: cool crisp powdery snow vs dark packed slush/ice in ruts.
+      float icyPatch=smoothstep(.10,.42,lumps.b*.55+scrape.b*.45+weatherIceGloss*.38)*fade;
+      vec3 freshSnowCol=vec3(.86,.89,.93);
+      vec3 packedSlushCol=mix(vec3(.41,.38,.36),vec3(.30,.35,.41),icyPatch);
+      vec3 base=freshSnowCol*mix(vec3(1.),packedSlushCol,clamp(dirty*1.62,0.,1.));
+      base+=vec3(.045,.052,.062)*playerBerm*(1.-.65*bank);
       float woodsAO=forest*(.19+.23*lumps.b+.075*crust.b);
       float groundAO=foot*(.13+.21*crust.b-.12*scuff.b);
       float powderTone=1.+(.072+.094*bank)*crust.b+.15*lumps.b+.085*fine.b;
@@ -2505,7 +2631,9 @@ float lampShadow(int i,vec3 p,vec3 n) {
       base*=powderTone*slopeAO*(1.-woodsAO-groundAO);
       vec2 roughness=(.088+.23*foot+.043*forest)*crust.rg+
                      (.082+.093*foot)*fine.rg+.085*lumps.rg;
-      roughness.x+=fade*scuff.r*(.085+.15*pressure);
+      roughness.x+=fade*scuff.r*(.085+.15*pressure)+playerBerm*.12*sign(distortion);
+      // Smooth out compacted track bed so ice patches reflect headlights sharply.
+      roughness*=1.-.42*max(icyPatch*.6,playerTrack*.65);
       // The grid widens past the bank. Reduce the influence of long,
       // thin triangles on grazing headlights without changing tyre contact.
       float crest=smoothstep(.59,1.31,shoulder);
@@ -2514,27 +2642,37 @@ float lampShadow(int i,vec3 p,vec3 n) {
       vec3 slope=mix(N,broad,verge*mix(.79,.90,crest));
       roughness*=1.-.56*verge;
       vec3 normalSnow=normalize(slope+vec3(roughness.x,0.,roughness.y));
-      float scatter=.24*verge*(1.-smoothstep(1.3,3.8,shoulder));
+      float scatter=.24*verge*(1.-smoothstep(1.3,3.8,shoulder))+.06*weatherBlizzard*bank;
       vec3 lit=winterIncident(P,normalSnow,beamTransmission,scatter)*base;
       float openSnow=smoothstep(2.,21.,vGlade)*smoothstep(.4,5.,shoulder)*(1.-.88*forest);
       lit+=base*(vec3(.014,.020,.030)+ambientSky*2.1)*openSnow*max(normalSnow.y,0.);
-      // Smooth ice in ruts only catches a lamp at grazing incidence.
+      // Smooth ice in ruts & wet slush catches streetlamps and grazing headlights sharply.
       vec3 eye=normalize(cameraPosition-P);
       float shine=0.;
+      float wetLamp=0.;
       for(int i=0;i<6;i++) {
         vec3 l=lamps[i].xyz-P;
         float len2=max(dot(l,l),.01);
         if(len2>=1250.)continue;
         vec3 h=normalize(eye+l*inversesqrt(len2));
         float angle=max(dot(normalSnow,h),0.);
-        shine+=pow(angle,62.)*min(1.,132./len2)*(1.-smoothstep(230.,1250.,len2));
+        float att=min(1.,132./len2)*(1.-smoothstep(230.,1250.,len2));
+        shine+=pow(angle,62.)*att;
+        wetLamp+=pow(angle,28.)*att;
       }
-      float micro=smoothstep(.32,.498,fine.a)*smoothstep(.10,.36,crust.b);
-      float iceShine=(.042+(.28+.62*weatherIceGloss)*pressure+.12*weatherIceGloss*fade)*shine;
+      float micro=smoothstep(.31,.496,fine.a)*smoothstep(.08,.35,crust.b);
+      float freshSparkle=micro*(1.-.65*pressure)*(.55+.65*bank);
+      float iceMask=clamp(pressure*(.52+.55*weatherIceGloss)+icyPatch*(.42+.5*weatherIceGloss),0.,1.);
+      float iceShine=(.042+(.32+.78*weatherIceGloss)*pressure+.14*weatherIceGloss*fade)*shine+wetLamp*.24*icyPatch*weatherIceGloss;
       vec3 headDir=normalize(car-P+vec3(0.,0.28,0.));
-      float rutGlint=pow(max(1e-4,dot(normalSnow,normalize(eye+headDir))),48.)*weatherIceGloss*(.18+.82*pressure)*fade;
-      lit*=1.+iceShine+micro*.33;
-      lit+=weatherBeamTint*rutGlint*.42;
+      vec3 halfHead=normalize(eye+headDir);
+      float ndhHead=max(1e-4,dot(normalSnow,halfHead));
+      float headFade=1.-smoothstep(16.,68.,length(car-P));
+      float rutGlint=pow(ndhHead,44.)*iceMask*headFade;
+      float wetRibbon=pow(ndhHead,16.)*icyPatch*pressure*headFade*(.35+.65*weatherIceGloss);
+      float fresnelIce=pow(1.-max(0.,dot(normalSnow,eye)),4.)*iceMask*headFade;
+      lit*=1.+iceShine+freshSparkle*.48;
+      lit+=weatherBeamTint*(rutGlint*(.52+.42*weatherIceGloss)+wetRibbon*.26+fresnelIce*.085*vec3(.88,.94,1.04));
       ${lastLantern ? `      if(lanternArc.w>0.){
         float arc=clamp(-P.z-lanternArc.x,0.,lanternArc.z)*lanternArc.w;
         float sky=sin(arc);
@@ -4051,6 +4189,11 @@ float lampShadow(int i,vec3 p,vec3 n) {
       const leverQ = new THREE.Quaternion(), leverAxes = new THREE.Euler();
       function updateArms(progress, angle, hub, knob, state, brakeHandle, leverAngle) {
         const motion = state.gripMotion, reach = state.hbReach;
+        const handLag = Math.max(-0.085, Math.min(0.085, -0.017 * (state.handRate || 0)));
+        const vibe = (state.rpmVibe || 0) * 0.0018 + Math.min(0.004, Math.abs(state.rough || 0) * 0.14);
+        const tH = state.t || 0;
+        const vX = Math.sin(tH * 43.0) * vibe;
+        const vY = Math.cos(tH * 57.0) * vibe * 0.85;
         leverQ.setFromEuler(leverAxes.set(leverAngle - pi * 0.5, -0.33, 0.06, "XYZ"));
         const change = curve2(0, 0.33, progress) * (1 - curve2(0.67, 1, progress));
         for (const { hand: hand2, jacket, side } of arms) {
@@ -4058,10 +4201,10 @@ float lampShadow(int i,vec3 p,vec3 n) {
           const oneHand = side < 0 ? curve2(0, 1, state.leftHold ?? max2(reach, change)) : 0;
           const turn = pose.pitch + (state.leftGrip - pose.pitch) * oneHand;
           const release = pose.release * (1 - oneHand);
-          const theta = turn * side, sh = side > 0 ? change : 0, flight = 4 * sh * (1 - sh);
+          const theta = turn * side + handLag * (1 - oneHand * 0.5), sh = side > 0 ? change : 0, flight = 4 * sh * (1 - sh);
           const reachR = side > 0 ? reach : 0, pass = 4 * reachR * (1 - reachR);
           const grip = 0.178 + 0.022 * release;
-          hand2.position.set(side * grip * cos2(theta), side * grip * sin2(theta), 0.044 * release);
+          hand2.position.set(side * grip * cos2(theta) + vX, side * grip * sin2(theta) + vY, 0.044 * release);
           hand2.position.applyQuaternion(hub.quaternion).add(hub.position);
           qx.setFromAxisAngle(wheelAxis, theta);
           hand2.quaternion.copy(hub.quaternion).multiply(qx);
@@ -4588,7 +4731,9 @@ ${LOW_BEAM}
 uniform vec4 lamps[6];
 uniform float skyGlow,clearing,fogDensityScale;
 uniform vec3 ambientSky,weatherAir,weatherClearingAir,weatherBeamTint;
-uniform float skyTime,weatherMoon,weatherAurora,weatherDusk,weatherClouds,weatherStars,weatherIceGloss;
+uniform float skyTime,weatherMoon,weatherAurora,weatherDusk,weatherClouds,weatherStars,weatherIceGloss,weatherBlizzard;
+uniform vec4 weatherDyn;
+uniform vec4 playerRuts[16];
 uniform bool externalVolFog;
 vec3 winterLightingParts(vec3 p,vec3 n,float beamThrough,float air,out float directBeam) {
  vec3 d=p-car;
@@ -4711,7 +4856,16 @@ vec3 mistAtWords(vec3 ray,float endT){
 ` : ""}
 vec3 winterVolumetricOnly(vec3 r,float len) {
  float scatter=max(0.,dot(aim,r));
- vec3 haze=vec3(.028,.026,.023)*weatherBeamTint*pow(scatter,34.)*(1.-exp(-len*.044));
+ // Soft layered headlight scattering that widens and swirls during snowfall/blizzard.
+ float core=pow(scatter,34.);
+ float wide=pow(scatter,7.5);
+ float halo=pow(scatter,2.8);
+ float swirl=1.+.28*weatherBlizzard*sin(r.x*14.-airTime*2.1+r.y*7.)*cos(r.x*9.+airTime*1.3);
+ float nearMask=(1.-exp(-len*.044));
+ float blizzBoost=1.+1.35*weatherBlizzard;
+ vec3 haze=weatherBeamTint*(vec3(.028,.026,.023)*core*blizzBoost
+   +vec3(.018,.020,.024)*wide*weatherBlizzard*swirl
+   +vec3(.007,.009,.012)*halo*weatherBlizzard*swirl)*nearMask;
  for(int i=0;i<6;i++)haze+=fogAtLamp(i,r,len);
  ${lastLantern ? "if(wordCenter.w>0.)haze+=mistAtWords(r,len);" : ""}
  return haze;
@@ -4747,6 +4901,9 @@ vec3 winterFog(vec3 c,vec3 p) {
     lightUniforms.weatherClouds = { value: activeWeather.cloudCover };
     lightUniforms.weatherStars = { value: activeWeather.starVis };
     lightUniforms.weatherIceGloss = { value: activeWeather.iceGloss };
+    lightUniforms.weatherBlizzard = { value: Math.min(1.6, activeWeather.snowRate * 0.55 * (0.45 + 0.55 * activeWeather.fogDensity) + activeWeather.windStrength * 0.25) };
+    lightUniforms.weatherDyn = { value: new T.Vector4(0, 0, activeWeather.frost * 0.32, 0) };
+    lightUniforms.playerRuts = { value: Array.from({ length: 16 }, () => new T.Vector4(0, 0, -9999, 0)) };
     const fogFrustum = new T.Frustum(), fogPV = new T.Matrix4(), fogSphere = new T.Sphere(new T.Vector3(), 13.2);
     function cacheFog(camera) {
       if (!detail.mobileDrive) return;
@@ -5277,6 +5434,31 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         look: 0,
         roll: 0,
         rough: 0,
+        bumpShock: 0,
+        bumpCreak: 0,
+        prevBounce: 0,
+        rpmVibe: 0,
+        engineLoad: 0,
+        wheelSpin: 0,
+        iceContact: 0,
+        underScrape: 0,
+        handLock: 0,
+        bankL: 0,
+        bankR: 0,
+        clutchFree: 0,
+        revCut: 0,
+        prevShift: -1,
+        shiftKick: 0,
+        neckPitch: 0,
+        neckPitchRate: 0,
+        neckRoll: 0,
+        neckRollRate: 0,
+        neckYaw: 0,
+        neckYawRate: 0,
+        neckY: 0,
+        neckYRate: 0,
+        hoodSnow: 0.14,
+        mirrorFog: 0.22,
         correct: 0,
         frontSet: 0,
         reverseHold: 0,
@@ -5484,6 +5666,18 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       c.headX *= decay;
       c.headZ *= decay;
       c.look *= decay;
+      c.wheelSpin = (c.wheelSpin || 0) * decay;
+      c.revCut = 0;
+      c.clutchFree = (c.clutchFree || 0) * decay;
+      c.shiftKick = (c.shiftKick || 0) * decay;
+      c.neckPitch = (c.neckPitch || 0) * decay;
+      c.neckPitchRate = (c.neckPitchRate || 0) * decay;
+      c.neckRoll = (c.neckRoll || 0) * decay;
+      c.neckRollRate = (c.neckRollRate || 0) * decay;
+      c.neckYaw = (c.neckYaw || 0) * decay;
+      c.neckYawRate = (c.neckYawRate || 0) * decay;
+      c.neckY = (c.neckY || 0) * decay;
+      c.neckYRate = (c.neckYRate || 0) * decay;
       c.rollRate += h2 * (-105 * c.bodyRoll - 16 * c.rollRate);
       c.pitchRate += h2 * (-145 * c.bodyPitch - 17 * c.pitchRate);
       c.bodyRoll += h2 * c.rollRate;
@@ -5682,13 +5876,46 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       else c.leftGrip = gripPose(c.angle, -1, 0).pitch;
       const turn = c.delta, cb = cos(c.body), sb = sin(c.body);
       const ratio = reverse ? (activeVehicle.reverseRatio || 10.3) : gearRatios[c.gear], cut = c.shift < 0 ? 1 : 1 - 0.73 * bell(c.shift, 0.49, 0.195);
+      // Detect gearshift start for visceral NeckFX shift kick pulse
+      if (c.shift >= 0 && (c.prevShift ?? -1) < 0) {
+        c.shiftKick = c.nextGear > c.fromGear ? 1 : -0.65;
+      }
+      c.prevShift = c.shift;
+      c.shiftKick = (c.shiftKick || 0) * exp(-h2 * 5.8);
+      // Drivetrain-aware driven wheel speed (fixes FWD & AWD RPM tracking)
+      const fShare = activeVehicle.frontShare || 0;
+      const rShare = activeVehicle.rearShare || 0;
+      const tShare = max(0.01, fShare + rShare);
+      const frontSpin = 0.5 * (c.wheels[0].rolling + c.wheels[1].rolling);
       const rearSpin = 0.5 * (c.wheels[2].rolling + c.wheels[3].rolling);
-      c.rpm = respond(c.rpm, max(860 + sin(c.t * 11) * 14, min(6750, abs(rearSpin) * rpmF * ratio + max(0, 1 - spd / 6) * c.gas * 1660)), 14, h2);
+      const drivenSpin = (frontSpin * fShare + rearSpin * rShare) / tShare;
+      // Handbrake clutch decoupling: pulling handbrake disengages rear drive so RPM never drops to idle from locked rear wheels
+      const handClutch = rShare > 0.15 ? smoothEdge(0.06, 0.36, c.hand) : 0;
+      c.clutchFree = respond(c.clutchFree || 0, handClutch, handClutch > (c.clutchFree || 0) ? 20 : 9, h2);
+      const idleRpm = 860 + sin(c.t * 11) * 14;
+      const coupledTarget = max(idleRpm, min(6750, abs(drivenSpin) * rpmF * ratio + max(0, 1 - spd / 7) * c.gas * 1950));
+      const freeTarget = c.gas > 0.05 ? max(idleRpm, 980 + c.gas * 5800) : idleRpm;
+      const wheelBasedRpm = mix(coupledTarget, freeTarget, c.clutchFree);
+      // Natural flywheel inertia when clutching with handbrake off-throttle, snappy rev-up on gas / wheelspin
+      const rpmRate = c.clutchFree > 0.25 ? (c.gas > 0.08 ? 17.5 : 2.15) : (wheelBasedRpm > c.rpm ? 19.5 : 13.5);
+      let nextRpm = respond(c.rpm, wheelBasedRpm, rpmRate, h2);
+      // Crisp fuel-cut rev limiter bounce when holding throttle on redline (wheelspin / free-rev)
+      if (nextRpm > 6620 && c.gas > 0.32) {
+        const bounce = 0.5 + 0.5 * sin(c.t * 52);
+        c.revCut = smoothEdge(6600, 6740, nextRpm) * bounce;
+        nextRpm = min(6750, nextRpm - 190 * c.revCut);
+      } else {
+        c.revCut = 0;
+      }
+      c.rpm = nextRpm;
+      const revLimiterTorque = 1 - 0.58 * c.revCut;
       const torque = activeVehicle.torquePeak + activeVehicle.torqueBell * bell(c.rpm, activeVehicle.torquePeakRpm || 3900, activeVehicle.torqueBellWidth || 1880) - (activeVehicle.torqueDrop ?? 36) * smoothEdge(activeVehicle.torqueDropStart || 5450, 6500, c.rpm);
       const limiter = reverse ? 1 - smoothEdge(4.1, 7, spd) : 1 - smoothEdge(topSpeedKmh - 3, topSpeedKmh + 3, spd * 3.6);
-      const drive = (reverse ? -1 : 1) * min(5500, torque * ratio * 0.89 / (activeVehicle.wheelRadius || 0.318)) * c.gas * cut * limiter * (1 - 0.98 * c.hand) * (1 - 0.9 * c.brake) * (1 + max(0.5 * c.exitDrive, 0.38 * pull));
+      const lowGearPunch = !reverse && c.gear === 1 ? 1.24 : !reverse && c.gear === 2 ? 1.1 : 1;
+      const drive = (reverse ? -1 : 1) * min(6400, torque * ratio * 0.94 * lowGearPunch / (activeVehicle.wheelRadius || 0.318)) * c.gas * cut * limiter * revLimiterTorque * (1 - 0.98 * c.hand) * (1 - 0.9 * c.brake) * (1 + max(0.5 * c.exitDrive, 0.38 * pull));
       const slideBrake = reverse || c.crashing || c.brake < 1e-4 || input.handbrake > 0.08 ? 0 : c.brake * smoothEdge(36, 60, spd * 3.6) * smoothEdge(0.102, 0.28, abs(c.beta)) * (1 - smoothEdge(0.04, 0.55, c.hand)) * smoothEdge(-0.8, 0, c.u / max(spd, 1));
-      let brakeSupport = 0;
+      const redlineWheelSpeed = 6750 / max(1, rpmF * ratio);
+      let brakeSupport = 0, maxWheelSpin = 0, spinYawKick = 0, iceSum = 0, bankLSum = 0, bankRSum = 0;
       let F = 0, L = 0, M = 0, rough = 0, bank = 0, compression = 0, weight = 0;
       let impulse = 0, hitDirection = 0, hitArm = 0, closing = 0;
       let rise = 0, riseRoll = 0, risePitch = 0, pack = 0;
@@ -5699,7 +5926,8 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         const beyond = abs(off) - (edge?.edge ?? 4.86);
         const loose = smoothEdge(-1.16, 0.19, beyond), deep = smoothEdge(-0.17, 0.8, beyond);
         const rut = edge ? edge.rut : bell(abs(off) - 0.78, 0, 0.26);
-        const height = edge ? edge.height : 0.014 * sin(ws * 1.5 + off) + deep * 0.42;
+        const frostHeave = (0.0085 * sin(ws * 0.62 + off * 0.9) + 0.006 * sin(ws * 1.93 - off * 0.65) + 0.004 * sin(ws * 4.3 + off * 1.3)) * (1 - 0.5 * deep);
+        const height = (edge ? edge.height : 0.014 * sin(ws * 1.5 + off) + deep * 0.42) + frostHeave;
         const ground = min(0.32, max(0, height - 0.014) * 0.61 * smoothEdge(-0.45, 0.14, beyond));
         w2.rise = ground;
         rise += ground * 0.25;
@@ -5712,7 +5940,10 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         const sn = sin(steerAngle), cs = cos(steerAngle), across = c.v + c.yawRate * z, forward = c.u - c.yawRate * b;
         const long = forward * cs + across * sn, lat = across * cs - forward * sn;
         const fz = max(420, mass * ((front ? rearDist : frontDist) * 9.81 + (front ? -1 : 1) * 0.52 * c.az) / driveWB * 0.5 - w2.side * mass * 0.52 * c.ax / (front ? 2.77 : 3.18));
-        const mu = (0.583 + 0.026 * rut + 0.019 * sin(ws * 0.131) + 9e-3 * sin(ws * 0.333 + off) - 0.157 * loose) * (front ? 1 : 1.034) * activeWeather.muScale * activeVehicle.muBonus;
+        const icePatch = smoothEdge(0.25, 0.85, sin(ws * 0.071 + 0.8) * cos(off * 0.72 + sin(ws * 0.11))) * (1 - loose);
+        const icePenalty = icePatch * (0.055 + 0.095 * activeWeather.iceGloss);
+        const deepBite = deep * (0.055 + 0.045 * smoothEdge(3, 15, spd));
+        const mu = (0.583 + 0.026 * rut + 0.019 * sin(ws * 0.131) + 9e-3 * sin(ws * 0.333 + off) - 0.157 * loose - icePenalty - deepBite * 0.45) * (front ? 1 : 1.034) * activeWeather.muScale * activeVehicle.muBonus;
         const bite = pull * (1 - 0.85 * deep);
         const cap = fz * mu * (front ? 1 + 0.031 * set + 0.035 * offGas + 0.18 * c.exitGrip : 1 + 0.034 * offGas + 0.31 * c.exitGrip + 0.32 * recoveryLoad + 0.18 * c.catchHold) * (1 + (front ? 0.17 : 0.21) * bite);
         const longitudinal = front ? cap : cap * (1 + 0.22 * bite);
@@ -5721,10 +5952,13 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         const direction = Math.tanh(long * 2.7);
         const brakeDemand = c.brake * (front ? 0.32 : 0.18) * mass * 7.7;
         const engineDrag = front ? 0 : (1 - c.gas) * (min(295, abs(long) * 14) + 106 * coasting);
-        const diff = front ? (activeVehicle.frontShare > 0 ? driveClamp((rearSpin - w2.rolling) * 28 * activeVehicle.diffLock, -240, 240) : 0) : driveClamp((rearSpin - w2.rolling) * 52 * activeVehicle.diffLock, -380, 380);
+        const diff = front ? (activeVehicle.frontShare > 0 ? driveClamp((frontSpin - w2.rolling) * 28 * activeVehicle.diffLock, -240, 240) : 0) : driveClamp((rearSpin - w2.rolling) * 52 * activeVehicle.diffLock, -380, 380);
         const share = 0.5 - driveClamp(0.024 * c.ax, -0.14, 0.14) * w2.side * c.exitDrive;
         const axleShare = front ? activeVehicle.frontShare : activeVehicle.rearShare;
         const ask = (axleShare * share * drive + (axleShare > 0 ? diff : 0)) - (engineDrag + brakeDemand) * direction;
+        const excessTorque = axleShare > 0 && !hand ? max(0, (abs(ask) - longitudinal * 0.82) / max(1, longitudinal)) : 0;
+        const spinGripLoss = smoothEdge(0.08, 1.35, max(0, abs(w2.rolling - long) / max(3.2, abs(long)) - 0.14)) * (axleShare > 0 ? 1 - hand : 0);
+        const assistCalm = input.assist === false ? 1 : (1 - 0.22 * (1 - smoothEdge(0.12, 0.35, abs(c.beta))));
         const slideReserve = front ? 0 : max(
           0.19 * c.exitGrip * smoothEdge(0.055, 0.185, abs(c.beta)),
           0.51 * max(c.catchHold, recovery * smoothEdge(0.025, 0.68, catchInput) * (1 - 0.8 * drift)),
@@ -5733,11 +5967,15 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         );
         brakeSupport += mu * fz;
         const brakeLimit = front ? 0.93 : 0.93 - 0.34 * slideBrake;
-        const driveForce = driveClamp(ask, -brakeLimit * longitudinal, (0.93 - slideReserve) * longitudinal);
+        // Dynamic kinetic friction dip under heavy wheelspin so feathering throttle hooks up faster
+        const kineticTraction = 1 - 0.19 * spinGripLoss;
+        const driveForce = driveClamp(ask, -brakeLimit * longitudinal, (0.93 - slideReserve) * longitudinal * kineticTraction);
         const balance = sqrt(max(0.01, 1 - (driveForce / longitudinal) ** 2));
         const flex = Math.tanh(angle * (front ? 14 * (1 + 0.066 * set + 0.048 * offGas) : 15.5 * (1 + 0.05 * offGas))) * (1 - 0.15 * smoothEdge(0.135, 0.51, abs(angle)));
         const resisting = front ? smoothEdge(0, 0.15, angle * slideSide) : 0;
-        const lateral = -cap * balance * flex * (front ? 1 - 0.56 * recoveryLoad * resisting : 1 - 0.085 * pickup);
+        // Collapse lateral grip during real wheelspin (especially rear axle -> authentic power-oversteer / spinout!)
+        const spinLateralCut = (front ? 0.32 : 0.72 * assistCalm) * spinGripLoss;
+        const lateral = -cap * balance * flex * (front ? 1 - 0.56 * recoveryLoad * resisting : 1 - 0.085 * pickup) * (1 - spinLateralCut);
         const lock = -0.78 * cap / max(1.7, Math.hypot(lat, long));
         const fx2 = mix(driveForce, lock * long, hand), fy = mix(lateral, lock * lat, hand);
         const surfaceDrag = (0.014 + 0.047 * loose + (0.025 + 0.075 * smoothEdge(4, 17, spd)) * deep) * fz * activeWeather.dragScale;
@@ -5746,13 +5984,32 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         F += fl;
         L += fr;
         M += fr * z - fl * b;
-        const slipTarget = driveClamp(ask / longitudinal, -1, 1) * 0.091 + driveClamp((ask - driveForce) / longitudinal, -0.26, 0.59) * 0.98;
-        w2.rolling = respond(w2.rolling, (long + slipTarget * max(3, abs(long))) * (1 - hand), 21, h2);
+        // Genuine driven-wheel free-spin up to gear redline speed on snow/ice/excess throttle
+        const lowGripSpin = 1 + 3.4 * icePenalty + 0.85 * loose + 0.45 * deep;
+        const freeSpinCap = max(0, redlineWheelSpeed - abs(long) * 0.88);
+        const freeSpin = axleShare > 0 && c.gas > 0.14 && !hand && !reverse
+          ? driveClamp(excessTorque * (5.8 + 6.4 * lowGripSpin), 0, freeSpinCap) * Math.sign(drive || 1)
+          : (reverse && axleShare > 0 && c.gas > 0.14 && !hand ? -min(4.2, excessTorque * 4.5) : 0);
+        const slipTarget = driveClamp(ask / longitudinal, -1, 1) * 0.095 + driveClamp((ask - driveForce) / longitudinal, -0.26, 0.85) * 1.08;
+        const wheelGoal = (long + slipTarget * max(3, abs(long)) + freeSpin) * (1 - hand);
+        w2.rolling = respond(w2.rolling, wheelGoal, freeSpin !== 0 ? 16 : (hand ? 24 : 21), h2);
         w2.fz = fz;
         w2.fx = fx2;
         w2.fy = fy;
         w2.slip = (w2.rolling - long) / max(3, abs(long));
         w2.lat = angle;
+        w2.ice = icePatch * (1 - loose);
+        iceSum += 0.25 * w2.ice;
+        if (w2.side < 0) bankLSum = max(bankLSum, loose * 0.65 + deep * 0.65);
+        else bankRSum = max(bankRSum, loose * 0.65 + deep * 0.65);
+        if (axleShare > 0 && !hand) {
+          const sp = max(0, abs(w2.rolling - long) / max(3.5, abs(long)) - 0.14);
+          maxWheelSpin = max(maxWheelSpin, sp);
+          if (!front && sp > 0.08) {
+            // Power-on tail kick: steering + existing slip angle push the tail outward on rear wheelspin
+            spinYawKick += (sp * (0.35 + 0.65 * icePenalty * 4 + 0.35 * loose)) * (c.delta * 2.8 - Math.sign(c.beta || 0) * min(0.85, abs(c.beta) * 1.8) + w2.side * (icePenalty * 0.55 + loose * 0.35));
+          }
+        }
         const textureHeight = mix(height, 7e-3, smoothEdge(-0.41, 0.2, beyond));
         rough += 0.25 * (textureHeight + 0.012);
         compression += 0.25 * textureHeight * z;
@@ -5805,6 +6062,16 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
           L += windForce * cb;
           F += windForce * sb;
         }
+      }
+      c.wheelSpin = respond(c.wheelSpin || 0, min(1.8, maxWheelSpin), maxWheelSpin > (c.wheelSpin || 0) ? 14 : 9, h2);
+      c.iceContact = respond(c.iceContact || 0, iceSum, 12, h2);
+      c.bankL = respond(c.bankL || 0, min(1, bankLSum), 14, h2);
+      c.bankR = respond(c.bankR || 0, min(1, bankRSum), 14, h2);
+      c.underScrape = respond(c.underScrape || 0, min(1, pack * smoothEdge(1.8, 12, spd) * 1.45), 11, h2);
+      c.handLock = respond(c.handLock || 0, c.hand * smoothEdge(1.8, 11, spd), 16, h2);
+      if (spinYawKick !== 0 && !c.crashing && spd > 1.2) {
+        const assistYawScale = input.assist === false ? 1.0 : 0.72;
+        M += driveClamp(spinYawKick, -1.65, 1.65) * 2650 * assistYawScale * smoothEdge(0.18, 0.95, c.gas);
       }
       M -= c.yawRate * (470 + 1700 * sat(abs(c.beta) * 2.5) + max(0, 4 - spd) * 375);
       const ax = L / mass, az = F / mass, yawAcc = M / (activeVehicle.yawInertia || 2480);
@@ -5863,11 +6130,31 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       c.bank = bank;
       c.impact = respond(c.impact, impulse, impulse > c.impact ? 39 : 9, h2);
       const crossSpeed = c.v - rearDist * c.yawRate;
-      c.sprayL = emitSnow(c, c.plumes[0], crossSpeed, max(c.wheels[0].deep, c.wheels[2].deep), h2);
-      c.sprayR = emitSnow(c, c.plumes[1], crossSpeed, max(c.wheels[1].deep, c.wheels[3].deep), h2);
+      c.sprayL = emitSnow(c, c.plumes[0], crossSpeed, max(c.wheels[0].deep, c.wheels[2].deep, c.wheelSpin * 0.42), h2);
+      c.sprayR = emitSnow(c, c.plumes[1], crossSpeed, max(c.wheels[1].deep, c.wheels[3].deep, c.wheelSpin * 0.42), h2);
       const bob = driveClamp(rough, -0.037, 0.045) * 0.53 + 0.93 * rise;
+      const prevBounce = c.bounce;
       c.bounce += h2 * ((bob - c.ht) * 174 - 14 * c.bounce);
       c.ht += h2 * c.bounce;
+      // Chain reaction: suspension compression velocity -> camera kick -> cabin creak/rattle sound.
+      const bounceAccel = abs(c.bounce - prevBounce) / max(1e-4, h2);
+      const bumpHit = smoothEdge(1.35, 9.5, bounceAccel) * smoothEdge(1.5, 10, c.speed);
+      c.bumpShock = max(bumpHit, (c.bumpShock || 0) * exp(-h2 * 14));
+      c.bumpCreak = max(bumpHit * 0.9 + smoothEdge(0.18, 0.75, bank) * smoothEdge(3, 12, c.speed) * 0.25, (c.bumpCreak || 0) * exp(-h2 * 4.2));
+      // RPM-dependent cabin vibration (idle tremor + high-RPM buzz + wheelspin chatter + deep-snow load).
+      const rpmNorm = driveClamp((c.rpm - 850) / 5600, 0, 1);
+      const idleTremor = 0.28 * (1 - smoothEdge(900, 1450, c.rpm));
+      const highBuzz = 0.55 * smoothEdge(0.62, 1.0, rpmNorm);
+      c.rpmVibe = respond(c.rpmVibe || 0, min(1.45, idleTremor + highBuzz + 0.35 * c.gas * (1 - rpmNorm * 0.3) + 0.25 * bank + 0.42 * min(1, c.wheelSpin || 0)), 16, h2);
+      const gearLoad = c.gear >= 1 ? 0.55 + 0.14 * min(5, c.gear) : 0.6;
+      c.engineLoad = respond(c.engineLoad || 0, driveClamp(c.gas * gearLoad * (1 + 0.45 * pack) * (1 - 0.85 * c.brake) * (1 - 0.65 * (c.clutchFree || 0)), 0, 1), 10, h2);
+      // Dynamic snow accumulation on hood edges & mirror frost/fog state.
+      const snowFall = activeWeather.snowRate * (0.55 + 0.5 * activeWeather.windStrength);
+      const blowOff = smoothEdge(11, 34, c.speed) * 0.048 + 0.008 * c.engineLoad;
+      const accumTarget = driveClamp(0.08 + 0.85 * snowFall / (1 + 0.65 * smoothEdge(10, 32, c.speed)), 0, 0.96);
+      c.hoodSnow = driveClamp((c.hoodSnow ?? 0.14) + h2 * (snowFall * 0.036 * (1 - (c.hoodSnow ?? 0.14)) - blowOff * (c.hoodSnow ?? 0.14) + (accumTarget - (c.hoodSnow ?? 0.14)) * 0.015), 0.02, 0.95);
+      const fogTarget = driveClamp(activeWeather.frost * 0.45 + activeWeather.fogDensity * 0.22 + snowFall * 0.2 - smoothEdge(12, 34, c.speed) * 0.12, 0.04, 0.88);
+      c.mirrorFog = respond(c.mirrorFog ?? 0.22, fogTarget, 0.18, h2);
       const rollGoal = driveClamp(c.ax * 78e-4 + weight * 0.19, -0.086, 0.086) + driveClamp(1.09 * riseRoll, -0.142, 0.142);
       const pitchGoal = driveClamp(c.az * 58e-4 + compression * 0.125, -0.066, 0.066) + driveClamp(0.439 * risePitch, -0.083, 0.083);
       c.rollRate += h2 * ((rollGoal - c.bodyRoll) * 99 - 14 * c.rollRate);
@@ -5875,14 +6162,15 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       c.bodyRoll += h2 * c.rollRate;
       c.bodyPitch += h2 * c.pitchRate;
       c.rough = respond(c.rough, driveClamp(rough + 0.93 * rise - bob, -0.025, 0.025), 30, h2);
-      c.headX = respond(c.headX, driveClamp(-43e-4 * c.ax, -0.04, 0.04), 8.4, h2);
+      c.headX = respond(c.headX, driveClamp(-0.0074 * c.ax, -0.068, 0.068), 9.2, h2);
       const forwardAccel = (c.speed - spd) / h2;
-      const push = smoothEdge(0.2, 2.52, forwardAccel) * max(c.exitDrive, pull);
-      c.seatRate += h2 * (178 * (0.022 * push - c.seatBack) - 23 * c.seatRate);
-      c.seatBack = driveClamp(c.seatBack + c.seatRate * h2, 0, 0.022);
-      c.headZ = respond(c.headZ, driveClamp(37e-4 * c.az, -0.036, 0.036), 9, h2);
+      const push = smoothEdge(0.2, 2.52, forwardAccel) * max(c.exitDrive, pull, min(1, c.gas * 0.72));
+      c.seatRate += h2 * (178 * (0.028 * push - c.seatBack) - 22 * c.seatRate);
+      c.seatBack = driveClamp(c.seatBack + c.seatRate * h2, 0, 0.028);
+      const shiftZ = -(c.shiftKick || 0) * 0.028;
+      c.headZ = respond(c.headZ, driveClamp(0.0078 * c.az + shiftZ, -0.072, 0.072), 10.5, h2);
       headDynamics(c, impulse, hitDirection, hitArm, closing, h2);
-      c.look = respond(c.look, (-0.37 * driveClamp(c.beta, -0.39, 0.39) - 0.11 * c.yawRate) * smoothEdge(2, 10, c.u), 7.8, h2);
+      c.look = respond(c.look, (-0.42 * driveClamp(c.beta, -0.48, 0.48) - 0.13 * c.yawRate) * smoothEdge(2, 10, c.u), 8.2, h2);
       c.roll = c.bodyRoll * 0.74;
       const slipping = abs(c.beta) > 0.102 && c.u > 6 && bank < 0.85;
       c.slide = respond(c.slide, slipping ? 1 : 0, slipping ? 16 : 6, h2);
@@ -5973,8 +6261,9 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       c.edgeLoad = max(edge, c.edgeLoad * exp(-h2 * 4));
       c.contactLoad = max(impact, c.contactLoad * exp(-h2 * 5.2));
       const shock = rise * (0.83 + 0.28 * min(1.8, closing / 4.5));
+      const bumpKick = (c.bumpShock || 0) * 0.22;
       const push = shock * side + brush * 0.33 * edgeSign;
-      const lift = shock + 0.36 * brush;
+      const lift = shock + 0.36 * brush + bumpKick;
       const rumble = impact * min(1, c.speed / 8) * sin(2.07 * c.s + 3.1 * arm);
       c.sideRate += 0.76 * push;
       c.upRate += 0.94 * lift;
@@ -5991,6 +6280,38 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       c.strikeRoll = driveClamp(c.strikeRoll + h2 * c.tiltRate, -0.064, 0.064);
       c.strikePitch = driveClamp(c.strikePitch + h2 * c.nodRate, -0.058, 0.058);
       c.hitHeading = driveClamp(c.hitHeading + h2 * c.turnRate, -0.04, 0.04);
+
+      // Assetto Corsa–style NeckFX damped spring-mass head physics
+      const fwdMove = smoothEdge(1.2, 12, c.speed);
+      const forwardMask = smoothEdge(-0.2, 0.5, c.u / max(1, c.speed));
+      // Longitudinal G: hard braking dips chin down & forward, hard accel/launch/shift lifts chin back
+      const targetNeckPitch = driveClamp(
+        0.0086 * c.az - 0.036 * (c.shiftKick || 0) - 0.18 * (c.pitchRate || 0) * 0.08,
+        -0.088, 0.092
+      );
+      // Lateral G + partial horizon stabilization: head tilts subtly with cornering force & counters chassis roll
+      const targetNeckRoll = driveClamp(
+        -0.0068 * c.ax - 0.22 * c.bodyRoll - 0.24 * c.roadRoll + 0.022 * c.yawRate * fwdMove,
+        -0.095, 0.095
+      );
+      // Apex & drift look-ahead: steer-in peek into corners + automatic tracking of slip velocity vector
+      const steerPeek = -0.115 * driveClamp(c.steerInput, -1, 1) * smoothEdge(3, 18, c.speed) * forwardMask;
+      const driftPeek = (-0.52 * driveClamp(c.beta, -0.62, 0.62) - 0.125 * c.yawRate) * fwdMove * forwardMask;
+      const targetNeckYaw = driveClamp(steerPeek + driftPeek, -0.34, 0.34);
+      // Vertical head compression/float on suspension heave, crests & braking dive
+      const targetNeckY = driveClamp(-0.0032 * abs(c.ax) + 0.0022 * c.az - 0.34 * c.bounce * 0.14 - 0.12 * (c.bumpShock || 0) * 0.1, -0.042, 0.036);
+
+      c.neckPitchRate = (c.neckPitchRate || 0) + h2 * (128 * (targetNeckPitch - (c.neckPitch || 0)) - 15.5 * (c.neckPitchRate || 0));
+      c.neckPitch = driveClamp((c.neckPitch || 0) + h2 * c.neckPitchRate, -0.11, 0.11);
+
+      c.neckRollRate = (c.neckRollRate || 0) + h2 * (106 * (targetNeckRoll - (c.neckRoll || 0)) - 14.5 * (c.neckRollRate || 0));
+      c.neckRoll = driveClamp((c.neckRoll || 0) + h2 * c.neckRollRate, -0.12, 0.12);
+
+      c.neckYawRate = (c.neckYawRate || 0) + h2 * (92 * (targetNeckYaw - (c.neckYaw || 0)) - 14.0 * (c.neckYawRate || 0));
+      c.neckYaw = driveClamp((c.neckYaw || 0) + h2 * c.neckYawRate, -0.38, 0.38);
+
+      c.neckYRate = (c.neckYRate || 0) + h2 * (145 * (targetNeckY - (c.neckY || 0)) - 17.5 * (c.neckYRate || 0));
+      c.neckY = driveClamp((c.neckY || 0) + h2 * c.neckYRate, -0.05, 0.045);
     }
     function fixtureNoise(index, salt) {
       let x = (rallySeed ^ Math.imul(index, 2654435769) ^ salt) >>> 0;
@@ -7599,13 +7920,15 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         metalnessMap: data(residue, "Mirror \u2022 evaporation and contact")
       });
       surface.name = "Cold coated side glass";
-      surface.customProgramCacheKey = () => "wetMirrorGlass-v7-" + k + "-" + hw + "-" + hh;
+      surface.customProgramCacheKey = () => "wetMirrorGlass-v8-" + k + "-" + hw + "-" + hh;
       surface.onBeforeCompile = (shader) => {
+        shader.uniforms.weatherDyn = lightUniforms2.weatherDyn;
         shader.vertexShader = "varying vec2 mirrorMm;\n" + shader.vertexShader.replace(
           "#include <begin_vertex>",
           "#include <begin_vertex>\nmirrorMm=position.xy;"
         );
         shader.fragmentShader = `
+      uniform vec4 weatherDyn;
       const vec2 mirrorSize=vec2(${hw},${hh});
       varying vec2 mirrorMm;
     ` + shader.fragmentShader.replace("#include <roughnessmap_fragment>", "float roughnessFactor=roughness;").replace("#include <metalnessmap_fragment>", "float metalnessFactor=metalness;").replace("#include <map_fragment>", `
@@ -7648,8 +7971,14 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
           texture2D(map,vMapUv+vec2(.009,-.013)).rgb+
           texture2D(map,vMapUv-vec2(.009,-.013)).rgb);
         float deposits=clamp(.91*traceWater.r+.33*traceWater.g,0.,1.);
-        vec3 stained=mix(plainMirror,softMirror,clamp(.51*traceWater.g+.24*deposits,0.,.61));
+        float mirrorFogAmt=weatherDyn.z;
+        float rimZone=1.-smoothstep(.002,.028,edgeDistance);
+        float crystal=sin(wetUV.x*64.+wetUV.y*41.)*cos(wetUV.x*37.-wetUV.y*73.)*.5+.5;
+        float frostMask=clamp(mirrorFogAmt*(rimZone*(.58+.42*crystal)+.16*traceWater.g),0.,.72);
+        float fogBlur=clamp(.51*traceWater.g+.24*deposits+frostMask*.88,0.,.82);
+        vec3 stained=mix(plainMirror,softMirror,fogBlur);
         stained*=vec3(1.)-vec3(.39,.46,.54)*deposits;
+        stained=mix(stained,mix(softMirror,vec3(.56,.64,.74),.42),frostMask*.55);
         float contact=clamp(.49*traceWater.b+.12*traceWater.a,0.,.64);
         vec3 returningRay=mix(stained,refracted*(1.-fresnelWet),coverage)
                           *glassTint*seal*(1.-contact);
@@ -7957,7 +8286,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       const drops = Array.from({ length: glassDropLimit }, () => ({})), trails = Array.from({ length: glassTrailLimit }, () => ({}));
       const grid = new Int32Array(180 * 63);
       const sweepWindow = blades.map(() => ({ nx: 0, ny: 0, halfSpan: 0 }));
-      let seed, airCarry, sprayCarry, dirty, driving, grimeOutside = 0, grimeSwept = 0, grimePrev = 0, revision = 0;
+      let seed, airCarry, sprayCarry, dirty, driving, grimeOutside = 0, grimeSwept = 0, grimePrev = 0, sideGrimeL = 0.06, sideGrimeR = 0.06, revision = 0;
       const rand = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
       const smooth = (x) => {
         x = sat(x);
@@ -7989,6 +8318,12 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         get grimePrev() {
           return grimePrev;
         },
+        get sideGrimeL() {
+          return sideGrimeL;
+        },
+        get sideGrimeR() {
+          return sideGrimeR;
+        },
         get revision() {
           return revision;
         }
@@ -7997,10 +8332,10 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       const snow = state.snow = makeGlassSnow(rubber, collected);
       function checkpoint() {
         const { count, threads, start, previous, left, right, strokeIndex } = state;
-        const saved = structuredClone({ seed, airCarry, sprayCarry, dirty, driving, grimeOutside, grimeSwept, grimePrev, collected, drops, trails });
+        const saved = structuredClone({ seed, airCarry, sprayCarry, dirty, driving, grimeOutside, grimeSwept, grimePrev, sideGrimeL, sideGrimeR, collected, drops, trails });
         const restoreRubber = rubber.checkpoint(), restoreSnow = snow.checkpoint();
         return () => {
-          ({ seed, airCarry, sprayCarry, dirty, driving, grimeOutside, grimeSwept, grimePrev } = saved);
+          ({ seed, airCarry, sprayCarry, dirty, driving, grimeOutside, grimeSwept, grimePrev, sideGrimeL, sideGrimeR } = saved);
           Object.assign(state, { count, threads, start, previous, left, right, strokeIndex });
           Object.assign(collected, saved.collected);
           for (let i = 0; i < drops.length; i++) drops[i] = { ...saved.drops[i] };
@@ -8032,6 +8367,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       function reset() {
         seed = 285193;
         airCarry = sprayCarry = driving = dirty = grimeOutside = grimeSwept = grimePrev = 0;
+        sideGrimeL = sideGrimeR = 0.06;
         state.strokeIndex = 0;
         state.start = state.previous = -Infinity;
         state.count = state.threads = 0;
@@ -8136,9 +8472,17 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
           const cycleNow = t - state.start;
           const midStroke = Number.isFinite(cycleNow) && cycleNow >= 0 && cycleNow < strokeTime;
           if (speed > 1.5) {
-            const grimeRate = (0.015 + 0.024 * v + 0.052 * spray) * (0.65 + 0.55 * activeWeather.wetRate);
-            grimeOutside = min(1, grimeOutside + dt * grimeRate * 1.15);
+            const spinSpray = min(0.9, (st.wheelSpin || 0) * 0.55);
+            const grimeRate = (0.017 + 0.028 * v + 0.056 * spray + 0.026 * spinSpray) * (0.68 + 0.58 * activeWeather.wetRate);
+            grimeOutside = min(1, grimeOutside + dt * grimeRate * 1.18);
             grimeSwept = min(1, grimeSwept + dt * grimeRate);
+            // Side windows accumulate road salt/slush faster on the spray/leading drift side
+            const driftL = max(0, sin(st.beta)) * 0.85;
+            const driftR = max(0, -sin(st.beta)) * 0.85;
+            const sideRateL = (0.008 + 0.014 * v + 0.048 * left + 0.028 * driftL + 0.016 * spinSpray) * (0.7 + 0.5 * activeWeather.wetRate);
+            const sideRateR = (0.008 + 0.014 * v + 0.048 * right + 0.028 * driftR + 0.016 * spinSpray) * (0.7 + 0.5 * activeWeather.wetRate);
+            sideGrimeL = min(0.96, sideGrimeL + dt * sideRateL);
+            sideGrimeR = min(0.96, sideGrimeR + dt * sideRateR);
           }
           if (!midStroke) grimePrev = grimeSwept;
           if (wipersOn && t - state.start >= strokeTime + 0.34) {
@@ -8740,6 +9084,7 @@ float rubberWet(float side,float radius,float contact,float cycle,vec2 span) {
       u.bladeWater = { value: rubber.texture };
       u.wipeState = { value: new T.Vector3(-1, 2.41, 1) };
       u.sideWet = { value: new T.Vector2(0.18, 0.18) };
+      u.sideGrime = { value: new T.Vector2(0.06, 0.06) };
       let filmScale = detail.glassScale;
       const fieldW = () => Math.max(256, Math.round(2304 * filmScale / 16) * 16);
       const fieldH = () => Math.max(96, Math.round(864 * filmScale / 16) * 16);
@@ -8862,7 +9207,7 @@ vec4 bladeFilm(vec2 p,float sweep,float side,float cycle,float ageBase,vec3 rubb
  float a=atan(p.y,p.x)-start;
  float along=smoothstep(-.004,.003,radius*a)*(1.-smoothstep(-.003,.004,radius*(a-sweep)));
  float mask=radialMask*along;
- float outward=asin(pow(clamp(a/sweep,0.,1.),.6666667))*(${strokeTime}/3.14159265);
+ float outward=asin(pow(max(1e-4,clamp(a/sweep,0.,1.)),.6666667))*(${strokeTime}/3.14159265);
  float back=${strokeTime}-outward;
  float age=cycle>=back?cycle-back:(cycle>=outward?cycle-outward:ageBase+outward);
  // Controlled by time since contact at this particular point on the glass.
@@ -8877,7 +9222,7 @@ vec4 bladeFilm(vec2 p,float sweep,float side,float cycle,float ageBase,vec3 rubb
  float edge=exp(-abs(radius-rubber.y)*369.)*along;
  float band=fresh*(.65*lines+noise*.65)+(.06*mask+older*.35)*(groove+.17*lines)+.12*edge;
  float sheen=mask*groove*(.035+.386*older)+.205*edge*(.21+older);
- float blade=sweep*pow(max(0.,sin(3.14159265*clamp(cycle/${strokeTime},0.,1.))),1.5);
+ float blade=sweep*pow(max(1e-4,sin(3.14159265*clamp(cycle/${strokeTime},0.,1.))),1.5);
  float ridge=radialMask*exp(-abs((a-blade)*radius)*188.)*smoothstep(.0,.13,blade);
  return vec4(band*load,sheen*(.18+.82*load),ridge*load,mask);
 }
@@ -8895,16 +9240,16 @@ vec4 bladeSweepGrime(vec2 p,float sweep,float cycle,vec3 rubber){
  float a=atan(p.y,p.x)-start;
  float along=smoothstep(-.005,.004,radius*a)*(1.-smoothstep(-.004,.005,radius*(a-sweep)));
  float fanMask=radialMask*along;
- float outward=asin(pow(clamp(a/sweep,0.,1.),.6666667))*(${strokeTime}/3.14159265);
+ float outward=asin(pow(max(1e-4,clamp(a/sweep,0.,1.)),.6666667))*(${strokeTime}/3.14159265);
  float back=${strokeTime}-outward;
  float passOut=smoothstep(outward-.032,outward+.018,cycle);
  float passBack=smoothstep(back-.032,back+.018,cycle);
  float progress=cycle<0.?1.:clamp(passOut*.72+passBack*.28,0.,1.);
- float blade=sweep*pow(max(0.,sin(3.14159265*clamp(cycle/${strokeTime},0.,1.))),1.5);
+ float blade=sweep*pow(max(1e-4,sin(3.14159265*clamp(cycle/${strokeTime},0.,1.))),1.5);
  float dirSign=cycle<${strokeTime * 0.5}?1.:-1.;
  float ahead=(a-blade)*radius*dirSign;
  float bowWave=radialMask*exp(-max(0.,ahead)*145.)*smoothstep(-.008,.003,ahead)
-               *smoothstep(.0,.09,blade)*smoothstep(${strokeTime + 0.02},${strokeTime - 0.12},cycle)*step(0.,cycle);
+               *smoothstep(.0,.09,blade)*(1.-smoothstep(${strokeTime - 0.12},${strokeTime + 0.02},cycle))*step(0.,cycle);
  float outerRim=exp(-abs(radius-rubber.y-.008)*105.)*smoothstep(-.02,.01,radius*a)*(1.-smoothstep(-.01,.02,radius*(a-sweep)));
  float sideRim=radialMask*(exp(-abs(a*radius+.004)*95.)+exp(-abs((a-sweep)*radius-.006)*95.));
  float arcRim=clamp(outerRim+sideRim*.65,0.,1.);
@@ -9546,8 +9891,8 @@ vec4 wipeGrimeInfo(vec2 p){
     function buildInterior() {
       const c = cabin, mat = (color, roughness = 0.44, metalness = 0.02, extras = {}) => new T.MeshStandardMaterial({ color, roughness, metalness, ...extras });
       const finish = cabinFinish(T);
-      const rubber = finish(mat(1184532, 0.734), [0.118, 0.088, 0.062, 0.16]), black = mat(592137, 0.91), silver = finish(mat(9145224, 0.342, 0.64), [0.061, 0.012, 0.017, 0.127]), steel = finish(mat(3421236, 0.322, 0.53), [0.068, 0.022, 0.028, 0.157]), trim = finish(mat(1775896, 0.546), [0.122, 0.087, 0.078, 0.247], [0.94, 0.76, 0]), plastic = finish(mat(2237222, 0.62), [0.113, 0.13, 0.087, 0.19], [0.48, 0.5, 0]), cloth = mat(3157293, 0.89);
-      const vinyl = finish(mat(2236704, 0.548, 0.02), [0.211, 0.245, 0.138, 0.275], [0.64, 0.55, 1], false, 0.186), cushion = finish(mat(2434086, 0.54, 0.016), [0.236, 0.237, 0.16, 0.28], [0.93, 1, 0.51]), soft = finish(mat(1841947, 0.626, 0.017), [0.184, 0.177, 0.146, 0.204], [0.6, 0.57, 0.72]), doorSkin = finish(mat(2302498, 0.52, 0.02), [0.246, 0.212, 0.109, 0.282], [1, 0.94, 1], false, 0.358), doorPull = finish(mat(2236961, 0.466, 0.015), [0.184, 0.175, 0.094, 0.237], [1, 0.97, 0], false, 0.38), knob = finish(mat(2302501, 0.447, 0.016), [0.16, 0.19, 0.107, 0.232], [0, 0, 0], true);
+      const rubber = finish(mat(1184532, 0.78), [0.118, 0.088, 0.062, 0.16]), black = mat(592137, 0.94), silver = finish(mat(9868955, 0.24, 0.82), [0.061, 0.012, 0.017, 0.127]), steel = finish(mat(3684412, 0.26, 0.68), [0.068, 0.022, 0.028, 0.157]), trim = finish(mat(1775896, 0.56), [0.122, 0.087, 0.078, 0.247], [0.94, 0.76, 0]), plastic = finish(mat(2237222, 0.66), [0.113, 0.13, 0.087, 0.19], [0.48, 0.5, 0]), cloth = mat(3288367, 0.95);
+      const vinyl = finish(mat(2236704, 0.548, 0.02), [0.211, 0.245, 0.138, 0.275], [0.64, 0.55, 1], false, 0.186), cushion = finish(mat(2434086, 0.62, 0.01), [0.236, 0.237, 0.16, 0.28], [0.93, 1, 0.51]), soft = finish(mat(1841947, 0.68, 0.01), [0.184, 0.177, 0.146, 0.204], [0.6, 0.57, 0.72]), doorSkin = finish(mat(2302498, 0.52, 0.02), [0.246, 0.212, 0.109, 0.282], [1, 0.94, 1], false, 0.358), doorPull = finish(mat(2236961, 0.44, 0.03), [0.184, 0.175, 0.094, 0.237], [1, 0.97, 0], false, 0.38), knob = finish(mat(2302501, 0.42, 0.04), [0.16, 0.19, 0.107, 0.232], [0, 0, 0], true);
       function box(p, m, x, y, z, w2, h2, d, r = 2e-3, rx = 0, ry = 0, rz = 0) {
         let geo = r > 0 ? new RoundedBoxGeometry(w2, h2, d, r > 0.01 ? 3 : 1, r) : new T.BoxGeometry(w2, h2, d);
         let a = piece(p, geo, m, x, y, z);
@@ -9941,7 +10286,37 @@ vec4 wipeGrimeInfo(vec2 p){
         [13.65, 133, 27.65],
         [11.65, 132.5, 27.4]
       ]);
-      const rearMat = new T.MeshBasicMaterial({ map: mirrorTarget.texture, color: 12303806 });
+      const rearMat = new T.ShaderMaterial({
+        uniforms: {
+          map: { value: mirrorTarget.texture },
+          tint: { value: new T.Color(12303806) },
+          weatherDyn: lightUniforms.weatherDyn
+        },
+        vertexShader: `varying vec2 vUv; varying vec2 vPanel; void main(){ vUv=uv; vPanel=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+        fragmentShader: `
+          uniform sampler2D map;
+          uniform vec3 tint;
+          uniform vec4 weatherDyn;
+          varying vec2 vUv;
+          varying vec2 vPanel;
+          void main(){
+            vec3 sharp=texture2D(map,vUv).rgb;
+            vec3 soft=.25*(
+              texture2D(map,clamp(vUv+vec2(.006,.019),vec2(.002),vec2(.998))).rgb+
+              texture2D(map,clamp(vUv-vec2(.006,.019),vec2(.002),vec2(.998))).rgb+
+              texture2D(map,clamp(vUv+vec2(.011,-.012),vec2(.002),vec2(.998))).rgb+
+              texture2D(map,clamp(vUv-vec2(.011,-.012),vec2(.002),vec2(.998))).rgb);
+            vec2 e=abs(vPanel/vec2(.1335,.0282));
+            float rim=smoothstep(.48,.96,max(e.x,e.y));
+            float crystal=sin(vPanel.x*190.+vPanel.y*220.)*cos(vPanel.x*110.-vPanel.y*310.)*.5+.5;
+            float fogAmt=weatherDyn.z;
+            float frost=clamp(fogAmt*(rim*(.62+.38*crystal)+.08),0.,.72);
+            vec3 col=mix(sharp,soft,clamp(frost*.88+.12*fogAmt,0.,.85))*tint;
+            col=mix(col,mix(soft*tint,vec3(.50,.58,.68),.38),frost*.48);
+            gl_FragColor=vec4(col,1.);
+            #include <colorspace_fragment>
+          }`
+      });
       mirrorFace(mirror, rearMat, cabinOutline, 0.012, 0);
       const socket = group(c, glassCentre, 0.943, -1.077);
       socket.rotation.x = paneTilt;
@@ -10122,7 +10497,7 @@ vec4 wipeGrimeInfo(vec2 p){
           const d = tmpLocal.length();
           L.position.copy(tmpLocal.normalize().multiplyScalar(5)).add(L.target.position);
           L.color.copy(lp.w >= 3 ? lanternColors[lp.w - 3] : lp.w === 2 ? roseLampColor : lp.w ? warm : cold);
-          L.intensity = 312 / (d * d + 6) * (1 - T.MathUtils.smoothstep(d, 23, 37));
+          L.intensity = 375 / (d * d + 5.2) * (1 - T.MathUtils.smoothstep(d, 26, 42));
           if (detail.mobileDrive) L.intensity *= 1 - T.MathUtils.smoothstep(d, 28, 32);
           L.shadow.autoUpdate = L.intensity > 0 || !L.shadow.map;
           if (throttle) {
@@ -10133,9 +10508,15 @@ vec4 wipeGrimeInfo(vec2 p){
         }
         if (rear) {
           back.quaternion.multiplyQuaternions(shellQ, backAim);
+          const mVibe = (state.rpmVibe || 0) * 0.0022 + (state.bumpShock || 0) * 0.0085 + Math.min(0.006, Math.abs(state.rough || 0) * 0.16);
+          const mT = t || 0;
+          if (mVibe > 1e-5) {
+            back.rotateX(Math.sin(mT * 51.0) * mVibe);
+            back.rotateZ(Math.cos(mT * 63.0) * mVibe * 0.72);
+          }
           back.position.copy(mirrorArm).applyQuaternion(shellQ);
-          back.position.x += x;
-          back.position.y += cockpitMassCentre.y + 0.217 + state.ht + state.roadY;
+          back.position.x += x + Math.cos(mT * 47.0) * mVibe * 0.45;
+          back.position.y += cockpitMassCentre.y + 0.217 + state.ht + state.roadY + Math.sin(mT * 59.0) * mVibe * 0.65;
           back.position.z -= s;
           const fog = lightUniforms.fogLimit.value, samples = lightUniforms.fogSamples.value;
           const compact = rear !== "full" && detail.mirror;
@@ -10321,7 +10702,7 @@ vec4 wipeGrimeInfo(vec2 p){
          vec2 off=fract(suv)-0.5-0.36*(vec2(skyHash(cell+11.),skyHash(cell+29.))-0.5);
          float dist=length(off);
          float tw=0.65+0.35*sin(skyTime*(1.4+3.*fract(r*37.))+r*91.);
-         float star=smoothstep(0.18,0.02,dist)*tw*openSky*weatherStars*smoothstep(0.04,0.28,d.y);
+         float star=(1.-smoothstep(0.02,0.18,dist))*tw*openSky*weatherStars*smoothstep(0.04,0.28,d.y);
          skyCol+=mix(vec3(0.76,0.85,1.),vec3(1.,0.92,0.80),fract(r*13.))*star*0.55;
        }
      }
@@ -10329,7 +10710,8 @@ vec4 wipeGrimeInfo(vec2 p){
      if(weatherAurora>0.01 && openSky>0.02){
        vec2 auv=d.xz/(max(0.12,d.y)+0.26);
        float wave=sin(auv.x*1.65+skyTime*0.18+sin(auv.y*1.2-skyTime*0.11)*1.4);
-       float curtain=exp(-pow(auv.y+0.55-0.42*wave,2.)*3.6);
+       float ay=auv.y+0.55-0.42*wave;
+       float curtain=exp(-ay*ay*3.6);
        float rays=0.55+0.45*skyNoise(vec2(auv.x*4.2+skyTime*0.09,auv.y*0.8));
        float vert=smoothstep(0.06,0.26,d.y)*(1.-smoothstep(0.55,0.92,d.y));
        vec3 aCol=mix(vec3(0.035,0.26,0.19),vec3(0.08,0.11,0.26),smoothstep(0.24,0.68,d.y));
@@ -10340,7 +10722,8 @@ vec4 wipeGrimeInfo(vec2 p){
        vec3 moonDir=normalize(vec3(0.32,0.255,-0.91));
        float mdot=clamp(dot(d,moonDir),0.,0.99999);
        float halo=pow(max(1e-4,mdot),14.)*0.14+pow(max(1e-4,mdot),160.)*0.32;
-       float ring=exp(-pow((acos(mdot)-0.165)/0.028,2.))*0.048;
+       float ar=(acos(mdot)-0.165)/0.028;
+       float ring=exp(-ar*ar)*0.048;
        float disc=smoothstep(0.99855,0.99905,mdot);
        float maria=0.84+0.16*skyNoise(d.xy*70.+vec2(3.1,1.7));
        vec3 mTint=vec3(0.72,0.84,1.0);
@@ -10635,17 +11018,40 @@ vec3 cameraScatter(vec2 uv,vec2 grain,float streak,float grit${phoneLayout ? "" 
    varying vec3 pos,N,V;
    varying vec2 panel;
    uniform vec4 lamps[6];
+   uniform vec3 ambientSky,weatherBeamTint;
+   uniform vec4 weatherDyn;
+   uniform float airTime;
+   float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+   float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.)),f.x),f.y);}
    void main(){
      vec3 n=normalize(N),v=normalize(V);
      float nv=max(.0005,dot(n,v));
      float d=abs(panel.x-.326);
      float fold=.699+.054*(panel.y+1.66);
      float seam=1.-smoothstep(.0012,.004+fwidth(d)*.48,abs(d-fold));
-     // Damp dark graphite, a softened clear coat over a diffuse base.
+     // Damp dark graphite metal, a softened clear coat over a diffuse base.
      vec3 pigment=vec3(.042,.046,.050)*(1.-.86*seam);
      float a=.088+.078*seam;
      float a2=a*a;
+     // Progressive drifted snow settling on hood edges, cowl/wiper base, and creases.
+     float snowAmt=weatherDyn.x;
+     float blizz=weatherDyn.y;
+     float spdNorm=weatherDyn.w;
+     float cowlEdge=smoothstep(-1.58,-1.18,panel.y);
+     float sideEdge=smoothstep(.46,.83,d);
+     float creaseLine=exp(-abs(d-(.409-.227*clamp((-panel.y-1.17)/1.2,0.,1.)))*28.);
+     float engineWarm=(1.-smoothstep(.0,.52,d))*(1.-smoothstep(-1.85,-1.26,panel.y))*(1.-smoothstep(-2.35,-1.95,panel.y));
+     float windSweep=vn(vec2(panel.x*7.5,panel.y*4.2+airTime*.15*spdNorm))*.6+vn(vec2(panel.x*21.,panel.y*16.))*.4;
+     float fineGrit=vn(vec2(panel.x*95.,panel.y*82.));
+     float accum=(cowlEdge*.78+sideEdge*.68+seam*.65+creaseLine*.34+.22*windSweep)-engineWarm*.58;
+     float snowMask=smoothstep(.34-snowAmt*.32,.66-snowAmt*.18,accum+windSweep*.32)*smoothstep(.02,.25,snowAmt);
+     snowMask=clamp(snowMask*(.76+.24*fineGrit),0.,1.);
+     vec3 snowDiffuse=vec3(.68,.73,.79)*(.84+.16*windSweep+.08*blizz);
      vec3 radiance=vec3(0.);
+     // Subtle sky ambient & cold hood reflection separating glossy metal from matte snow.
+     float fresMetal=.04+.96*pow(1.-nv,5.);
+     vec3 skyEnv=max(ambientSky*1.8,vec3(.018,.024,.034));
+     radiance+=mix(pigment*skyEnv*.45+skyEnv*fresMetal*.65*(1.-.75*seam),snowDiffuse*skyEnv*1.45,snowMask);
      for(int i=0;i<6;i++){
        vec4 src=lamps[i];
        vec3 to=src.xyz-pos;
@@ -10665,7 +11071,10 @@ vec3 cameraScatter(vec2 uv,vec2 grain,float streak,float grit${phoneLayout ? "" 
        float beam=(.35+.65*smoothstep(-.05,.8,l.y))*60./(r+5.);
        vec3 E=lampSurfaceColor(src.w);
        E*=nl*beam*(1.-smoothstep(230.,1250.,r))*lampShadow(i,pos,n);
-       radiance+=E*(pigment*(1.-f)+spec*(1.-.8*seam));
+       vec3 metalCol=pigment*(1.-f)+spec*(1.-.8*seam);
+       float sparkle=smoothstep(.76,.98,fineGrit)*pow(nh,24.)*.35;
+       vec3 snowCol=snowDiffuse*(.88+sparkle);
+       radiance+=E*mix(metalCol,snowCol,snowMask);
      }
      gl_FragColor=vec4(radiance,1.);
    }`
@@ -10866,7 +11275,7 @@ vec4 sceneRead(sampler2D t,vec2 p){return texture2D(t,readUV(p));}
 
 uniform float tick,view,peek,actionLens,directFinish,rallyFlash,eyelids,frostEdge,dashGlow;
 uniform vec3 grimeState;
-uniform vec2 spray,sideWet;
+uniform vec2 spray,sideWet,sideGrime;
 uniform sampler2D slushMap;
 uniform vec2 filmSize, slushSize;
 uniform vec3 slushTint;
@@ -10940,11 +11349,14 @@ void main(){
      float hy=texture2D(film,local-vec2(0.,eps.y)).r-texture2D(film,local+vec2(0.,eps.y)).r;
      slope=vec2(hx,hy);
      marks=wipeMarks(glass);
-     float frost=max(smoothstep(.382,.503,glass.y+.027*(grad-.5)),max(
+     float frostBase=max(smoothstep(.382,.503,glass.y+.027*(grad-.5)),max(
        1.-smoothstep(-.46,-.337,glass.x),smoothstep(.866,1.099,glass.x)));
-     frost*=1.-marks.w*.76;
-     grit=frost*(.093+.706*valueNoise(glass*263.)*grad);
-     drops=glassGrain(glass,155.,.022+.37*frost);
+     // Gradual snow buildup along windshield edges & uneven streaks left by wiper rubber.
+     float edgeDrift=frostBase*clamp(.65+.95*frostEdge,0.,1.55);
+     float wiperStreak=marks.w*(.52+.48*valueNoise(vec2(length(glass-vec2(${blades[0].pivotX},${blades[0].pivotY}))*190.,grad*4.1)));
+     float frost=clamp(edgeDrift*(1.-wiperStreak*.78)+marks.x*.055*frostEdge,0.,1.);
+     grit=frost*(.105+.72*valueNoise(glass*263.)*grad);
+     drops=glassGrain(glass,155.,.022+.41*frost);
    }else{
      float wet=dir.x<0.?sideWet.x:sideWet.y;
      drops=glassGrain(glass,46.,.019+.106*wet)+glassGrain(glass,137.,.056+.212*wet);
@@ -11022,19 +11434,67 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
        vec4 gi=wipeGrimeInfo(glass);
        float insideAmt=mix(grimeState.z,grimeState.y,gi.y);
        float baseGrime=mix(grimeState.x,insideAmt,gi.x);
-       float saltN=valueNoise(glass*42.)*.52+valueNoise(glass*118.+vec2(5.1,2.7))*.31+valueNoise(glass*280.+vec2(1.9,8.3))*.17;
-       float edgeSalt=clamp((1.-smoothstep(.03,.46,glass.y))*.55+smoothstep(.16,.68,abs(glass.x-.28))*.45+.24,0.,1.);
-       float streakHaze=gi.x*smoothstep(.04,.45,max(grimeState.y,grimeState.z*.38))*(.22+.78*marks.x*.65+.35*valueNoise(vec2(length(glass-vec2(${blades[0].pivotX},${blades[0].pivotY}))*540.,1.7)));
-       float rimCrust=gi.w*smoothstep(.06,.6,grimeState.x)*(.58+.52*saltN);
-       float bowAmt=gi.z*smoothstep(.04,.55,max(grimeState.z,grimeState.y*.7))*(.65+.45*saltN);
-       float grimeMask=clamp(baseGrime*(.28+.72*saltN)*edgeSalt*.78+rimCrust*.34+streakHaze*.16+bowAmt*.36,0.,.82);
-       vec3 saltColor=mix(vec3(.33,.37,.43),vec3(.48,.52,.56),saltN*.45);
-       vec3 saltTint=mix(softened,saltColor,.42+rimCrust*.18);
-       vec3 waveTint=mix(softened,vec3(.56,.62,.69),.34)+nearRoad*.12;
+       float saltN=valueNoise(glass*38.)*.48+valueNoise(glass*112.+vec2(5.1,2.7))*.32+valueNoise(glass*275.+vec2(1.9,8.3))*.20;
+       // Fine mineral sand speckles & dried muddy road splatter dots
+       float gritSpeck=smoothstep(.64,.93,valueNoise(glass*420.+vec2(3.7,1.3)))*(.45+.55*valueNoise(glass*68.));
+       // Vertical airflow/gravity dirty runoff streaks from the upper roof seal
+       float dripCoord=glass.x*34.+valueNoise(vec2(glass.x*14.,glass.y*2.4))*2.2;
+       float dripStreak=smoothstep(.56,.91,valueNoise(vec2(dripCoord,glass.y*2.1)))*(1.-smoothstep(.08,.56,1.-glass.y));
+       float edgeSalt=clamp((1.-smoothstep(.02,.46,glass.y))*.62+smoothstep(.15,.68,abs(glass.x-.28))*.48+.24,0.,1.);
+       // Dual-pivot radial blade streak lines left by iced/dirty rubber
+       float r0=length(glass-vec2(${blades[0].pivotX},${blades[0].pivotY}));
+       float r1=length(glass-vec2(${blades[1].pivotX},${blades[1].pivotY}));
+       float arcLines=valueNoise(vec2(r0*520.,1.7))*.55+valueNoise(vec2(r1*490.,4.3))*.45;
+       float streakHaze=gi.x*smoothstep(.03,.48,max(grimeState.y,grimeState.z*.42))*(.24+.76*marks.x*.62+.46*arcLines);
+       // Thick crusty salt rim outside the swept zone + jagged ridge pushed at arc boundary
+       float rimCrust=gi.w*smoothstep(.05,.62,grimeState.x)*(.56+.58*saltN+.34*gritSpeck);
+       float bowAmt=gi.z*smoothstep(.03,.52,max(grimeState.z,grimeState.y*.74))*(.62+.52*saltN+.28*gritSpeck);
+       float runoffAmt=dripStreak*(1.-gi.x*.68)*smoothstep(.08,.65,grimeState.x)*.42;
+       float grimeMask=clamp(baseGrime*(.28+.72*saltN)*edgeSalt*.84+gritSpeck*baseGrime*.22+runoffAmt+rimCrust*.40+streakHaze*.21+bowAmt*.44,0.,.88);
+       // Realistic dried road salt & brownish-grey grit hue
+       vec3 saltColor=mix(vec3(.28,.29,.31),vec3(.50,.50,.48),saltN*.55+gritSpeck*.3);
+       vec3 ridgeColor=mix(vec3(.22,.21,.20),vec3(.44,.43,.41),saltN*.5);
+       vec3 saltTint=mix(softened,saltColor,.46+rimCrust*.24+gritSpeck*.12);
+       // Nighttime glare diffusion through dirty film (headlights & streetlamps bloom across dust)
+       float lampLuma=dot(nearRoad,vec3(.24,.65,.11));
+       vec3 nightScatter=mix(softened,nearRoad,.36)*clamp(lampLuma*1.15,.0,.45)*grimeMask*(.32+.68*edgeSalt);
+       vec3 waveTint=mix(softened,mix(ridgeColor,vec3(.58,.60,.62),saltN*.55),.42)+nearRoad*.10;
        outside=mix(outside,saltTint,grimeMask);
-       outside=mix(outside,waveTint,clamp(bowAmt*.48,0.,.42));
+       outside=mix(outside,waveTint,clamp(bowAmt*.54,0.,.48));
+       outside+=nightScatter*.28;
      }
      ${phoneLayout ? "" : "outside+=wetLight(wp,dir,slope,drops,state,marks.y+marks.x,grit);"}
+   }else if(peek<.5){
+     // Side door windows: aerodynamic diagonal spray streaks, lower wheel-arch mud/salt crust, and frame frost
+     float sg=dir.x<0.?sideGrime.x:sideGrime.y;
+     if(sg>.005){
+       vec2 behindUV=clamp(uv+.006*ripple,vec2(.002),vec2(.998));
+       vec3 sideSoft=overBody(sceneRead(tex,behindUV).rgb,behindUV);
+       float sideSign=dir.x<0.?1.:-1.;
+       // Airflow sweeps road spray backward and slightly upward along the door glass
+       vec2 aero=vec2((glass.x*sideSign)*6.5+glass.y*2.4,glass.y*28.-glass.x*sideSign*5.2);
+       float aeroStreak=valueNoise(aero)*.52+valueNoise(aero*vec2(2.6,1.9)+vec2(4.1,1.7))*.31+valueNoise(aero*vec2(5.8,3.4)+vec2(2.3,7.9))*.17;
+       float sideSalt=valueNoise(glass*34.)*.50+valueNoise(glass*98.+vec2(3.1,6.2))*.32+valueNoise(glass*240.+vec2(7.4,1.9))*.18;
+       float sideSpeck=smoothstep(.62,.92,valueNoise(glass*310.+vec2(2.2,5.1)));
+       // Heavy lower sill crust kicked up from front wheel arches + front A-pillar edge buildup
+       float sillBand=pow(max(1e-4,1.-smoothstep(-.04,.38,glass.y)),.82);
+       float pillarBand=1.-smoothstep(-.06,.24,glass.x*sideSign+.16);
+       float topFrost=smoothstep(.34,.52,glass.y+.03*(sideSalt-.5))*clamp(.35+.85*frostEdge,0.,1.2);
+       // Slightly clearer sightline window near eye/mirror region so side mirrors remain usable
+       float clearSpot=1.-.56*(1.-smoothstep(.09,.30,length(glass-vec2(-.12*sideSign,.19))));
+       float sideMask=clamp(
+         sg*(sillBand*(.56+.48*sideSalt+.28*sideSpeck)+pillarBand*.34+aeroStreak*.38*clearSpot+.10)*(.72+.34*sideSalt)+topFrost*(.22+.38*sideSalt),
+         0.,.86
+       );
+       vec3 sideDirt=mix(vec3(.23,.24,.25),vec3(.45,.47,.49),sideSalt*.55+sideSpeck*.25);
+       vec3 sideFrostCol=vec3(.52,.59,.68);
+       vec3 filmCol=mix(sideSoft,sideDirt,.42+sillBand*.26);
+       filmCol=mix(filmCol,sideFrostCol,clamp(topFrost*.45,0.,.42));
+       // Warm streetlamp / ambient light diffusion through dirty side film
+       vec3 sideGlow=overBody(sceneRead(tex,clamp(vec2(uv.x,.48),vec2(.002),vec2(.998))).rgb,uv);
+       outside=mix(outside,filmCol,sideMask);
+       outside+=min(sideGlow,vec3(1.1))*sideMask*(.09+.14*aeroStreak);
+     }
    }
    if(dot(slush,vec4(1.))>.001){
      float lensEdge=clamp(1.6*length(flow),0.,1.);
@@ -11077,7 +11537,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
    rgb=mix(rgb,rgb*vec3(.88,.95,1.08)+vec3(.028,.040,.058),iceM);
  }
  if(dashGlow>.005&&peek<.5){
-   float bottomWarm=smoothstep(.54,.0,v.y)*(1.-smoothstep(.0,.56,abs(screen.x)));
+   float bottomWarm=(1.-smoothstep(.0,.54,v.y))*(1.-smoothstep(.0,.56,abs(screen.x)));
    rgb+=vec3(.032,.012,.004)*bottomWarm*dashGlow;
  }
  if(rallyFlash>0.){
@@ -12412,17 +12872,33 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
     }
     function cameraPose(st) {
       const motion = smoothEdge(0.2, 14, st.speed), distance = st.s;
-      const lean = driverCamera.lean * st.headLean, hit = driverCamera.shake;
-      const rough = motion * (85e-5 * sin(1.74 * distance) + 145e-5 * sin(distance * 0.81) + 32e-4 * sin(distance * 0.46) + 0.085 * st.rough);
+      const fxScale = reducedMotion.matches ? 0.18 : 1;
+      const lean = driverCamera.lean * st.headLean * fxScale, hit = driverCamera.shake * fxScale;
+      const neckScale = driverCamera.lean * fxScale;
+      const rpmV = (st.rpmVibe || 0) * 0.00145 * fxScale;
+      const bumpV = (st.bumpShock || 0) * 0.0062 * hit;
+      const spinV = Math.min(1, st.wheelSpin || 0) * 0.0016 * hit;
+      const tC = st.t || 0;
+      const engX = Math.sin(tC * 49.0) * rpmV + Math.cos(tC * 27.0) * bumpV * 0.55 + Math.sin(tC * 67.0) * spinV * 0.7;
+      const engY = Math.cos(tC * 61.0) * rpmV * 0.85 + Math.sin(tC * 33.0) * bumpV + Math.cos(tC * 73.0) * spinV;
+      const engP = Math.sin(tC * 53.0) * rpmV * 1.15 + Math.sin(tC * 41.0) * spinV * 1.4;
+      const rough = motion * fxScale * (95e-5 * sin(1.74 * distance) + 165e-5 * sin(distance * 0.81) + 38e-4 * sin(distance * 0.46) + 0.105 * st.rough);
+      const speedTurb = smoothEdge(18, 42, st.speed) * 0.0014 * hit;
+      const nX = (st.headX || 0) * neckScale;
+      const nZ = (st.headZ || 0) * neckScale;
+      const nY = (st.neckY || 0) * neckScale;
+      const nPitch = (st.neckPitch || 0) * neckScale;
+      const nRoll = (st.neckRoll || 0) * neckScale;
+      const nYaw = st.neckYaw !== undefined ? mix(st.look || 0, st.neckYaw, 0.85) * (reducedMotion.matches ? 0.35 : 1) : (st.look || 0);
       cam.position.set(
-        driverAxisX + driverCamera.x * 0.01 + st.headX + 2e-3 * motion * sin(distance * 0.243) + 0.205 * lean + hit * st.strikeSide,
-        1.083 + driverCamera.y * 0.01 + rough - 0.102 * lean * lean + hit * st.strikeUp,
-        0.14 - driverCamera.forward * 0.01 + st.headZ + st.seatBack - 0.016 * abs(st.look) + hit * 0.26 * st.strikePitch
+        driverAxisX + driverCamera.x * 0.01 + nX + 2.4e-3 * motion * sin(distance * 0.243) * fxScale + 0.205 * lean + hit * st.strikeSide + engX + Math.sin(tC * 19.3) * speedTurb,
+        1.083 + driverCamera.y * 0.01 + nY + rough - 0.102 * lean * lean + hit * st.strikeUp + engY + Math.cos(tC * 23.1) * speedTurb * 0.75,
+        0.14 - driverCamera.forward * 0.01 + nZ + st.seatBack * neckScale - 0.018 * abs(nYaw) + hit * 0.28 * st.strikePitch
       );
       cam.rotation.set(
-        -0.139 + driverCamera.pitch * PI / 180 + lookUp + rough * 0.94 + 0.22 * st.bodyPitch - 0.24 * st.roadPitch + hit * st.strikePitch,
-        st.look + userYaw + hit * st.hitHeading,
-        -0.24 * st.bodyRoll - 0.32 * st.roadRoll + rough * 0.61 + userRoll + (photoMode?.open ? photoMode.rollRad : 0) - lean + hit * st.strikeRoll,
+        -0.139 + driverCamera.pitch * PI / 180 + lookUp + nPitch + rough * 1.15 + 0.14 * st.bodyPitch - 0.16 * st.roadPitch + hit * st.strikePitch + engP,
+        nYaw + userYaw + hit * st.hitHeading,
+        nRoll - 0.16 * st.bodyRoll - 0.19 * st.roadRoll + rough * 0.76 + userRoll + (photoMode?.open ? photoMode.rollRad : 0) - lean * 0.8 + hit * st.strikeRoll + engX * 0.75,
         "YXZ"
       );
       if (st.titleShot) {
@@ -12476,9 +12952,37 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       lightUniforms.car.value.set(x, 0.85 + st.ht + st.roadY, -s).addScaledVector(aim, 0.53);
       lightUniforms.airTime.value = t;
       lightUniforms.skyTime.value = t;
+      const speedNorm = Math.min(1, (st.speed || 0) / 34);
+      lightUniforms.weatherDyn.value.set(
+        st.hoodSnow ?? 0.14,
+        lightUniforms.weatherBlizzard.value,
+        st.mirrorFog ?? activeWeather.frost * 0.32,
+        speedNorm
+      );
+      // Record fresh rear-wheel rut trail behind the car for carved snow tracks.
+      if (!updateScene._ruts) updateScene._ruts = { lastS: -9999, list: [] };
+      const rt = updateScene._ruts;
+      if (s < rt.lastS - 8 || s > rt.lastS + 80) {
+        rt.list.length = 0;
+        rt.lastS = -9999;
+      }
+      if (abs(s - rt.lastS) >= 2.6 && (st.speed || 0) > 0.4) {
+        rt.lastS = s;
+        const offC = x - roadX(s);
+        const halfT = 0.783 * max(0.35, abs(cos(body)));
+        const rw = 0.15 + Math.min(0.18, abs(st.beta || 0) * 0.34);
+        rt.list.unshift([offC - halfT, offC + halfT, s, rw]);
+        if (rt.list.length > 16) rt.list.length = 16;
+        const arr = lightUniforms.playerRuts.value;
+        for (let ri = 0; ri < 16; ri++) {
+          const item = rt.list[ri];
+          if (item) arr[ri].set(item[0], item[1], item[2], item[3]);
+          else arr[ri].set(0, 0, -9999, 0);
+        }
+      }
       if (u.frostEdge) {
-        const sp = Math.min(1, (st.speed || 0) / 34);
-        u.frostEdge.value = activeWeather.frost * (0.72 + 0.35 * sp);
+        const sp = speedNorm;
+        u.frostEdge.value = activeWeather.frost * (0.72 + 0.35 * sp) + Math.min(0.28, (st.hoodSnow ?? 0) * 0.25);
         u.dashGlow.value = activeWeather.dashGlow * (0.85 + 0.25 * sp);
       }
       lightUniforms.unshadowedMist.value = detail.mobileDrive;
@@ -12554,8 +13058,13 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       u.rallyFlash.value = st.recoverableHit ? smoothEdge(0, 0.15, st.crashAge) * (1 - smoothEdge(0.23, 0.94, st.crashAge)) * (reducedMotion.matches ? 0.4 : 1) : 0;
       u.eyelids.value = st.recoverableHit ? smoothEdge(2, 3.9, st.crashAge) : st.wakeAge < 1.32 ? 1 - smoothEdge(0.14, 1.32, st.wakeAge) : 0;
       u.spray.value.set(st.sprayL, st.sprayR);
-      if (st.titleShot) u.grimeState.value.set(0, 0, 0);
-      else u.grimeState.value.set(glassSolver?.grimeOutside ?? 0, glassSolver?.grimeSwept ?? 0, glassSolver?.grimePrev ?? 0);
+      if (st.titleShot) {
+        u.grimeState.value.set(0, 0, 0);
+        u.sideGrime.value.set(0, 0);
+      } else {
+        u.grimeState.value.set(glassSolver?.grimeOutside ?? 0, glassSolver?.grimeSwept ?? 0, glassSolver?.grimePrev ?? 0);
+        u.sideGrime.value.set(glassSolver?.sideGrimeL ?? 0.06, glassSolver?.sideGrimeR ?? 0.06);
+      }
       belowDash.quaternion.copy(wc.quaternion).multiply(rotationInv.copy(cam.quaternion).invert());
       belowDash.position.copy(wc.position).sub(offsetEye.copy(cam.position).applyQuaternion(belowDash.quaternion));
       belowDash.visible = !peek;
@@ -12862,7 +13371,13 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       }
       const chassis = band(38, 1.75), roll = band(83, 0.95), tyre = band(252, 0.66), hiss = band(1360, 0.71), inlet = band(620, 2.1), fire = band(162, 1.23), valve = band(1320, 1.15), lowAir = band(79, 1.5), powderL = band(880, 0.78), powderR = band(970, 0.8), gravelL = band(3090, 1.1), gravelR = band(3230, 1.3), rattle = band(72, 3.8), box = band(213, 1.85), wander = band(9, 0.59), buffet = band(4, 0.72);
       const windLowL = band(195, 1.45), windLowR = band(218, 1.45), windHighL = band(560, 2.5), windHighR = band(625, 2.5);
+      // Surface-specific tire contact filters (glare ice whine, studs, frozen snow crust crunch, underbody drag, wheelspin roost, handbrake lock)
+      const iceLow = band(1720, 2.3), iceHigh = band(3550, 3.1), studTick = band(4750, 1.05);
+      const crustL = band(2580, 1.35), crustR = band(2740, 1.4);
+      const underLow = band(112, 1.35), underMid = band(242, 1.65);
+      const spinMid = band(860, 1.25), spinHi = band(2120, 1.45), lockDrag = band(620, 1.55);
       let windEnv = 0, turboEnv = 0, turboPhase = 0;
+      let iceEnv = 0, scrapeEnv = 0, spinEnv = 0, lockEnv = 0, bankLEnv = 0, bankREnv = 0, crustGateL = 0, crustGateR = 0;
       let seed = 50133;
       const noise = () => {
         seed ^= seed << 13;
@@ -13130,15 +13645,37 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
             block = torque * (bass + sub * (0.9 * speed - 0.12)) * (1 + 0.042 * puff + 0.049 * instability) + 1.1 * treble * torque * (0.47 + 0.53 * load) * (0.98 + 0.072 * instability) + next;
           }
           const unload = Math.max(0, rumble - load);
-          const mechanical = (0.026 * clack + 9e-3 * flutter) * box(b) + (0.039 * clack + (0.127 - 0.052 * exhaust) * unload + 0.125 * thump) * rattle(r);
+          const loadGrowl = (s.engineLoad ?? load) * (0.018 * fire(b) + 0.014 * lowAir(n));
+          const bumpCreakSnd = (s.bumpCreak || 0) * (0.036 * rattle(r) + 0.028 * box(n) + 0.02 * shell(f));
+          const rpmBuzz = (s.rpmVibe || 0) * (0.008 + 0.012 * clamp2((hz - 170) / 140)) * shell(b);
+          const mechanical = (0.026 * clack + 9e-3 * flutter) * box(b) + (0.039 * clack + (0.127 - 0.052 * exhaust) * unload + 0.125 * thump + 0.055 * (s.bumpShock || 0)) * rattle(r) + bumpCreakSnd + rpmBuzz + loadGrowl;
           clack *= 1 - open;
           thump *= 1 - slow;
           const wheel = 0.069 * speed + 8e-3 * slip + 0.024 * snow;
-          const body = chassis(r) * (3e-3 + 0.035 * speed + 0.017 * slip + 0.041 * rough + 0.018 * snow + 0.011 * rumble + 0.085 * unload);
+          const body = chassis(r) * (3e-3 + 0.035 * speed + 0.017 * slip + 0.041 * rough + 0.018 * snow + 0.011 * rumble + 0.085 * unload + 0.068 * (s.bumpShock || 0));
           const road = (body + wheel * (0.42 * roll(r) + 0.19 * tyre(n)) + (4e-3 * speed * speed + 6e-3 * slip + 4e-3 * snow) * hiss(b)) * (1 + 0.1 * puff);
           const blend = 7e-4 * speed + 14e-4 * slip;
           const snowL = (blend + 0.06 * L) * (0.75 * powderL(f) + 0.38 * gravelL(f));
           const snowR = (blend + 0.06 * R) * (0.75 * powderR(r) + 0.38 * gravelR(r));
+          // Realistic surface-differentiated tire & chassis contact audio
+          iceEnv += slow * (((s.ice || 0) * speed) - iceEnv);
+          scrapeEnv += slow * ((s.underScrape || 0) - scrapeEnv);
+          spinEnv += fast * (((s.wheelSpin || 0) * Math.min(1, (s.gas ?? 0.5) + 0.25)) - spinEnv);
+          lockEnv += fast * ((s.handLock || 0) - lockEnv);
+          bankLEnv += slow * (((s.bankL || 0) * speed) - bankLEnv);
+          bankREnv += slow * (((s.bankR || 0) * speed) - bankREnv);
+          // Brittle frozen snow crust micro-crunch bursts (stereo L/R)
+          if (f > 0.88 - 0.14 * bankLEnv) crustGateL = 1; else crustGateL *= 0.9965;
+          if (r > 0.88 - 0.14 * bankREnv) crustGateR = 1; else crustGateR *= 0.9965;
+          const iceSig = (0.011 + 0.032 * slip + 0.022 * spinEnv) * iceEnv * (0.62 * iceLow(b) + 0.44 * iceHigh(n))
+            + 0.0085 * speed * (0.35 + 0.9 * iceEnv) * (0.5 + 0.5 * (f > 0.4 ? 1 : 0)) * studTick(b);
+          const crustSndL = (0.018 * bankLEnv * (0.35 + 0.95 * crustGateL) + 0.008 * snow) * crustL(n);
+          const crustSndR = (0.018 * bankREnv * (0.35 + 0.95 * crustGateR) + 0.008 * snow) * crustR(f);
+          const underSnd = scrapeEnv * (0.052 * underLow(r) + 0.031 * underMid(b));
+          const spinSnd = spinEnv * (0.034 * spinMid(n) + 0.022 * spinHi(f)) * (1 + 0.45 * snow);
+          const lockSnd = lockEnv * (0.048 * lockDrag(b) + 0.024 * hiss(r)) * (0.55 + 0.45 * (1 - iceEnv));
+          const surfL = crustSndL + underSnd + iceSig * 0.92 + spinSnd * 0.95 + lockSnd * 0.9;
+          const surfR = crustSndR + underSnd + iceSig * 1.04 + spinSnd * 1.05 + lockSnd * 1.05;
           exhaust += open * (exhaustTarget - exhaust);
           const tailSound = isInline4 ? tail2101 : tailpipe(theta, hz, load, rumble, unload, puff, f);
           const pipe = exhaust * eqPipe(tailSound);
@@ -13173,8 +13710,8 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
           const windGain = windEnv * (0.048 + 0.032 * puff);
           const howlL = windGain * (0.72 * windLowL(f) + 0.34 * windHighL(r));
           const howlR = windGain * (0.72 * windLowR(r) + 0.34 * windHighR(f));
-          const a = dry + stereo + motorRoom.left + pipeRoom.left + roadLevel2 * (snowL + 0.23 * snowR) + howlL + turboSig;
-          const d = dry - stereo + motorRoom.right + pipeRoom.right + roadLevel2 * (snowR + 0.23 * snowL) + howlR + turboSig;
+          const a = dry + stereo + motorRoom.left + pipeRoom.left + roadLevel2 * (snowL + 0.23 * snowR + surfL) + howlL + turboSig;
+          const d = dry - stereo + motorRoom.right + pipeRoom.right + roadLevel2 * (snowR + 0.23 * snowL + surfR) + howlR + turboSig;
           softL += shelf * (a - softL);
           airL += shelf * (softL - airL);
           softR += shelf * (d - softR);
@@ -13220,6 +13757,16 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
         l: Math.min(1, c.sprayL),
         r: Math.min(1, c.sprayR),
         impact: Math.min(1, c.impact),
+        bumpShock: Math.min(1, c.bumpShock || 0),
+        bumpCreak: Math.min(1, c.bumpCreak || 0),
+        rpmVibe: Math.min(1.2, c.rpmVibe || 0),
+        engineLoad: Math.min(1, c.engineLoad || 0),
+        ice: Math.min(1, c.iceContact || 0),
+        underScrape: Math.min(1, c.underScrape || 0),
+        wheelSpin: Math.min(1.5, c.wheelSpin || 0),
+        bankL: Math.min(1, c.bankL || 0),
+        bankR: Math.min(1, c.bankR || 0),
+        handLock: Math.min(1, c.handLock || 0),
         road,
         reset
       };
@@ -15785,7 +16332,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           return input.capturing;
         } };
       }, inputState = function() {
-        if (window.pioneer.open || driverDesk?.open) return { steer: 0, throttle: 0, brake: 0, handbrake: 0, assist: assisted };
+        if (window.pioneer.open || driverDesk?.open) { updateSteerGuide(null); return { steer: 0, throttle: 0, brake: 0, handbrake: 0, assist: assisted }; }
         let a = 0, gas = 0, brake = 0, hand = 0;
         let gp;
         if (desktopPad) {
@@ -15822,8 +16369,17 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           if (touchLayout.steering) a = axes.Steer;
           gas = max(gas, axes.Throttle);
         }
+        let analogMode = false;
+        if (!k && !gp && !touchLayout?.steering && typeof steerMode !== "undefined" && steerMode !== "keys") {
+          const aux = steerMode === "mouse" ? mouseSteerVal : tiltSteerVal;
+          a = aux;
+          analogMode = true;
+          updateSteerGuide(a);
+        } else if (typeof updateSteerGuide === "function") {
+          updateSteerGuide(null);
+        }
         if (readyGas && (held || key("KeyS", "ArrowDown") || gas > 0.05 || car.t > 1.55)) readyGas = false;
-        return { steer: k || a, digital: !!k || !gp && !touchLayout?.steering, throttle: max(gas, held, readyGas ? 0.88 : 0), brake: max(brake, key("KeyS", "ArrowDown")), handbrake: max(hand, +keys.has("Space")), assist: assisted };
+        return { steer: k || a, digital: !!k || !gp && !touchLayout?.steering && !analogMode, throttle: max(gas, held, readyGas ? 0.88 : 0), brake: max(brake, key("KeyS", "ArrowDown")), handbrake: max(hand, +keys.has("Space")), assist: assisted };
       }, refresh = function() {
         if (!hudRefs) {
           hudRefs = {
@@ -16707,7 +17263,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       const recordKey = (distance = endless) => (distance ? "sever.rally.distance." : "sever" + routeLength + ".time.") + Number(assisted);
       const stages = endless ? [] : [...bendNotes, [routeLength, routeLength, 0, 0, bendNotes.at(-1)[4]]];
       const tracker = [{}, {}, {}, {}], current = {}, older = {};
-      const motionKeys = ["roadY", "roadPitch", "roadRoll", "poleAge", "polePower", "poleSide", "crashAge", "wakeAge", "crashSpeed", "crashSide", "x", "s", "body", "t", "ht", "headX", "headZ", "seatBack", "headLean", "strikeSide", "strikeUp", "strikeRoll", "strikePitch", "hitHeading", "rough", "distance", "speed", "bodyPitch", "bodyRoll", "roll", "look", "impact", "angle", "gripMotion", "hbReach", "hbLift", "leftGrip", "leftHold", "u", "v", "rpm", "sprayL", "sprayR", "beta", "yawRate", "ax", "az"];
+      const motionKeys = ["roadY", "roadPitch", "roadRoll", "poleAge", "polePower", "poleSide", "crashAge", "wakeAge", "crashSpeed", "crashSide", "x", "s", "body", "t", "ht", "headX", "headZ", "seatBack", "headLean", "strikeSide", "strikeUp", "strikeRoll", "strikePitch", "hitHeading", "rough", "bumpShock", "bumpCreak", "rpmVibe", "engineLoad", "wheelSpin", "iceContact", "underScrape", "handLock", "bankL", "bankR", "clutchFree", "revCut", "shiftKick", "neckPitch", "neckRoll", "neckYaw", "neckY", "hoodSnow", "mirrorFog", "handRate", "distance", "speed", "bodyPitch", "bodyRoll", "roll", "look", "impact", "angle", "gripMotion", "hbReach", "hbLift", "leftGrip", "leftHold", "u", "v", "rpm", "sprayL", "sprayR", "beta", "yawRate", "ax", "az"];
       const put = (o, c) => {
         for (const k of motionKeys) o[k] = c[k];
         o.recoverableHit = c.recoverableHit;
@@ -17251,6 +17807,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         lightUniforms.weatherClouds.value = activeWeather.cloudCover;
         lightUniforms.weatherStars.value = activeWeather.starVis;
         lightUniforms.weatherIceGloss.value = activeWeather.iceGloss;
+        lightUniforms.weatherBlizzard.value = Math.min(1.6, activeWeather.snowRate * 0.55 * (0.45 + 0.55 * activeWeather.fogDensity) + activeWeather.windStrength * 0.25);
         u.frostEdge.value = activeWeather.frost;
         u.dashGlow.value = activeWeather.dashGlow;
         dirty = true;
@@ -17341,10 +17898,10 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             <div class="extraRow"><span>Штурман (голос · C)</span><button type="button" id="toggleCoDriver" class="extraToggle"></button></div>
             <div class="extraRow"><span>Вибрация / руль</span><button type="button" id="toggleHaptics" class="extraToggle"></button></div>
             <div class="extraRow"><span>Фоторежим (F12)</span><button type="button" id="openPhotoMode" class="extraToggle">Открыть</button></div>
-            <div class="extraRow"><span>Деревни и АЗС</span><button type="button" id="toggleKarelia" class="extraToggle"></button></div>
+            <div class="extraRow"><span>Деревни</span><button type="button" id="toggleKarelia" class="extraToggle"></button></div>
+            <div class="extraRow"><span>Руль (ввод)</span><select id="selectSteerMode" class="extraSelect"><option value="keys">Клавиши / тач</option><option value="mouse">Мышь (влево/вправо)</option><option value="tilt">Наклон телефона</option></select></div>
             <div class="extraRow"><span>Пробег (одометр)</span><span id="odometerValue" class="extraOdo"></span></div>
             <div class="extraRow"><span>Ралли дня</span><button type="button" id="openDailyBoard" class="extraToggle">Таблица</button></div>
-            <div class="extraCredit">КПП: <kbd>Ctrl</kbd> / <kbd>Shift</kbd> · Дворники: <kbd>E</kbd> (вкл/выкл) · ВАЗ-2101 (салон, звук, физика), деревни, АЗС и одометр: <a href="https://github.com/GitPolyakoff/severny-les/tree/mod/kopeyka" target="_blank" rel="noopener noreferrer">GitPolyakoff/severny-les</a> (<a href="https://github.com/imperatoranton/severny-les/pull/2" target="_blank" rel="noopener noreferrer">PR #2</a>) · Poly Haven CC0</div>
           `;
           qBox.append(wrap);
           const sw = wrap.querySelector("#selectWeather");
@@ -17353,6 +17910,8 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           const sv = wrap.querySelector("#selectVehicle");
           for (const vi of VEHICLE_LIST) sv.add(new Option(vi.name + " · " + vi.drivetrain, vi.id));
           sv.onchange = () => { applyVehiclePreset(sv.value, true); syncExtraUI(); };
+          const sm = wrap.querySelector("#selectSteerMode");
+          sm.onchange = () => { setSteerMode(sm.value, true, flash); };
           wrap.querySelector("#toggleTransmission").onclick = () => {
             transmissionMode = transmissionMode === "manual" ? "auto" : "manual";
             try { localStorage.setItem(transKey, transmissionMode); } catch {}
@@ -17413,6 +17972,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           if (odoEl) odoEl.textContent = (lifetimeMeters / 1000).toLocaleString(langCode() === "ru" ? "ru-RU" : "en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " км";
           const sw = get("selectWeather"); if (sw) sw.value = activeWeather.id;
           const sv = get("selectVehicle"); if (sv) sv.value = activeVehicle.id;
+          const sm = get("selectSteerMode"); if (sm) sm.value = steerMode;
         };
         syncExtraUI();
       }
